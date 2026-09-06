@@ -11,6 +11,11 @@ import Swal from "sweetalert2";
 
 const AuthContext = createContext(null);
 
+export const isAdminUser = (userData) => {
+    const role = userData?.RoleName ?? userData?.roleName ?? userData?.role;
+    return String(role).trim().toLowerCase() === "admin";
+};
+
 // Get Current Month Date Range
 const getCurrentMonthDateRange = () => {
     const now = new Date();
@@ -101,12 +106,17 @@ export const AuthProvider = ({ children }) => {
     useEffect(() => {
         const savedToken = localStorage.getItem("token");
         const savedUser = localStorage.getItem("user");
-        if (savedToken) {
-            setToken(savedToken);
-        }
-        if (savedUser) {
+        if (savedToken && savedUser) {
             try {
-                setUser(JSON.parse(savedUser));
+                const parsedUser = JSON.parse(savedUser);
+
+                if (isAdminUser(parsedUser)) {
+                    setToken(savedToken);
+                    setUser(parsedUser);
+                } else {
+                    localStorage.removeItem("token");
+                    localStorage.removeItem("user");
+                }
             } catch (error) {
                 console.error(
                     "Invalid saved user:",
@@ -118,6 +128,19 @@ export const AuthProvider = ({ children }) => {
         }
         setLoading(false);
     }, []);
+
+    const persistLoginSession = (response) => {
+        if (response?.status !== 1 || !isAdminUser(response.data)) {
+            return false;
+        }
+
+        localStorage.setItem("token", response.token);
+        localStorage.setItem("user", JSON.stringify(response.data));
+
+        setToken(response.token);
+        setUser(response.data);
+        return true;
+    };
 
     // Login
     const login = async (loginData) => {
@@ -138,28 +161,19 @@ export const AuthProvider = ({ children }) => {
             );
 
             if (response?.status === 1) {
-                localStorage.setItem(
-                    "token",
-                    response.token
-                );
+                const sessionSaved = persistLoginSession(response);
 
-                localStorage.setItem(
-                    "user",
-                    JSON.stringify(response.data)
-                );
+                if (sessionSaved) {
+                    console.log(
+                        "Token saved:",
+                        response.token
+                    );
 
-                setToken(response.token);
-                setUser(response.data);
-
-                console.log(
-                    "Token saved:",
-                    response.token
-                );
-
-                console.log(
-                    "User saved:",
-                    response.data
-                );
+                    console.log(
+                        "User saved:",
+                        response.data
+                    );
+                }
             }
 
             return response;
@@ -284,6 +298,8 @@ export const AuthProvider = ({ children }) => {
                 isAuthenticated,
 
                 login,
+                persistLoginSession,
+                isAdminUser,
                 logout,
 
                 // Date Range

@@ -14,10 +14,8 @@ const LoginWithOtp = () => {
   // AUTH CONTEXT
   // =====================================================
 
-  // Only get deviceInfo.
-  // Do NOT get setToken / setUser because AuthContext
-  // is not being modified.
-  const { deviceInfo } = useAuth();
+  // Use the shared device information and session persistence.
+  const { deviceInfo, persistLoginSession, isAdminUser } = useAuth();
 
   // =====================================================
   // STATE
@@ -59,6 +57,11 @@ const LoginWithOtp = () => {
       console.log("Send OTP response:", response);
 
       if (response?.status === 1) {
+        if (!isAdminUser(response.data)) {
+          toast.error("Only admin users can access this dashboard.");
+          return;
+        }
+
         toast.success(
           response?.message || "OTP sent successfully"
         );
@@ -147,15 +150,7 @@ const LoginWithOtp = () => {
           response?.message || "Login successful!"
         );
 
-        if (response?.token) {
-          localStorage.setItem("token", response.token);
-          console.log("Token saved successfully");
-        }
-
-        if (response?.data) {
-          localStorage.setItem("user", JSON.stringify(response.data));
-          console.log("User saved successfully");
-        }
+        persistLoginSession(response);
         navigate('/admin-dashboard', { replace: true });
       } else {
         const message = response?.message || "Invalid OTP. Please try again.";
@@ -330,7 +325,7 @@ const LoginWithOtp = () => {
           <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-600 text-sm flex items-center gap-2">
 
             <svg
-              className="w-5 h-5 flex-shrink-0"
+              className="w-5 h-5 shrink-0"
               fill="currentColor"
               viewBox="0 0 20 20"
             >

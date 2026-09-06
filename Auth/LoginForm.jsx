@@ -17,7 +17,7 @@ function LoginForm() {
   const [rememberMe, setRememberMe] = useState(false);
   const [userName, setUserName] = useState('');
   const [password, setPassword] = useState('');
-  const { login, logout } = useAuth();
+  const { login, logout, isAdminUser } = useAuth();
   const [logoutUserId, setLogoutUserId] = useState(null);
 
 
@@ -39,21 +39,22 @@ function LoginForm() {
       const response = await login(payload);
       console.log("Login Response:", response);
       console.log("Response message=====:", response?.data?.Message);
-      // if (response?.data.status === 0) {
-      if (response?.data.Status === 0) {
+      if (response?.status === 1 && !isAdminUser(response.data)) {
+        toast.error("Only admin users can access this dashboard.");
+      } else if (response?.status === 0) {
         toast.error(
-          response?.data?.Message || "Login Failed"
+          response?.message || "Login Failed"
         );
         setLogoutUserId(response?.data?.UserId);
-      } else if (response?.data.Status === 1) {
+      } else if (response?.status === 1) {
         toast.success(
-          response?.data?.Message || "Login Successfully"
+          response?.message || "Login Successfully"
         );
         navigate('/admin-dashboard', { replace: true });
       }
       else {
         toast.error(
-          response?.data?.Message || "Login Failed"
+          response?.message || "Login Failed"
         );
       }
     } catch (error) {
@@ -70,11 +71,11 @@ function LoginForm() {
     try {
       const response = await logout(logoutUserId);
       console.log("Logout Response:", response);
-      if (response?.data.Status === 1) {
-        toast.success(response?.data.Message || "Logout Successfully");
+      if (response?.status === 1) {
+        toast.success(response?.message || "Logout Successfully");
         setLogoutUserId(null)
       } else {
-        toast.error(response?.data.Message || "Logout Failed");
+        toast.error(response?.message || "Logout Failed");
       }
     } catch (error) {
       console.error("Logout Error:", error);

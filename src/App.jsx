@@ -2,7 +2,7 @@
 import React from "react";
 import LoginWrapper from "../Auth/LoginWrapper";
 import backgroundImage from "../src/assets/bg.jpg";
-import { useAuth } from "../hook/AuthContext";
+import { isAdminUser, useAuth } from "../hook/AuthContext";
 import MainHome from "../src/HRMSADMIN/Home/MainHome";
 import GlobalLoader from "./components/GlobalLoader";
 
@@ -18,8 +18,8 @@ function App() {
     return <GlobalLoader fullScreen message="Loading your session..." />;
   }
 
-  // Show Admin Home when logged in as Admin
-  if (token && user?.RoleName === "Admin") {
+  // Show the admin home after either login method creates a session.
+  if (token && isAdminUser(user)) {
     return <MainHome />;
   }
   return (
