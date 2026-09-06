@@ -1,0 +1,49 @@
+import React from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import AdminDashboard from '../AdminDashboard'
+import TodayAllEmployee from '../../Dashboard/TodayAllEmployee'
+import TodayAbsentEmployee from '../../Dashboard/TodayAbsentEmployee'
+import TodayPresentEmployee from '../../Dashboard/TodayPresentEmployee'
+import TodayOnLeaveEmployee from '../../Dashboard/TodayOnLeaveEmployee'
+import EmployeeList from '../../Employee/EmployeeList'
+import AddEmployee from '../../Employee/AddEmployee'
+import EmployeeAttendance from '../../Employee/EmployeeAttendance'
+import EmployeeLeaveApplication from '../../Employee/EmployeeLeaveApplication'
+import EmployeeManageSalary from '../../Employee/EmployeeManageSalary'
+import EmployeeSalaryStructureList from '../../Employee/EmployeeSalaryStructureList'
+import EmployeeAllocateLeave from '../../Employee/EmployeeAllocateLeave'
+import EmployeeAllowPermission from '../../Employee/EmployeeAllowPermission'
+import EmployeeAttendanceReport from '../../Employee/EmployeeAttendanceReport'
+import EmployeeWFHApplication from '../../Employee/EmployeeWFHApplication'
+import EmployeeClientSide from '../../Employee/EmployeeClientSide'
+import AllUpcommingHolidays from '../../Dashboard/AllUpcommingHolidays'
+
+function Router() {
+  return (
+    <div>
+      <Routes>
+        <Route index element={<Navigate to="/admin-dashboard" replace />} />
+        <Route path="/admin-dashboard" element={<AdminDashboard />} />
+        <Route path="/today-all-employee" element={<TodayAllEmployee />} />
+        <Route path='/today-absent-employee' element={<TodayAbsentEmployee />} />
+        <Route path='/today-present-employee' element={<TodayPresentEmployee />} />
+        <Route path='/today-onleave-employee' element={<TodayOnLeaveEmployee />} />
+        <Route path='/all-employees' element={<EmployeeList />} />
+        <Route path='/add-employee' element={<AddEmployee />} />
+        <Route path='/employee-attendance' element={<EmployeeAttendance />} />
+        <Route path='/employee-leave-application' element={<EmployeeLeaveApplication />} />
+        <Route path='/create-salary-structure' element={<EmployeeManageSalary />} />
+        <Route path='/employee-salary-structure' element={<EmployeeSalaryStructureList />} />
+        <Route path='/allocate-leave' element={<EmployeeAllocateLeave />} />
+        <Route path='/allow-permission' element={<EmployeeAllowPermission />} />
+        <Route path='/attendance-report' element={<EmployeeAttendanceReport />} />
+        <Route path='/work-from-home-applications' element={<EmployeeWFHApplication />} />
+        <Route path='/client-side-employee' element={<EmployeeClientSide />} />
+        <Route path="*" element={<Navigate to="/admin-dashboard" replace />} />
+        <Route path="/all-upcomming-holidays" element={<AllUpcommingHolidays/>} />
+      </Routes>
+    </div>
+  )
+}
+
+export default Router

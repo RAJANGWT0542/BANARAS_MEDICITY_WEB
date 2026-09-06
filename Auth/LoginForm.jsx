@@ -1,0 +1,233 @@
+import React, { useState } from 'react'
+import {
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  ArrowRight,
+} from "lucide-react";
+import { loginApi } from '../Api/hrms';
+import { useAuth } from '../hook/AuthContext.jsx';
+import { toast } from 'react-toastify';
+import { useNavigate } from 'react-router-dom';
+
+function LoginForm() {
+  const navigate = useNavigate();
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
+  const [userName, setUserName] = useState('');
+  const [password, setPassword] = useState('');
+  const { login, logout } = useAuth();
+  const [logoutUserId, setLogoutUserId] = useState(null);
+
+
+  const payload = {
+    "userName": userName,
+    "password": password,
+    "ipAddress": "string",
+    "deviceName": "string",
+    "deviceType": "string",
+    "browserName": "string",
+    "operatingSystem": "string"
+  }
+
+
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const response = await login(payload);
+      console.log("Login Response:", response);
+      console.log("Response message=====:", response?.data?.Message);
+      // if (response?.data.status === 0) {
+      if (response?.data.Status === 0) {
+        toast.error(
+          response?.data?.Message || "Login Failed"
+        );
+        setLogoutUserId(response?.data?.UserId);
+      } else if (response?.data.Status === 1) {
+        toast.success(
+          response?.data?.Message || "Login Successfully"
+        );
+        navigate('/admin-dashboard', { replace: true });
+      }
+      else {
+        toast.error(
+          response?.data?.Message || "Login Failed"
+        );
+      }
+    } catch (error) {
+      console.error("Login Error:", error);
+
+      toast.error(
+        error?.message || "Something went wrong!"
+      );
+    }
+  };
+
+
+  const handleLogout = async () => {
+    try {
+      const response = await logout(logoutUserId);
+      console.log("Logout Response:", response);
+      if (response?.data.Status === 1) {
+        toast.success(response?.data.Message || "Logout Successfully");
+        setLogoutUserId(null)
+      } else {
+        toast.error(response?.data.Message || "Logout Failed");
+      }
+    } catch (error) {
+      console.error("Logout Error:", error);
+      toast.error(
+        error?.message || "Something went wrong!"
+      );
+    }
+  }
+
+
+
+  return (
+    <div>
+
+      <form
+        onSubmit={handleSubmit}
+        className="mt-10 space-y-6"
+      >
+        {/* Email */}
+        <div>
+          <label className="block text-sm font-semibold text-gray-800 mb-2">
+            Username
+          </label>
+          <div className="relative">
+            <Mail
+              size={21}
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-[#164280]"
+            />
+            <input
+              type="text"
+              placeholder="Enter your username"
+              className=" inputBox  w-full  pl-12 pr-12 "
+              value={userName}
+              onChange={(e) => setUserName(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {/* Password */}
+        <div>
+          <label className="block text-sm font-semibold text-gray-800 mb-2">
+            Password
+          </label>
+
+          <div className="relative">
+
+            <Lock
+              size={21}
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-[#164b80]"
+            />
+
+            <input
+              type={showPassword ? "text" : "password"}
+              placeholder="Enter your password"
+              className=" inputBox  w-full  pl-12 pr-12 "
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+
+            <button
+              type="button"
+              onClick={() =>
+                setShowPassword(!showPassword)
+              }
+              className="
+                      absolute
+                      right-4
+                      top-1/2
+                      -translate-y-1/2
+                      text-gray-400
+                      hover:text-[#083774]
+                      transition
+                    "
+            >
+              {showPassword ? (
+                <EyeOff size={20} />
+              ) : (
+                <Eye size={20} />
+              )}
+            </button>
+
+          </div>
+        </div>
+
+        {/* Remember / Forgot */}
+        <div className="flex items-center justify-between">
+
+          <label className="flex items-center gap-2 cursor-pointer">
+
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) =>
+                setRememberMe(e.target.checked)
+              }
+              className="
+                      w-4
+                      h-4
+                      accent-[#083574]
+                      cursor-pointer
+                    "
+            />
+
+            <span className="text-sm text-gray-600">
+              Remember me
+            </span>
+
+          </label>
+
+          <button
+            type="button"
+            className="
+                    text-sm
+                    font-medium
+                    text-[#084274]
+                    hover:text-[#064e3b]
+                  "
+          >
+            Forgot your password?
+          </button>
+
+        </div>
+
+        {/* Login */}
+        {logoutUserId ? (
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="logoutButton group w-full flex flex-row justify-center gap-4 items-center px-5 py-3 rounded-xl"
+          >
+            <span>Force Logout</span>
+
+            <ArrowRight
+              size={20}
+              className="group-hover:translate-x-1 transition-transform duration-300"
+            />
+          </button>
+        ) : (
+          <button
+            type="submit"
+            className="submitButton group w-full flex flex-row justify-center gap-4 items-center px-5 py-3 rounded-xl"
+          >
+            <span>LOG IN</span>
+
+            <ArrowRight
+              size={20}
+              className="group-hover:translate-x-1 transition-transform duration-300"
+            />
+          </button>
+        )}
+      </form>
+    </div>
+  )
+}
+
+export default LoginForm

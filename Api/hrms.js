@@ -1,0 +1,519 @@
+import axiosInstance from "../interceptor/axiosInstance";
+
+// login api
+export const loginApi = async (payload) => {
+  try {
+    const response = await axiosInstance.post("Auth/Login", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Login API Error:", error.response?.data || error.message);
+    throw error;
+  }
+};
+
+// logout api
+
+export const logoutApi = async (payload) => {
+  try {
+    const response = await axiosInstance.post("Auth/Logout", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Logout API Error:", error.response?.data || error.message);
+    throw error;
+  }
+};
+
+// get employee details with photo
+
+export const getEmployeeDeatilsWithPhoto = async (employeeId) => {
+  try {
+    const response = await axiosInstance.get(
+      `Employee/GetEmployeeDetails?employeeId=${employeeId}`
+    );
+    return response.data;
+  } catch (error) {
+    console.error(
+      "fetch employee API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+// api employee details
+
+export const getTodayEmployeeDetailsApi = async (payload) => {
+  try {
+    const response = await axiosInstance.post(
+      "AdminHr/GetAttendanceDashboard",
+      payload
+    );
+    return response.data;
+  } catch (error) {
+    console.error(
+      "Get Today Employee Details API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+// get all employee in dashbaord
+export const getAllEmployeeDetailsApi = async (payload) => {
+  try {
+    const response = await axiosInstance.post(
+      `AdminHr/GetTodayEmployeesByStatus`,
+      payload
+    );
+    return response.data;
+  } catch (error) {
+    console.error(
+      "Get All Employee Details API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+// employee Attendance detials
+
+export const getEmployeeAttendanceDetailsByEmployeeIdApi = async (payload) => {
+  try {
+    const response = await axiosInstance.post(
+      `Employee/GetEmployeeAttendanceDetails`,
+      payload
+    );
+    return response.data;
+  } catch (error) {
+    console.error(
+      "Get Employee Attendance Details API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+// get hlidays yearly
+
+export const getHolidaysByYearApi = async (payload) => {
+  try {
+    const response = await axiosInstance.post(`Holiday/GetHolidays`, payload);
+    return response.data;
+  } catch (error) {
+    console.error(
+      "Get Holidays By Year API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+// employee birthday
+
+export const getEmployeeBirthdayByYearApi = async (companyId, branchId) => {
+  try {
+    const response = await axiosInstance.get(
+      `AdminHr/GetEmployeeBirthdays?CompanyId=${companyId}&BranchId=${branchId}`
+    );
+    return response.data;
+  } catch (error) {
+    console.error(
+      "Get Employee Birthday By Year API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+// get all employee by compy and branch id
+
+export const getAllEmployeeListApi = async (payload) => {
+  try {
+    const response = await axiosInstance.post(
+      `AdminHr/GetEmployeesBranchWise`,
+      payload
+    );
+    return response.data;
+  } catch (error) {
+    console.error(
+      "Get All Employee List API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+// get branch by companyId
+
+export const getAllBranchbyconpanyId = async (payload) => {
+  try {
+    const response = await axiosInstance.post(
+      `AdminHr/GetBranchesByCompany`,
+      payload
+    );
+    return response.data;
+  } catch (error) {
+    console.error(
+      "Get All Branch by companyId API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+// get departments
+
+export const getDepartments = async (companyId, branchId) => {
+  try {
+    const response = await axiosInstance.get(
+      `AdminHr/GetDepartments?CompanyId=${companyId}&BranchId=${branchId}`
+    );
+
+    return response.data;
+  } catch (error) {
+    console.error(
+      "Get Departments API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+// designations by department id
+
+export const getDesignations = async (departmentId) => {
+  try {
+    const response = await axiosInstance.get(
+      `AdminHr/GetDesignations?DepartmentId=${departmentId}`
+    );
+
+    return response.data;
+  } catch (error) {
+    console.error(
+      "Get Designations API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+// add employee api
+export const addemployeeApi = async (payload) => {
+  try {
+    const response = await axiosInstance.post(`AdminHr/AddEmployee`, payload);
+    return response.data;
+  } catch (error) {
+    console.error(
+      "AddEmployee API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+// get roles
+
+export const getAllRoles = async () => {
+  try {
+    const response = await axiosInstance.get(`Common/GetAllRoles`);
+    return response.data;
+  } catch (error) {
+    console.error(
+      "Get All Roles API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+// get leave appliaction
+export const getEmployeeLeaveApplications = async ({
+  employeeId = null,
+  fromDate = null,
+  toDate = null,
+  pageNumber = 1,
+  pageSize = 50,
+} = {}) => {
+  try {
+    const response = await axiosInstance.get(
+      "AdminHr/GetEmployeeLeaveApplications",
+      {
+        params: {
+          employeeId,
+          fromDate,
+          toDate,
+          pageNumber,
+          pageSize,
+        },
+      }
+    );
+
+    return response.data;
+  } catch (error) {
+    console.error(
+      "Get Employee Leave Applications API Error:",
+      error.response?.data || error.message
+    );
+
+    throw error;
+  }
+};
+
+// admin approved and reject leave
+
+export const handleLeaveApplicationStatusApi = async (payload) => {
+  try {
+    const response = await axiosInstance.post(
+      `AdminHr/ApproveRejectLeave`,
+      payload
+    );
+    return response.data;
+  } catch (error) {
+    console.error(
+      "Handle Leave Application Status API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+// read leave application
+
+export const markLeaveApplicationAsReadApi = async (leaveApplicationId) => {
+  try {
+    const response = await axiosInstance.post(
+      "AdminHr/MarkLeaveApplicationAsRead",
+      {
+        leaveApplicationId,
+      }
+    );
+    return response.data;
+  } catch (error) {
+    console.error(
+      "Mark Leave Application As Read Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+// insert emplyee structure
+
+export const addNewEmployeeStructureApi = async (payload) => {
+  try {
+    const response = axiosInstance.post(
+      `AdminHr/InsertEmployeeSalaryStructure`,
+      payload
+    );
+    return response;
+  } catch (error) {
+    console.error(
+      "add salary structure employee error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+// get salary structure employee
+
+export const getEmployeeSalaryStructureBranchWise = async (
+  companyId,
+  branchIds,
+  employeeId = null
+) => {
+  try {
+    const response = await axiosInstance.get(
+      "AdminHr/employee-salary-structure",
+      {
+        params: {
+          CompanyId: companyId,
+          BranchIds: branchIds,
+          EmployeeId: employeeId,
+        },
+      }
+    );
+
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+// get employee for allocate leave
+
+export const allemployeesForAllocateLeaveApi = async (ids) => {
+  const response = await axiosInstance.get(
+    `AdminHr/GetEmployeesByBranchIds?branchIds=${ids}`
+  );
+  return response.data;
+};
+
+// get all leave types
+
+export const getAllLeaveTypesApi = async () => {
+  const response = await axiosInstance.get(`Common/GetLeaveTypes`);
+  return response.data;
+};
+
+// leave allocate for employee
+
+export const allocateLeaveApi = async (payload) => {
+  const response = await axiosInstance.post(
+    `AdminHr/AllocateEmployeeLeave`,
+    payload
+  );
+  return response.data;
+};
+
+/// employee update permission api
+export const employeeUpdatePermissionApi = async (employeeId) => {
+  const response = await axiosInstance.get(
+    `Employee/GetEmployeeUpdatePermissions?employeeId=${employeeId}`
+  );
+  return response.data;
+};
+
+export const employeeUpdatePermissionAllowApi = async (payload) => {
+  const response = await axiosInstance.post(
+    `AdminHr/UpdateEmployeeUpdatePermission`,
+    payload
+  );
+  return response.data;
+};
+
+export const updatePersionalInformationEnableDisable = async (payload) => {
+  const response = await axiosInstance.post(
+    `AdminHr/update-modify-allowed`,
+    payload
+  );
+  return response.data;
+};
+
+// api for get all employee attandance report
+
+export const getAllEmployeeAttandanceReportApi = async (
+  employeeId,
+  FromDate,
+  ToDate,
+  PageNumber,
+  PageSize
+) => {
+  const params = new URLSearchParams();
+
+  if (employeeId != null) {
+    params.append("EmployeeId", employeeId);
+  }
+
+  if (FromDate) {
+    params.append("FromDate", FromDate);
+  }
+
+  if (ToDate) {
+    params.append("ToDate", ToDate);
+  }
+
+  if (PageNumber != null) {
+    params.append("PageNumber", PageNumber);
+  }
+
+  if (PageSize != null) {
+    params.append("PageSize", PageSize);
+  }
+
+  const response = await axiosInstance.get(
+    `AdminHr/GetAttendanceLogs?${params.toString()}`
+  );
+
+  return response.data;
+};
+
+// get all work from home application
+
+export const getEmployeeWorkFromHomeApplication = async (payload) => {
+  const response = await axiosInstance.post(
+    `AdminHr/get-all-work-from-home-requests`,
+    payload
+  );
+  return response.data;
+};
+
+// aprove 1 , reject 2 WFH application
+
+export const approveWorkFromHomes = async (payload) => {
+  const response = await axiosInstance.post(
+    `AdminHr/approve-work-from-home`,
+    payload
+  );
+  return response.data;
+};
+
+// read wfh aplication
+
+export const readWFHapplication = async (payload) => {
+  try {
+    const response = await axiosInstance.post(
+      `AdminHr/MarkWorkFromHomeAsRead`,
+      payload
+    );
+    return response.data;
+  } catch (error) {
+    return error;
+  }
+};
+
+// employee list on client side
+
+export const getAllEmployeeClientSide = async (params = {}) => {
+  const response = await axiosInstance.get(
+    `AdminHr/client-side-employees-allowed`,
+    {
+      params,
+    }
+  );
+  return response.data;
+};
+
+// extennd date clientside check in
+
+export const extendDateClientSideCheckIn = async (payload) => {
+  const response = await axiosInstance.post(
+    `AdminHr/update-client-side-employee-allowed-to-date`,
+    payload
+  );
+  return response.data;
+};
+
+// upcomming holidays
+
+export const getUpcomingHolidays = async (payload) => {
+  const response = await axiosInstance.post(
+    "Holiday/GetUpcomingHolidays",
+    payload
+  );
+  return response.data;
+};
+
+// get latest 5 employee leave
+export const getLatestRecentAppliedLeave = async (companyId, branchId) => {
+  const response = await axiosInstance.get(
+    `AdminHr/recent-leave-applications?CompanyId=${companyId}&BranchId=${branchId}`
+  );
+  return response.data;
+};
+
+// login with otp
+
+export const sendOtpAPI = async (mobileNumber) => {
+  const response = await axiosInstance.post(
+    `Auth/SendOtp?contactNo=${mobileNumber}`
+  );
+  return response.data;
+};
+
+// verify otp
+
+export const verifyOtpApi=async(payload)=>{
+  const response = await axiosInstance.post(`Auth/VerifyOtp`,payload)
+  return response?.data
+}

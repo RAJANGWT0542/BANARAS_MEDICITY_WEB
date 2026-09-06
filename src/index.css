@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+html,
+body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  font-family: var(--font-family, Inter, sans-serif);
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+}
+
+.submitButton {
+  background-color: #042e41;
+  color: white;
+  transition: all 0.3s ease-in-out;
+  box-shadow: 0 10px 25px rgba(8, 58, 109, 0.2);
+  text-align: center;
+  border-radius: 50px;
+}
+
+.submitButton:hover {
+  background-color: #092642;
+  box-shadow: 0 15px 35px rgba(8, 58, 109, 0.3);
+  transform: translateY(-2px);
+}
+
+.submitButton:active {
+  transform: translateY(0);
+}
+.logoutButton {
+  background-color: #6d0f08;
+  color: white;
+  transition: all 0.3s ease-in-out;
+  box-shadow: 0 10px 25px rgba(109, 8, 8, 0.2);
+  text-align: center;
+  border-radius: 50px;
+}
+
+.logoutButton:hover {
+  background-color: #f01818;
+  box-shadow: 0 15px 35px rgba(109, 8, 8, 0.3);
+  transform: translateY(-2px);
+}
+
+.logoutButton:active {
+  transform: translateY(0);
+}
+
+.inputBox {
+  outline: none;
+  box-shadow: none !important;
+  color: #042e41 !important;
+  transition: all 0.2s ease-in-out;
+  border-radius: 15px;
+  border: 1px solid rgb(211, 211, 211) !important;
+  background-color: white;
+  height: 45px;
+}
+
+.inputBox::placeholder {
+  color: #042e41 !important;
+}
+
+.bgColor {
+  background-color: #042e41;
+}
+
+.bgColor:hover {
+  background-color: #022343;
+}
+
+.inputBox:focus {
+  outline: none !important;
+  border-color: #2265a8 !important;
+  box-shadow: 0 0 0 4px rgba(34, 101, 168, 0.1) !important;
+}
+
+.inputBox:focus::placeholder {
+  color: #2265a8 !important;
+}
+
+.textColor {
+  color: #042e41;
+}
+
+.pointer {
+  cursor: pointer;
+}
+
+.button {
+  background-color: #042e41;
+  color: white;
+  transition: all 0.3s ease-in-out;
+  box-shadow: 0 10px 25px rgba(8, 58, 109, 0.2);
+  text-align: center;
+  border-radius: 10px;
+}
+
+.button:hover {
+  background-color: #092642;
+  box-shadow: 0 15px 35px rgba(8, 58, 109, 0.3);
+  transform: translateY(-2px);
+  cursor: pointer;
+}
+
+.addButton {
+  background-color: #042e41;
+  color: white;
+  transition: all 0.3s ease-in-out;
+  box-shadow: 0 10px 25px rgba(8, 58, 109, 0.2);
+  text-align: center;
+  border-radius: 10px;
+  font-size: 14px;
+  text-transform: capitalize;
+}
+
+.addButton:hover {
+  background-color: #092642;
+  box-shadow: 0 15px 35px rgba(8, 58, 109, 0.3);
+  transform: translateY(-2px);
+  cursor: pointer;
+}
+
+.refreshButton {
+  background-color: #4e667e;
+  color: white;
+  transition: all 0.3s ease-in-out;
+  box-shadow: 0 10px 25px rgba(8, 58, 109, 0.2);
+  text-align: center;
+  border-radius: 10px;
+}
+
+.refreshButton:hover {
+  background-color: #092642;
+  box-shadow: 0 15px 35px rgba(8, 58, 109, 0.3);
+  transform: translateY(-2px);
+  cursor: pointer;
+}
+
+.cancleButton {
+  background-color: #777d82;
+  box-shadow: 0 15px 35px rgba(8, 58, 109, 0.3);
+  transform: translateY(-2px);
+  cursor: pointer;
+  border-radius: 10px;
+}
+
+
+.cancleButton:hover {
+  background-color: #696a6b;
+  box-shadow: 0 15px 35px rgba(8, 58, 109, 0.3);
+  transform: translateY(-2px);
+  cursor: pointer;
+  border-radius: 10px;
+}
+
+.empName{
+  text-transform: capitalize;
+  font-weight: 500;
+  color: #022343;
+}

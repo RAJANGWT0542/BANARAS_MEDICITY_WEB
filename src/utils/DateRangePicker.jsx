@@ -1,0 +1,95 @@
+// src/components/DateRangePicker.jsx
+import React, { useState, useRef, useEffect } from 'react';
+import { DateRangePicker as ReactDateRangePicker } from 'react-date-range';
+import { format } from 'date-fns';
+import 'react-date-range/dist/styles.css';
+import 'react-date-range/dist/theme/default.css';
+import { Calendar } from 'lucide-react';
+
+const DateRangePicker = ({ fromDate, toDate, onDateChange }) => {
+  const [showPicker, setShowPicker] = useState(false);
+  const pickerRef = useRef(null);
+
+  // Parse dates or use defaults
+  const startDate = fromDate ? new Date(fromDate) : new Date();
+  const endDate = toDate ? new Date(toDate) : new Date();
+
+  const [selectionRange, setSelectionRange] = useState({
+    startDate: startDate,
+    endDate: endDate,
+    key: 'selection',
+  });
+
+  // Update selection when props change
+  useEffect(() => {
+    if (fromDate && toDate) {
+      setSelectionRange({
+        startDate: new Date(fromDate),
+        endDate: new Date(toDate),
+        key: 'selection',
+      });
+    }
+  }, [fromDate, toDate]);
+
+  // Close picker when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (pickerRef.current && !pickerRef.current.contains(event.target)) {
+        setShowPicker(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  const handleSelect = (ranges) => {
+    const selection = ranges.selection;
+    setSelectionRange(selection);
+    
+    // Format dates as YYYY-MM-DD
+    const formattedFromDate = format(selection.startDate, 'yyyy-MM-dd');
+    const formattedToDate = format(selection.endDate, 'yyyy-MM-dd');
+    
+    // Call the onDateChange callback with the new dates
+    onDateChange(formattedFromDate, formattedToDate);
+    
+    // Close the picker after selection
+    setShowPicker(false);
+  };
+
+  const handleTogglePicker = () => {
+    setShowPicker(!showPicker);
+  };
+
+  // Format display date
+  const displayDate = `${format(startDate, 'MMM dd, yyyy')} - ${format(endDate, 'MMM dd, yyyy')}`;
+
+  return (
+    <div className="relative" ref={pickerRef}>
+      <button
+        onClick={handleTogglePicker}
+        className="flex items-center gap-2 px-4 py-2 inputBox text-sm text-gray-700 w-full"
+      >
+        <Calendar size={16} className="text-gray-500" />
+        <span>{displayDate}</span>
+      </button>
+
+      {showPicker && (
+        <div className="absolute top-full mt-2 left-0 z-50 bg-white shadow-lg rounded-lg border border-gray-200">
+          <ReactDateRangePicker
+            ranges={[selectionRange]}
+            onChange={handleSelect}
+            moveRangeOnFirstSelection={false}
+            months={2}
+            direction="horizontal"
+            className="react-date-range-custom"
+          />
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default DateRangePicker;
