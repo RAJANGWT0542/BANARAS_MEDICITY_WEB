@@ -513,7 +513,17 @@ export const sendOtpAPI = async (mobileNumber) => {
 
 // verify otp
 
-export const verifyOtpApi=async(payload)=>{
-  const response = await axiosInstance.post(`Auth/VerifyOtp`,payload)
-  return response?.data
-}
+export const verifyOtpApi = async (payload) => {
+  const response = await axiosInstance.post(`Auth/VerifyOtp`, payload);
+  return response?.data;
+};
+
+// get hludyas by years
+
+export const getHolidays = async (payload) => {
+  const response = await axiosInstance.post(
+    `Holiday/GetUpcomingHolidays`,
+    payload
+  );
+  return response.data;
+};

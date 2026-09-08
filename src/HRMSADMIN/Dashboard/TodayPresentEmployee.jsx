@@ -190,7 +190,7 @@ function TodayPresentEmployee() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                   <span className="text-sm text-gray-700">
-                    {employee.CheckInTime ? new Date(employee.CheckInTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Not checked in'}
+                    {employee.CheckInTime ? new Date(employee.CheckInTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Not checked in'} 
                   </span>
                 </div>
 

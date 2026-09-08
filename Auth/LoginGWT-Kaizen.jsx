@@ -2,16 +2,20 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Mail, Lock, Eye, EyeOff, CheckCircle, AlertCircle } from 'lucide-react';
 import { InlineLoader } from '../src/components/GlobalLoader';
+import { loginApi } from '../Api/kaizen';
+import { toast } from 'react-toastify';
+import { useKAuth } from '../hook/KAuthContext';
 
-function LoginKyzen() {
+function LoginGWTKaizen() {
+  const { login } = useKAuth();
   const [formData, setFormData] = useState({
-    username: '',
-    password: '',
-    rememberMe: false
+    email: 'rajanprajapati743@gmail.com',
+    password: '123456',
+    rememberMe: false      // Added rememberMe
   });
 
   const [errors, setErrors] = useState({
-    username: '',
+    email: '',              // Changed from username to email
     password: ''
   });
 
@@ -51,12 +55,12 @@ function LoginKyzen() {
   const validateForm = () => {
     let isValid = true;
     const newErrors = {
-      username: '',
+      email: '',     // Changed from username to email
       password: ''
     };
 
-    if (!formData.username.trim()) {
-      newErrors.username = 'Username or email is required';
+    if (!formData.email.trim()) {
+      newErrors.email = 'Email is required';
       isValid = false;
     }
 
@@ -69,18 +73,29 @@ function LoginKyzen() {
     return isValid;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-
     if (validateForm()) {
       setIsLoading(true);
+      try {
+        const response = await loginApi(formData);
+        console.log("login res:", response);
 
-      // Simulate API call
-      setTimeout(() => {
+        // ✅ response has isSuccess and token directly
+        if (response?.isSuccess) {
+          const { token } = response;
+          login(token);  // ← now the context accepts just the token
+          toast.success("Login success");
+          // Optionally redirect
+        } else {
+          toast.error('Login failed');
+        }
+      } catch (error) {
+        console.log("login error:", error.response);
+        toast.error('Login failed');
+      } finally {
         setIsLoading(false);
-        console.log('Login submitted:', formData);
-        // Handle successful login here
-      }, 1500);
+      }
     }
   };
 
@@ -91,14 +106,14 @@ function LoginKyzen() {
       initial="hidden"
       animate="visible"
     >
-      {/* Username/Email Field */}
+      {/* Email Field */}
       <motion.div
         className="space-y-1.5"
         custom={0}
         variants={formItemVariants}
       >
         <label className="block text-sm font-medium text-gray-700">
-          Username or Email <span className="text-red-500">*</span>
+          Email <span className="text-red-500">*</span>
         </label>
 
         <div className="relative">
@@ -108,29 +123,28 @@ function LoginKyzen() {
 
           <input
             type="text"
-            name="username"
-            value={formData.username}
+            name="email"
+            value={formData.email}
             onChange={handleChange}
-            placeholder="Username or email is required"
-            className=" inputBox  w-full  pl-12 pr-12 "
-
+            placeholder="Enter your email"
+            className="inputBox w-full pl-12 pr-12"
           />
 
-          {errors.username && (
+          {errors.email && (
             <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
               <AlertCircle size={18} className="text-red-500" />
             </div>
           )}
         </div>
 
-        {errors.username && (
+        {errors.email && (
           <motion.p
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             className="text-sm text-red-500 flex items-center gap-1.5"
           >
             <AlertCircle size={14} />
-            {errors.username}
+            {errors.email}
           </motion.p>
         )}
       </motion.div>
@@ -156,8 +170,7 @@ function LoginKyzen() {
             value={formData.password}
             onChange={handleChange}
             placeholder="Enter your password"
-            className=" inputBox  w-full  pl-12 pr-12 "
-
+            className="inputBox w-full pl-12 pr-12"
           />
 
           <button
@@ -204,7 +217,7 @@ function LoginKyzen() {
             />
             <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-all duration-200 ${formData.rememberMe
               ? 'bg-[#083365] border-[#083365]'
-              : 'border-gray-300 '
+              : 'border-gray-300'
               }`}>
               {formData.rememberMe && <CheckCircle size={14} className="text-white" />}
             </div>
@@ -248,4 +261,4 @@ function LoginKyzen() {
   );
 }
 
-export default LoginKyzen;
+export default LoginGWTKaizen;

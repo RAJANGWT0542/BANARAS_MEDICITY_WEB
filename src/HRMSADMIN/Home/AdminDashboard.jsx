@@ -47,8 +47,8 @@ function AdminDashboard() {
 
   const getRecetLeave = async () => {
     try {
-      const response = await getLatestRecentAppliedLeave(companyId,branchId)
-      console.log("recent app:",response)
+      const response = await getLatestRecentAppliedLeave(companyId, branchId)
+      console.log("recent app:", response)
       setRecentLeaveData(response.data)
     } catch (error) {
       console.log('error', error)
@@ -233,7 +233,7 @@ function AdminDashboard() {
 
         <QuickOverview dashboardData={dashboardData} />
       </div> */}
-      <div className='flex flex-col gap-4'>
+      <div className='flex flex-col gap-4 pb-10'>
         <EmployeeBirthday />
         <UpcommingHolidays />
         <RecentAplliedLeave data={recentLeaveData} />

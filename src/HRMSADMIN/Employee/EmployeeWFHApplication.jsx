@@ -11,6 +11,7 @@ import Modal from '../../components/Modal'
 import { approveWorkFromHomes, getEmployeeWorkFromHomeApplication, readWFHapplication } from '../../../Api/hrms'
 import { getProfileImage } from '../../utils/imgeUtils'
 import DateRangePicker from '../../utils/DateRangePicker'
+import GlobalLoader from '../../components/GlobalLoader'
 
 function EmployeeWFHApplication() {
   const [wfhData, setWfhData] = useState([])
@@ -333,9 +334,7 @@ function EmployeeWFHApplication() {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#042E41]"></div>
-      </div>
+      <GlobalLoader/>
     )
   }
 

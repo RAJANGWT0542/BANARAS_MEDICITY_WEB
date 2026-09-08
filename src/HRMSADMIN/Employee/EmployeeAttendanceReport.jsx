@@ -9,6 +9,7 @@ import {
 import { DateRangePicker } from 'react-date-range'
 import 'react-date-range/dist/styles.css'
 import 'react-date-range/dist/theme/default.css'
+import GlobalLoader from '../../components/GlobalLoader'
 
 function EmployeeAttendanceReport() {
     const [attendanceData, setAttendanceData] = useState([])
@@ -309,9 +310,7 @@ function EmployeeAttendanceReport() {
 
     if (loading) {
         return (
-            <div className="flex justify-center items-center h-64">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#042E41]"></div>
-            </div>
+            <GlobalLoader/>
         )
     }
 

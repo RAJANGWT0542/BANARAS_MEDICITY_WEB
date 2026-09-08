@@ -13,10 +13,14 @@ import {
   FiCalendar,
   FiDollarSign,
   FiFileText,
-  FiFramer
+  FiFramer,
+  FiCheckCircle,   // for Allocate Leave (exists)
+  FiShield,         // for Allow Permission
+  FiBarChart2,      // for Attendance Report
+  FiBriefcase,      // for WFH Applications
+  FiUserCheck,      // for Client Side Employee
 } from 'react-icons/fi';
 import { useAuth } from '../../../hook/AuthContext.jsx';
-
 
 // ============================================================
 // CONSTANTS
@@ -74,31 +78,31 @@ const MENU_ITEMS = [
   {
     id: 'Allocate Leave',
     name: 'Allocate Leave',
-    icon: FiFileText,
+    icon: FiCheckCircle, // ✓ allocation/confirmation
     path: '/allocate-leave',
   },
   {
     id: 'Allow Permission',
     name: 'Allow Permission',
-    icon: FiFileText,
+    icon: FiShield, // 🔒 permissions
     path: '/allow-permission',
   },
   {
     id: 'Attendance Report',
     name: 'Attendance Report',
-    icon: FiFileText,
+    icon: FiBarChart2, // 📊 report
     path: '/attendance-report',
   },
   {
     id: 'WFH Applications',
     name: 'WFH Applications',
-    icon: FiFileText,
+    icon: FiBriefcase, // 💼 work from home
     path: '/work-from-home-applications',
   },
   {
     id: 'Client Side Employee',
     name: 'Client Side Employee',
-    icon: FiFileText,
+    icon: FiUserCheck, // ✅ client employee
     path: '/client-side-employee',
   },
 ];

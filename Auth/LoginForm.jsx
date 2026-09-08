@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Mail,
   Lock,
@@ -6,19 +6,42 @@ import {
   EyeOff,
   ArrowRight,
 } from "lucide-react";
-import { loginApi } from '../Api/hrms';
 import { useAuth } from '../hook/AuthContext.jsx';
 import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
 
+const REMEMBERED_CREDENTIALS_KEY = 'hrms.rememberedCredentials';
+
+const getRememberedCredentials = () => {
+  try {
+    const savedCredentials = localStorage.getItem(REMEMBERED_CREDENTIALS_KEY);
+    return savedCredentials ? JSON.parse(savedCredentials) : null;
+  } catch {
+    localStorage.removeItem(REMEMBERED_CREDENTIALS_KEY);
+    return null;
+  }
+};
+
 function LoginForm() {
+  const [savedCredentials] = useState(getRememberedCredentials);
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
-  const [userName, setUserName] = useState('');
-  const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(Boolean(savedCredentials));
+  const [userName, setUserName] = useState(savedCredentials?.userName || '');
+  const [password, setPassword] = useState(savedCredentials?.password || '');
   const { login, logout, isAdminUser } = useAuth();
   const [logoutUserId, setLogoutUserId] = useState(null);
+
+  useEffect(() => {
+    if (rememberMe) {
+      localStorage.setItem(
+        REMEMBERED_CREDENTIALS_KEY,
+        JSON.stringify({ userName, password })
+      );
+    } else {
+      localStorage.removeItem(REMEMBERED_CREDENTIALS_KEY);
+    }
+  }, [rememberMe, userName, password]);
 
 
   const payload = {

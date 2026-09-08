@@ -3,7 +3,6 @@ import React, { useState, useEffect } from 'react';
 function RecentAppliedLeave({ data }) {
   console.log("leave:", data);
 
-  // Normalize data (supports both old and new field names)
   const normalizeData = (items) => {
     if (!items) return [];
     return items.map(item => ({
@@ -28,7 +27,6 @@ function RecentAppliedLeave({ data }) {
   const leaveData = normalizeData(data?.data || data || []);
   const totalItems = leaveData.length;
 
-  // Responsive visible count
   const [visibleCount, setVisibleCount] = useState(4);
   useEffect(() => {
     const updateVisibleCount = () => {
@@ -42,7 +40,6 @@ function RecentAppliedLeave({ data }) {
     return () => window.removeEventListener('resize', updateVisibleCount);
   }, []);
 
-  // Helper functions
   const getLeaveTypeName = (id) => {
     const types = {
       1: 'Casual Leave',
@@ -88,10 +85,10 @@ function RecentAppliedLeave({ data }) {
     });
   };
 
-  // Marquee animation parameters
   const gap = 20;
   const [isPaused, setIsPaused] = useState(false);
-  const duration = Math.max(15, totalItems * 3.5);
+  // Cap duration to avoid extremely slow scrolling
+  const duration = Math.min(60, Math.max(15, totalItems * 3.5));
 
   if (totalItems === 0) {
     return (
@@ -107,7 +104,6 @@ function RecentAppliedLeave({ data }) {
     );
   }
 
-  // Card with fixed aspect ratio 2:1 (width = 2x, height = x)
   const renderCard = (leave) => {
     const statusStyle = getStatusStyles(leave.status);
 
@@ -119,30 +115,35 @@ function RecentAppliedLeave({ data }) {
           marginRight: `${gap}px`,
         }}
       >
+        {/* Fixed height added here – using h-64 (256px) */}
         <div
-          className="bg-white rounded-2xl shadow-lg border border-gray-100 hover:shadow-2xl transition-shadow duration-300 overflow-hidden flex flex-col"
-          style={{ aspectRatio: '2 / 1' }} // Forces width:height = 2:1
+          className="bg-white rounded-2xl shadow-lg border border-gray-100 hover:shadow-2xl transition-shadow duration-300 overflow-hidden flex flex-col h-40"
         >
-          {/* Status bar – top accent */}
-          <div className={`px-4 py-1.5 flex items-center justify-between border-b ${statusStyle.bg} ${statusStyle.border} flex-shrink-0`}>
+          {/* Status bar – unchanged */}
+          <div className={`px-4 py-2 flex items-center justify-between border-b ${statusStyle.bg} ${statusStyle.border} flex-shrink-0`}>
             <div className="flex items-center gap-2">
               <span className={`w-2 h-2 rounded-full ${statusStyle.dot}`} />
-              <span className={`text-[10px] font-semibold uppercase tracking-wide ${statusStyle.text}`}>
+              <span className={`text-xs font-semibold uppercase tracking-wide ${statusStyle.text}`}>
                 {leave.status || 'Unknown'}
               </span>
             </div>
-            {leave.applicationType && (
-              <span className="text-[9px] font-medium text-gray-500 bg-white/50 px-2 py-0.5 rounded-full border border-gray-200">
-                {leave.applicationType}
-              </span>
-            )}
+            <div className="gap-2">
+              {leave.applicationType && (
+                <span className="text-[10px] font-medium text-gray-500 bg-white/50 px-2 py-0.5 rounded-full border border-gray-200">
+                  {leave.applicationType} :
+                  <span className="text-gray-800 text-xs ml-2">
+                    {leave.totalDays || 0}
+                  </span>
+                </span>
+              )}
+            </div>
           </div>
 
-          {/* Card Body – fills remaining space with flex-1 */}
+          {/* Card Body – added overflow-hidden to keep content inside fixed height */}
           <div className="p-3 flex-1 flex flex-col justify-between overflow-hidden">
-            {/* Top section: employee info + dates */}
             <div>
               <div className="flex items-start gap-3 mb-2">
+                {/* Avatar – unchanged */}
                 <div className="flex-shrink-0">
                   {leave.profileImage ? (
                     <img
@@ -151,7 +152,7 @@ function RecentAppliedLeave({ data }) {
                       className="w-9 h-9 rounded-full object-cover border-2 border-gray-200 shadow-sm"
                     />
                   ) : (
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center text-blue-700 text-sm font-bold shadow-sm">
+                    <div className="w-9 h-9 rounded-full bg-[#042E41]/10 flex items-center justify-center textColor text-sm font-bold shadow-sm">
                       {leave.employeeName?.charAt(0) || 'U'}
                     </div>
                   )}
@@ -160,67 +161,50 @@ function RecentAppliedLeave({ data }) {
                   <h3 className="text-sm font-semibold text-gray-900 truncate leading-tight">
                     {leave.employeeName || 'Unknown Employee'}
                   </h3>
-                  <p className="text-[10px] text-gray-500 truncate">
+                  <p className="text-xs text-gray-500 truncate">
                     {leave.employeeCode || `EMP-${leave.EmployeeId}`}
                   </p>
-                  <span className="inline-block mt-0.5 text-[9px] font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100">
-                    {getLeaveTypeName(leave.leaveTypeId)}
-                  </span>
-                </div>
-              </div>
-
-              {/* Date info – compact */}
-              <div className="flex items-center gap-3 text-xs text-gray-700 mb-1">
-                <div className="flex items-center">
-                  <svg className="w-3.5 h-3.5 text-gray-400 mr-1 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                  <span><span className="font-medium">From</span> {formatDate(leave.fromDate)}</span>
-                </div>
-                <div className="flex items-center">
-                  <svg className="w-3.5 h-3.5 text-gray-400 mr-1 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                  <span><span className="font-medium">To</span> {formatDate(leave.toDate)}</span>
+                  {leave.leaveTypeId && (
+                    <span className="inline-block mt-0.5 text-[10px] font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100">
+                      {getLeaveTypeName(leave.leaveTypeId)}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
 
-            {/* Bottom section: stats + remarks */}
+            {/* Bottom section – contains dates and remarks */}
             <div>
-              {/* Stats row */}
-              <div className="flex items-center justify-between text-[10px] text-gray-500 border-t border-gray-100 pt-1.5">
-                <div className="flex items-center gap-1">
-                  <span className="font-medium text-gray-700">Days</span>
-                  <span className="bg-gray-100 px-1.5 py-0.5 rounded-full font-semibold text-gray-800 text-[10px]">
-                    {leave.totalDays || 0}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1 truncate max-w-[130px]">
-                  <span className="font-medium text-gray-700">Applied</span>
-                  <span className="text-gray-500 truncate">
-                    {formatDateTime(leave.appliedDate)}
-                  </span>
-                </div>
+              <div className="flex items-center justify-between text-xs text-gray-500 border-t border-gray-100 ">
+                {leave.appliedDate && (
+                  <div className="flex items-center gap-1 truncate max-w-[130px]">
+                    <span className="font-medium text-gray-700">Applied</span>
+                    <span className="text-gray-500 truncate text-xs">
+                      {formatDateTime(leave.appliedDate)}
+                    </span>
+                  </div>
+                )}
               </div>
 
-              {/* Remarks & approvals – only if present, compact */}
+              {/* Remarks section – limit height and clip overflow */}
               {(leave.approvalRemarks || (leave.approvedBy && leave.status === 'Approved') || (leave.status === 'Rejected' && leave.approvedDate)) && (
-                <div className="mt-1.5 p-1.5 bg-gray-50 rounded-lg border border-gray-100 text-[10px] text-gray-600 space-y-0.5 leading-tight">
+                <div className="mt-1.5 p-1.5 bg-gray-50 rounded-lg border border-gray-100 text-xs text-gray-600 space-y-0.5 leading-tight overflow-hidden max-h-16">
                   {leave.approvalRemarks && (
-                    <p><span className="font-medium text-gray-700">Remarks:</span> {leave.approvalRemarks}</p>
+                    <p className="line-clamp-2">
+                      <span className="font-medium text-gray-700">Remarks:</span> {leave.approvalRemarks}
+                    </p>
                   )}
                   {leave.approvedBy && leave.status === 'Approved' && (
-                    <p className="flex items-center gap-1 text-green-700">
-                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <p className="flex items-center gap-1 text-green-700 text-xs truncate">
+                      <svg className="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                       </svg>
                       Approved on {formatDateTime(leave.approvedDate)}
                     </p>
                   )}
                   {leave.status === 'Rejected' && leave.approvedDate && (
-                    <p className="flex items-center gap-1 text-red-600">
-                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <p className="flex items-center gap-1 text-red-600 text-xs truncate">
+                      <svg className="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                       </svg>
                       Rejected on {formatDateTime(leave.approvedDate)}
@@ -238,26 +222,18 @@ function RecentAppliedLeave({ data }) {
   const duplicatedItems = [...leaveData, ...leaveData];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6">
-      {/* Header */}
+    <div className="max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl md:text-2xl font-bold text-gray-800 tracking-tight">
+          <h1 className="text-sm md:text-md font-bold text-gray-800 tracking-tight">
             Recent Leave Applications
           </h1>
-          <p className="text-sm text-gray-500 mt-0.5">
+          <p className="text-xs text-gray-500 mt-0.5">
             Showing {totalItems} application{totalItems !== 1 ? 's' : ''}
           </p>
         </div>
-        <div className="hidden sm:flex items-center gap-2 bg-blue-50 px-4 py-2 rounded-full border border-blue-100 shadow-sm">
-          <span className="text-blue-700 text-sm font-medium">Total</span>
-          <span className="bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full">
-            {totalItems}
-          </span>
-        </div>
       </div>
 
-      {/* Marquee container */}
       <div
         className="relative overflow-hidden"
         onMouseEnter={() => setIsPaused(true)}
@@ -276,11 +252,6 @@ function RecentAppliedLeave({ data }) {
             </React.Fragment>
           ))}
         </div>
-      </div>
-
-      {/* Footer */}
-      <div className="mt-6 text-center text-xs text-gray-400 border-t border-gray-100 pt-4">
-        Hover to pause • {totalItems} application{totalItems !== 1 ? 's' : ''} in total
       </div>
 
       <style>{`

@@ -27,6 +27,7 @@ import { toast } from 'react-toastify'
 import DateRangePicker from '../../utils/DateRangePicker'
 import Modal from '../../components/Modal'
 import SelectEmployeeOnClientSide from './SelectEmployeeOnClientSide'
+import GlobalLoader from '../../components/GlobalLoader'
 
 function EmployeeClientSide() {
     const { user, fromDate, toDate, setDateRange, refreshApp } = useAuth()
@@ -365,12 +366,7 @@ function EmployeeClientSide() {
 
     if (loading) {
         return (
-            <div className="flex justify-center items-center h-64">
-                <div className="text-center">
-                    <Loader2 className="animate-spin text-[#042E41] mx-auto mb-4" size={48} />
-                    <p className="text-gray-600">Loading employee data...</p>
-                </div>
-            </div>
+            <GlobalLoader/>
         )
     }
 
