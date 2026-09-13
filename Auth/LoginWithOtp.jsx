@@ -57,22 +57,13 @@ const LoginWithOtp = () => {
       console.log("Send OTP response:", response);
 
       if (response?.status === 1) {
-        if (!isAdminUser(response.data)) {
-          toast.error("Only admin users can access this dashboard.");
-          return;
-        }
-
         toast.success(
           response?.message || "OTP sent successfully"
         );
-
         const length = Number(response?.otpLength) || 6;
-
         setOtpLength(length);
         setOtp("");
-
         verificationStarted.current = false;
-
         setStep("otp");
       } else {
         setError(
@@ -124,41 +115,32 @@ const LoginWithOtp = () => {
     setError("");
 
     try {
-      // =================================================
-      // PAYLOAD
-      // =================================================
-
       const payload = {
         contactNo: mobileNumber,
         otp: otp,
-
         ipAddress: deviceInfo?.ipAddress || "",
         deviceName: deviceInfo?.deviceName || "",
         deviceType: deviceInfo?.deviceType || "",
         browserName: deviceInfo?.browserName || "",
         operatingSystem: deviceInfo?.operatingSystem || "",
       };
-
-      console.log(
-        "VERIFY OTP PAYLOAD:",
-        JSON.stringify(payload, null, 2)
-      );
       const response = await verifyOtpApi(payload);
       console.log("VERIFY OTP RESPONSE:", response);
-      if (response?.status === 1) {
-        toast.success(
-          response?.message || "Login successful!"
-        );
+      if (response?.data?.RoleName === "Admin") {
+  persistLoginSession(response);
 
-        persistLoginSession(response);
-        navigate('/admin-dashboard', { replace: true });
-      } else {
-        const message = response?.message || "Invalid OTP. Please try again.";
-        setError(message);
-        toast.error(message);
-        setOtp("");
-        verificationStarted.current = false;
-      }
+  toast.success(
+    response?.message || "Login successful!"
+  );
+
+  navigate("/admin-dashboard", { replace: true });
+
+} else {
+  toast.warning("You are not authorized to login");
+
+  setOtp("");
+  verificationStarted.current = false;
+}
     } catch (error) {
       console.error("Verify OTP error:", error);
       console.log("Verify OTP status:", error?.response?.status);

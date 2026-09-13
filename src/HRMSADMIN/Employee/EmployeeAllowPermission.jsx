@@ -1,17 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../../hook/AuthContext';
 import {
-  X, User, Mail, Briefcase, Building2, Calendar, Phone,
-  ChevronDown, ChevronUp, Home, CreditCard, FileText, UserCircle,
-  Shield, Lock, Search
+  X,
+  User,
+  Mail,
+  Briefcase,
+  Building2,
+  Calendar,
+  Phone,
+  ChevronDown,
+  ChevronUp,
+  Home,
+  CreditCard,
+  FileText,
+  UserCircle,
+  Shield,
+  Lock,
+  Search,
 } from 'lucide-react';
 import {
   employeeUpdatePermissionApi,
   employeeUpdatePermissionAllowApi,
-  updatePersionalInformationEnableDisable
+  updatePersionalInformationEnableDisable,
 } from '../../../Api/hrms';
 import { toast } from 'react-toastify';
-
 
 function EmployeeAllowPermission() {
   const { user, allEmployees } = useAuth();
@@ -53,8 +65,17 @@ function EmployeeAllowPermission() {
       const employeeName = (employee?.EmployeeName || employee?.employeeName || '').toLowerCase();
       const employeeCode = (employee?.EmployeeCode || employee?.employeeCode || '').toLowerCase();
       const department = (employee?.DepartmentName || employee?.departmentName || '').toLowerCase();
-      const email = (employee?.Email || employee?.email || employee?.officialEmail || '').toLowerCase();
-      const designation = (employee?.DesignationName || employee?.designationName || '').toLowerCase();
+      const email = (
+        employee?.Email ||
+        employee?.email ||
+        employee?.officialEmail ||
+        ''
+      ).toLowerCase();
+      const designation = (
+        employee?.DesignationName ||
+        employee?.designationName ||
+        ''
+      ).toLowerCase();
 
       return (
         employeeName.includes(searchLower) ||
@@ -101,18 +122,15 @@ function EmployeeAllowPermission() {
     if (!image) {
       return null;
     }
-    if (image.startsWith("data:image")) {
+    if (image.startsWith('data:image')) {
       return image;
     }
-    if (
-      image.startsWith("/9j/") ||
-      image.startsWith("iVBORw0KGgo") === false
-    ) {
+    if (image.startsWith('/9j/') || image.startsWith('iVBORw0KGgo') === false) {
       return `data:image/jpeg;base64,${image}`;
     }
 
     // PNG Base64
-    if (image.startsWith("iVBORw0KGgo")) {
+    if (image.startsWith('iVBORw0KGgo')) {
       return `data:image/png;base64,${image}`;
     }
 
@@ -213,7 +231,7 @@ function EmployeeAllowPermission() {
       console.log('Personal Info Update Response:', response);
 
       if (response?.status === 1 || response?.success) {
-        setPermissions(prev => ({
+        setPermissions((prev) => ({
           ...prev,
           personalInformation: isAllowed,
         }));
@@ -241,7 +259,7 @@ function EmployeeAllowPermission() {
 
     const key = permissionMap[type];
     if (key) {
-      setPermissions(prev => ({
+      setPermissions((prev) => ({
         ...prev,
         [key]: value,
       }));
@@ -251,7 +269,7 @@ function EmployeeAllowPermission() {
   // Toggle permission switch
   const handleToggle = (type, key) => {
     const newValue = !permissions[key];
-    setPermissions(prev => ({
+    setPermissions((prev) => ({
       ...prev,
       [key]: newValue,
     }));
@@ -290,7 +308,7 @@ function EmployeeAllowPermission() {
       ];
 
       const responses = await Promise.all(updatePromises);
-      const allSuccessful = responses.every(res => res?.status === 1 || res?.success);
+      const allSuccessful = responses.every((res) => res?.status === 1 || res?.success);
 
       if (allSuccessful) {
         setPermissions({
@@ -315,7 +333,7 @@ function EmployeeAllowPermission() {
   };
 
   // Check if any permission is enabled
-  const hasAnyPermission = Object.values(permissions).some(val => val === true);
+  const hasAnyPermission = Object.values(permissions).some((val) => val === true);
 
   // Permission list for rendering
   const permissionList = [
@@ -364,10 +382,7 @@ function EmployeeAllowPermission() {
     return (
       <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
         {/* Backdrop */}
-        <div
-          className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-          onClick={onClose}
-        />
+        <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
 
         {/* Modal */}
         <div
@@ -383,12 +398,10 @@ function EmployeeAllowPermission() {
                     src={profileImage}
                     alt={employee?.EmployeeName || employee?.employeeName || 'Employee'}
                     className="h-full w-full object-cover"
-                    onError={() => setImageError(prev => ({ ...prev, [employeeId]: true }))}
+                    onError={() => setImageError((prev) => ({ ...prev, [employeeId]: true }))}
                   />
                 ) : (
-                  <span className="text-blue-600 font-bold text-sm">
-                    {getInitials(employee)}
-                  </span>
+                  <span className="text-blue-600 font-bold text-sm">{getInitials(employee)}</span>
                 )}
               </div>
               <div>
@@ -396,35 +409,25 @@ function EmployeeAllowPermission() {
                   {employee?.EmployeeName || employee?.employeeName || 'Employee'}
                 </h2>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-
                   {/* Employee Code */}
                   <span className="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-100 font-medium">
-                    {employee?.EmployeeCode ||
-                      employee?.employeeCode ||
-                      "N/A"}
+                    {employee?.EmployeeCode || employee?.employeeCode || 'N/A'}
                   </span>
 
                   {/* Department */}
                   <span className="px-2.5 py-1 rounded-md bg-purple-50 text-purple-700 border border-purple-100 font-medium">
-                    {employee?.DepartmentName ||
-                      employee?.departmentName ||
-                      "N/A"}
+                    {employee?.DepartmentName || employee?.departmentName || 'N/A'}
                   </span>
 
                   {/* Designation */}
                   <span className="px-2.5 py-1 rounded-md bg-green-50 text-green-700 border border-green-100 font-medium">
-                    {employee?.DesignationName ||
-                      employee?.designationName ||
-                      "N/A"}
+                    {employee?.DesignationName || employee?.designationName || 'N/A'}
                   </span>
 
                   {/* Employee Type */}
                   <span className="px-2.5 py-1 rounded-md bg-orange-50 text-orange-700 border border-orange-100 font-medium">
-                    {employee?.EmployeeType ||
-                      employee?.employeeType ||
-                      "N/A"}
+                    {employee?.EmployeeType || employee?.employeeType || 'N/A'}
                   </span>
-
                 </div>
               </div>
             </div>
@@ -456,7 +459,7 @@ function EmployeeAllowPermission() {
                     <Lock size={20} className="textColor" />
                     <h3 className="text-md font-semibold text-gray-900">Manage Permissions</h3>
                     <span className="text-xs text-gray-400 ml-2">
-                      ({Object.values(permissions).filter(v => v).length} selected)
+                      ({Object.values(permissions).filter((v) => v).length} selected)
                     </span>
                   </div>
 
@@ -465,18 +468,26 @@ function EmployeeAllowPermission() {
                     type="button"
                     onClick={() => toggleAllPermissions(!hasAnyPermission)}
                     disabled={updating}
-                    className={`w-full p-3 rounded-xl border flex items-center justify-between mb-4 transition-colors ${hasAnyPermission
-                      ? 'bg-green-50 border-green-200 hover:bg-green-100'
-                      : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
-                      } ${updating ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    className={`w-full p-3 rounded-xl border flex items-center justify-between mb-4 transition-colors ${
+                      hasAnyPermission
+                        ? 'bg-green-50 border-green-200 hover:bg-green-100'
+                        : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
+                    } ${updating ? 'opacity-50 cursor-not-allowed' : ''}`}
                   >
                     <div className="flex items-center gap-2">
-                      <Shield size={20} className={hasAnyPermission ? 'text-green-600' : 'text-gray-400'} />
-                      <span className={`text-sm font-medium ${hasAnyPermission ? 'text-green-700' : 'text-gray-700'}`}>
+                      <Shield
+                        size={20}
+                        className={hasAnyPermission ? 'text-green-600' : 'text-gray-400'}
+                      />
+                      <span
+                        className={`text-sm font-medium ${hasAnyPermission ? 'text-green-700' : 'text-gray-700'}`}
+                      >
                         {hasAnyPermission ? 'Disable All Permissions' : 'Enable All Permissions'}
                       </span>
                     </div>
-                    <span className={`text-sm ${hasAnyPermission ? 'text-green-600' : 'text-gray-400'}`}>
+                    <span
+                      className={`text-sm ${hasAnyPermission ? 'text-green-600' : 'text-gray-400'}`}
+                    >
                       {hasAnyPermission ? '✓' : '○'}
                     </span>
                   </button>
@@ -490,18 +501,27 @@ function EmployeeAllowPermission() {
                       return (
                         <div
                           key={item.key}
-                          className={`p-4 rounded-xl border flex items-center justify-between transition-colors ${isEnabled
-                            ? 'bg-[#042E41]/20 border-[#042E41]/10'
-                            : 'bg-gray-50 border-gray-200'
-                            } ${updating ? 'opacity-50' : ''}`}
+                          className={`p-4 rounded-xl border flex items-center justify-between transition-colors ${
+                            isEnabled
+                              ? 'bg-[#042E41]/20 border-[#042E41]/10'
+                              : 'bg-gray-50 border-gray-200'
+                          } ${updating ? 'opacity-50' : ''}`}
                         >
                           <div className="flex items-center gap-3 flex-1">
-                            <div className={`h-9 w-9 rounded-full flex items-center justify-center ${isEnabled ? 'bg-[#042E41]/20' : 'bg-gray-300/20'
-                              }`}>
-                              <Icon size={18} className={isEnabled ? 'textColor' : 'text-gray-400'} />
+                            <div
+                              className={`h-9 w-9 rounded-full flex items-center justify-center ${
+                                isEnabled ? 'bg-[#042E41]/20' : 'bg-gray-300/20'
+                              }`}
+                            >
+                              <Icon
+                                size={18}
+                                className={isEnabled ? 'textColor' : 'text-gray-400'}
+                              />
                             </div>
                             <div className="flex-1">
-                              <p className={`text-sm font-medium ${isEnabled ? 'text-gray-900' : 'text-gray-600'}`}>
+                              <p
+                                className={`text-sm font-medium ${isEnabled ? 'text-gray-900' : 'text-gray-600'}`}
+                              >
                                 {item.label}
                               </p>
                               <p className="text-xs text-gray-400">{item.description}</p>
@@ -517,17 +537,21 @@ function EmployeeAllowPermission() {
                               onChange={() => handleToggle(item.type, item.key)}
                               disabled={updating}
                             />
-                            <div className={`w-11 h-6 rounded-full transition-colors ${isEnabled ? 'bg-[#033047ff]' : 'bg-gray-300'
-                              } peer-focus:ring-4 peer-focus:ring-blue-300 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border after:rounded-full after:h-5 after:w-5 after:transition-all ${isEnabled ? 'after:translate-x-full after:border-white' : 'after:border-gray-300'
-                              }`}></div>
+                            <div
+                              className={`w-11 h-6 rounded-full transition-colors ${
+                                isEnabled ? 'bg-[#033047ff]' : 'bg-gray-300'
+                              } peer-focus:ring-4 peer-focus:ring-blue-300 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border after:rounded-full after:h-5 after:w-5 after:transition-all ${
+                                isEnabled
+                                  ? 'after:translate-x-full after:border-white'
+                                  : 'after:border-gray-300'
+                              }`}
+                            ></div>
                           </label>
                         </div>
                       );
                     })}
                   </div>
                 </div>
-
-
               </>
             )}
           </div>
@@ -542,9 +566,7 @@ function EmployeeAllowPermission() {
         {/* Header */}
         <div className="mb-6">
           <h1 className="text-md font-bold text-gray-900">Employee Allow Permission</h1>
-          <p className="text-gray-500 text-xs mt-1">
-            Total Employees: {allEmployees?.length || 0}
-          </p>
+          <p className="text-gray-500 text-xs mt-1">Total Employees: {allEmployees?.length || 0}</p>
         </div>
 
         {/* Search Bar */}
@@ -627,7 +649,8 @@ function EmployeeAllowPermission() {
                       {/* Main Row */}
                       <tr
                         onClick={() => toggleExpand(employeeId)}
-                        className="hover:bg-gray-50 transition-colors">
+                        className="hover:bg-gray-50 transition-colors"
+                      >
                         {/* Employee */}
                         <td className="px-4 py-3">
                           <div className="flex items-center">
@@ -635,9 +658,13 @@ function EmployeeAllowPermission() {
                               {profileImage && !hasImageError ? (
                                 <img
                                   src={profileImage}
-                                  alt={employee?.EmployeeName || employee?.employeeName || 'Employee'}
+                                  alt={
+                                    employee?.EmployeeName || employee?.employeeName || 'Employee'
+                                  }
                                   className="h-full w-full rounded-full object-cover"
-                                  onError={() => setImageError(prev => ({ ...prev, [employeeId]: true }))}
+                                  onError={() =>
+                                    setImageError((prev) => ({ ...prev, [employeeId]: true }))
+                                  }
                                 />
                               ) : (
                                 <span className="text-white font-bold text-xs">
@@ -659,8 +686,14 @@ function EmployeeAllowPermission() {
 
                         {/* Department */}
                         <td className="px-4 py-3 text-gray-700">
-                          <span>{employee?.DepartmentName || employee?.departmentName || 'N/A'}</span> <br />
-                          <span> {employee?.DesignationName || employee?.designationName || 'N/A'}</span>
+                          <span>
+                            {employee?.DepartmentName || employee?.departmentName || 'N/A'}
+                          </span>{' '}
+                          <br />
+                          <span>
+                            {' '}
+                            {employee?.DesignationName || employee?.designationName || 'N/A'}
+                          </span>
                         </td>
 
                         {/* Designation */}
@@ -680,8 +713,12 @@ function EmployeeAllowPermission() {
 
                         {/* Status */}
                         <td className="px-4 py-3">
-                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(employee?.IsActive || employee?.employeeIsActive)}`}>
-                            {employee?.IsActive || employee?.employeeIsActive ? 'Active' : 'Inactive'}
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(employee?.IsActive || employee?.employeeIsActive)}`}
+                          >
+                            {employee?.IsActive || employee?.employeeIsActive
+                              ? 'Active'
+                              : 'Inactive'}
                           </span>
                         </td>
 
@@ -746,27 +783,19 @@ function EmployeeAllowPermission() {
                               </div>
                               <div>
                                 <p className="text-gray-400 text-xs">Company</p>
-                                <p className="text-gray-900">
-                                  {employee?.CompanyName || 'N/A'}
-                                </p>
+                                <p className="text-gray-900">{employee?.CompanyName || 'N/A'}</p>
                               </div>
                               <div>
                                 <p className="text-gray-400 text-xs">Role</p>
-                                <p className="text-gray-900">
-                                  {employee?.RoleName || 'N/A'}
-                                </p>
+                                <p className="text-gray-900">{employee?.RoleName || 'N/A'}</p>
                               </div>
                               <div>
                                 <p className="text-gray-400 text-xs">Shift</p>
-                                <p className="text-gray-900">
-                                  {employee?.ShiftName || 'N/A'}
-                                </p>
+                                <p className="text-gray-900">{employee?.ShiftName || 'N/A'}</p>
                               </div>
                               <div>
                                 <p className="text-gray-400 text-xs">Username</p>
-                                <p className="text-gray-900">
-                                  {employee?.UserName || 'N/A'}
-                                </p>
+                                <p className="text-gray-900">{employee?.UserName || 'N/A'}</p>
                               </div>
                             </div>
                           </td>
@@ -790,30 +819,29 @@ function EmployeeAllowPermission() {
         )}
 
         {/* No Search Results */}
-        {allEmployees && allEmployees.length > 0 && filteredEmployees.length === 0 && searchTerm && (
-          <div className="bg-white rounded-xl shadow-md p-12 text-center mt-4">
-            <Search size={48} className="text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">No Results Found</h3>
-            <p className="text-sm text-gray-500">
-              No employees match your search: "{searchTerm}"
-            </p>
-            <button
-              type="button"
-              onClick={clearSearch}
-              className="mt-4 text-sm text-[#042E41] font-medium hover:underline"
-            >
-              Clear Search
-            </button>
-          </div>
-        )}
+        {allEmployees &&
+          allEmployees.length > 0 &&
+          filteredEmployees.length === 0 &&
+          searchTerm && (
+            <div className="bg-white rounded-xl shadow-md p-12 text-center mt-4">
+              <Search size={48} className="text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No Results Found</h3>
+              <p className="text-sm text-gray-500">
+                No employees match your search: "{searchTerm}"
+              </p>
+              <button
+                type="button"
+                onClick={clearSearch}
+                className="mt-4 text-sm text-[#042E41] font-medium hover:underline"
+              >
+                Clear Search
+              </button>
+            </div>
+          )}
       </div>
 
       {/* Modal */}
-      <Modal
-        isOpen={isModalOpen}
-        onClose={handleCloseModal}
-        employee={selectedEmployee}
-      />
+      <Modal isOpen={isModalOpen} onClose={handleCloseModal} employee={selectedEmployee} />
     </div>
   );
 }

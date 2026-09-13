@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
-import * as am5 from "@amcharts/amcharts5";
-import * as am5percent from "@amcharts/amcharts5/percent";
-import am5themes_Animated from "@amcharts/amcharts5/themes/Animated";
+import React, { useEffect, useRef, useState } from 'react';
+import * as am5 from '@amcharts/amcharts5';
+import * as am5percent from '@amcharts/amcharts5/percent';
+import am5themes_Animated from '@amcharts/amcharts5/themes/Animated';
 
 const QuickOverview = ({ dashboardData }) => {
   const chartRef = useRef(null);
@@ -43,19 +43,19 @@ const QuickOverview = ({ dashboardData }) => {
 
         // Data for donut chart
         const data = [
-          { category: "Present", value: present, color: am5.color("#22C55E") },
-          { category: "Absent", value: absent, color: am5.color("#EF4444") },
-          { category: "On Leave", value: onLeave, color: am5.color("#F59E0B") },
-        ].filter(item => item.value > 0);
+          { category: 'Present', value: present, color: am5.color('#22C55E') },
+          { category: 'Absent', value: absent, color: am5.color('#EF4444') },
+          { category: 'On Leave', value: onLeave, color: am5.color('#F59E0B') },
+        ].filter((item) => item.value > 0);
 
         // Create series
         const series = chart.series.push(
           am5percent.PieSeries.new(root, {
-            name: "Attendance",
-            categoryField: "category",
-            valueField: "value",
-            fill: am5.color("#3B82F6"),
-            legendLabelText: "{category}",
+            name: 'Attendance',
+            categoryField: 'category',
+            valueField: 'value',
+            fill: am5.color('#3B82F6'),
+            legendLabelText: '{category}',
             legendValueText: "{value} ({valuePercentTotal.formatNumber('#.#')}%)",
             tooltip: am5.Tooltip.new(root, {
               labelText: "{category}: {value} ({valuePercentTotal.formatNumber('#.#')}%)",
@@ -65,7 +65,7 @@ const QuickOverview = ({ dashboardData }) => {
 
         // Set colors for each slice
         series.slices.template.setAll({
-          stroke: am5.color("#FFFFFF"),
+          stroke: am5.color('#FFFFFF'),
           strokeWidth: 2,
         });
 
@@ -73,7 +73,7 @@ const QuickOverview = ({ dashboardData }) => {
         series.data.setAll(data);
 
         // Customize slice colors
-        series.slices.template.adapters.add("fill", (fill, target) => {
+        series.slices.template.adapters.add('fill', (fill, target) => {
           const dataItem = target.dataItem;
           if (dataItem) {
             const index = dataItem.index;
@@ -84,10 +84,10 @@ const QuickOverview = ({ dashboardData }) => {
 
         // Add labels inside slices
         series.labels.template.setAll({
-          text: "{category}: {value}",
+          text: '{category}: {value}',
           fontSize: 12,
-          fill: am5.color("#FFFFFF"),
-          fontWeight: "bold",
+          fill: am5.color('#FFFFFF'),
+          fontWeight: 'bold',
           radius: am5.percent(-30),
         });
 
@@ -107,10 +107,10 @@ const QuickOverview = ({ dashboardData }) => {
         // Add center label showing total
         const centerLabel = chart.series.push(
           am5percent.PieSeries.new(root, {
-            categoryField: "category",
-            valueField: "value",
-            fill: am5.color("transparent"),
-            stroke: am5.color("transparent"),
+            categoryField: 'category',
+            valueField: 'value',
+            fill: am5.color('transparent'),
+            stroke: am5.color('transparent'),
           })
         );
 
@@ -119,19 +119,19 @@ const QuickOverview = ({ dashboardData }) => {
           am5.Label.new(root, {
             text: `Total\n${totalEmployees}`,
             fontSize: 20,
-            fontWeight: "bold",
-            textAlign: "center",
+            fontWeight: 'bold',
+            textAlign: 'center',
             centerX: am5.percent(50),
             centerY: am5.percent(50),
-            fill: am5.color("#1F2937"),
+            fill: am5.color('#1F2937'),
           })
         );
 
         // Position label at center
-        label.adapters.add("x", () => {
+        label.adapters.add('x', () => {
           return am5.percent(50);
         });
-        label.adapters.add("y", () => {
+        label.adapters.add('y', () => {
           return am5.percent(50);
         });
 
@@ -141,7 +141,7 @@ const QuickOverview = ({ dashboardData }) => {
 
         chartInstanceRef.current = root;
       } catch (error) {
-        console.error("Error creating chart:", error);
+        console.error('Error creating chart:', error);
       }
     }, 100);
 
@@ -159,10 +159,10 @@ const QuickOverview = ({ dashboardData }) => {
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         <div className="lg:col-span-3 h-100 flex items-center justify-center">
           {totalEmployees > 0 ? (
-            <div 
-              ref={chartRef} 
+            <div
+              ref={chartRef}
               className="w-full h-full max-w-2xl min-h-[300px]"
-              style={{ minHeight: "300px" }}
+              style={{ minHeight: '300px' }}
             />
           ) : (
             <div className="text-center text-gray-400">

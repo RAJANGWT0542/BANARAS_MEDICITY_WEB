@@ -34,7 +34,7 @@ function EmployeeList() {
 
   useEffect(() => {
     // Extract unique departments for filter
-    const deptList = [...new Set(allemployeeData.map(emp => emp.DepartmentName))];
+    const deptList = [...new Set(allemployeeData.map((emp) => emp.DepartmentName))];
     setDepartments(['All', ...deptList]);
   }, [allemployeeData]);
 
@@ -45,28 +45,25 @@ function EmployeeList() {
     // Search filter
     if (searchTerm.trim()) {
       const term = searchTerm.toLowerCase().trim();
-      filtered = filtered.filter(emp =>
-        emp.EmployeeName?.toLowerCase().includes(term) ||
-        emp.EmployeeCode?.toLowerCase().includes(term) ||
-        emp.Email?.toLowerCase().includes(term) ||
-        emp.MobileNo?.includes(term) ||
-        emp.DepartmentName?.toLowerCase().includes(term) ||
-        emp.DesignationName?.toLowerCase().includes(term)
+      filtered = filtered.filter(
+        (emp) =>
+          emp.EmployeeName?.toLowerCase().includes(term) ||
+          emp.EmployeeCode?.toLowerCase().includes(term) ||
+          emp.Email?.toLowerCase().includes(term) ||
+          emp.MobileNo?.includes(term) ||
+          emp.DepartmentName?.toLowerCase().includes(term) ||
+          emp.DesignationName?.toLowerCase().includes(term)
       );
     }
 
     // Status filter
     if (selectedStatus !== 'All') {
-      filtered = filtered.filter(emp =>
-        emp.EmploymentStatus === selectedStatus
-      );
+      filtered = filtered.filter((emp) => emp.EmploymentStatus === selectedStatus);
     }
 
     // Department filter
     if (selectedDepartment !== 'All') {
-      filtered = filtered.filter(emp =>
-        emp.DepartmentName === selectedDepartment
-      );
+      filtered = filtered.filter((emp) => emp.DepartmentName === selectedDepartment);
     }
 
     setFilteredData(filtered);
@@ -77,12 +74,12 @@ function EmployeeList() {
     setLoading(true);
     const payload = {
       companyId: companyId,
-      branchId: branchId
+      branchId: branchId,
     };
     try {
       const response = await getAllEmployeeListApi(payload);
-      console.log("Employee Response:", response);
-      if (response?.status === 1 || response?.status === "1") {
+      console.log('Employee Response:', response);
+      if (response?.status === 1 || response?.status === '1') {
         setEmployeeData(response?.data || []);
         setFilteredData(response?.data || []);
       } else {
@@ -90,7 +87,7 @@ function EmployeeList() {
         setFilteredData([]);
       }
     } catch (error) {
-      console.error("Error fetching employees:", error);
+      console.error('Error fetching employees:', error);
       setEmployeeData([]);
       setFilteredData([]);
     } finally {
@@ -118,11 +115,11 @@ function EmployeeList() {
 
   const getStatusColor = (status) => {
     const colors = {
-      'Active': 'bg-green-100 text-green-800 border-green-200',
-      'Inactive': 'bg-red-100 text-red-800 border-red-200',
-      'Prmanent': 'bg-blue-100 text-blue-800 border-blue-200',
-      'Probation': 'bg-yellow-100 text-yellow-800 border-yellow-200',
-      'Terminated': 'bg-gray-100 text-gray-800 border-gray-200'
+      Active: 'bg-green-100 text-green-800 border-green-200',
+      Inactive: 'bg-red-100 text-red-800 border-red-200',
+      Prmanent: 'bg-blue-100 text-blue-800 border-blue-200',
+      Probation: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+      Terminated: 'bg-gray-100 text-gray-800 border-gray-200',
     };
     return colors[status] || 'bg-gray-100 text-gray-800 border-gray-200';
   };
@@ -136,10 +133,16 @@ function EmployeeList() {
 
   const getAvatarColor = (name) => {
     const colors = [
-      'bg-blue-500', 'bg-indigo-500', 'bg-purple-500',
-      'bg-pink-500', 'bg-red-500', 'bg-orange-500',
-      'bg-yellow-500', 'bg-green-500', 'bg-teal-500',
-      'bg-cyan-500'
+      'bg-blue-500',
+      'bg-indigo-500',
+      'bg-purple-500',
+      'bg-pink-500',
+      'bg-red-500',
+      'bg-orange-500',
+      'bg-yellow-500',
+      'bg-green-500',
+      'bg-teal-500',
+      'bg-cyan-500',
     ];
     let hash = 0;
     for (let i = 0; i < name.length; i++) {
@@ -158,7 +161,8 @@ function EmployeeList() {
             Employee List
           </h1>
           <p className="text-xs text-gray-500 mt-1">
-            Total Employees: <span className="font-semibold text-gray-700 xs">{filteredData.length}</span>
+            Total Employees:{' '}
+            <span className="font-semibold text-gray-700 xs">{filteredData.length}</span>
           </p>
         </div>
         <button
@@ -191,8 +195,10 @@ function EmployeeList() {
             onChange={(e) => setSelectedDepartment(e.target.value)}
             className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm min-w-[150px]"
           >
-            {departments.map(dept => (
-              <option key={dept} value={dept}>{dept}</option>
+            {departments.map((dept) => (
+              <option key={dept} value={dept}>
+                {dept}
+              </option>
             ))}
           </select>
 
@@ -241,9 +247,15 @@ function EmployeeList() {
               <table className="w-full">
                 <thead>
                   <tr className="bg-gray-50 border-b border-gray-100">
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Employee</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider hidden lg:table-cell">Dep/Des</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider hidden xl:table-cell">Contact</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                      Employee
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider hidden lg:table-cell">
+                      Dep/Des
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider hidden xl:table-cell">
+                      Contact
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -256,42 +268,37 @@ function EmployeeList() {
                             {emp?.ProfileImageBase64 ? (
                               <img
                                 src={
-                                  emp.ProfileImageBase64.startsWith("data:image")
+                                  emp.ProfileImageBase64.startsWith('data:image')
                                     ? emp.ProfileImageBase64
                                     : `data:image/jpeg;base64,${emp.ProfileImageBase64}`
                                 }
-                                alt={emp?.EmployeeName || "Profile"}
+                                alt={emp?.EmployeeName || 'Profile'}
                                 className="w-full h-full object-cover"
                               />
                             ) : (
-                              <span className='text-white text-xs'>
-                                {emp?.EmployeeName?.charAt(0)?.toUpperCase() || "U"}
+                              <span className="text-white text-xs">
+                                {emp?.EmployeeName?.charAt(0)?.toUpperCase() || 'U'}
                               </span>
                             )}
                           </div>
 
                           {/* Employee Details */}
                           <div>
-                            <p className="font-medium text-gray-800 text-sm">
-                              {emp?.EmployeeName}
-                            </p>
+                            <p className="font-medium text-gray-800 text-sm">{emp?.EmployeeName}</p>
 
-                            <p className="text-xs text-gray-500">
-                              {emp?.Email}
-                            </p>
+                            <p className="text-xs text-gray-500">{emp?.Email}</p>
 
-                            <span className="text-[10px]">
-                              {emp?.EmployeeCode}
-                            </span>
+                            <span className="text-[10px]">{emp?.EmployeeCode}</span>
                           </div>
                         </div>
                       </td>
 
                       <td className="px-6 py-4 whitespace-nowrap hidden lg:table-cell">
                         <span className="text-sm text-gray-600">{emp.DepartmentName || 'N/A'}</span>
-                        <span className="text-sm text-gray-600">{emp.DesignationName || 'N/A'}</span>
+                        <span className="text-sm text-gray-600">
+                          {emp.DesignationName || 'N/A'}
+                        </span>
                       </td>
-
 
                       <td className="px-6 py-4 whitespace-nowrap hidden xl:table-cell">
                         <div className="text-sm text-gray-600">
@@ -299,7 +306,6 @@ function EmployeeList() {
                           <p className="text-xs text-gray-400">{emp.BranchName}</p>
                         </div>
                       </td>
-
                     </tr>
                   ))}
                 </tbody>
@@ -311,28 +317,31 @@ function EmployeeList() {
           {totalPages > 1 && (
             <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between">
               <p className="text-sm text-gray-600">
-                Showing {indexOfFirstItem + 1} to {Math.min(indexOfLastItem, filteredData.length)} of {filteredData.length} entries
+                Showing {indexOfFirstItem + 1} to {Math.min(indexOfLastItem, filteredData.length)}{' '}
+                of {filteredData.length} entries
               </p>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => paginate(currentPage - 1)}
                   disabled={currentPage === 1}
-                  className={`p-2 rounded-lg transition-colors ${currentPage === 1
-                    ? 'text-gray-300 cursor-not-allowed'
-                    : 'text-gray-600 hover:bg-gray-200'
-                    }`}
+                  className={`p-2 rounded-lg transition-colors ${
+                    currentPage === 1
+                      ? 'text-gray-300 cursor-not-allowed'
+                      : 'text-gray-600 hover:bg-gray-200'
+                  }`}
                 >
                   <FiChevronLeft />
                 </button>
                 <div className="flex items-center gap-1">
-                  {[...Array(totalPages).keys()].map(number => (
+                  {[...Array(totalPages).keys()].map((number) => (
                     <button
                       key={number + 1}
                       onClick={() => paginate(number + 1)}
-                      className={`px-3 py-1 rounded-lg text-sm transition-colors ${currentPage === number + 1
-                        ? 'bgColor text-white'
-                        : 'text-gray-600 hover:bg-gray-200'
-                        }`}
+                      className={`px-3 py-1 rounded-lg text-sm transition-colors ${
+                        currentPage === number + 1
+                          ? 'bgColor text-white'
+                          : 'text-gray-600 hover:bg-gray-200'
+                      }`}
                     >
                       {number + 1}
                     </button>
@@ -341,10 +350,11 @@ function EmployeeList() {
                 <button
                   onClick={() => paginate(currentPage + 1)}
                   disabled={currentPage === totalPages}
-                  className={`p-2 rounded-lg transition-colors ${currentPage === totalPages
-                    ? 'text-gray-300 cursor-not-allowed'
-                    : 'text-gray-600 hover:bg-gray-200'
-                    }`}
+                  className={`p-2 rounded-lg transition-colors ${
+                    currentPage === totalPages
+                      ? 'text-gray-300 cursor-not-allowed'
+                      : 'text-gray-600 hover:bg-gray-200'
+                  }`}
                 >
                   <FiChevronRight />
                 </button>
@@ -352,10 +362,8 @@ function EmployeeList() {
             </div>
           )}
         </>
-      )
-      }
-    </div >
-
+      )}
+    </div>
   );
 }
 

@@ -6,7 +6,7 @@ import 'react-date-range/dist/styles.css';
 import 'react-date-range/dist/theme/default.css';
 import { Calendar } from 'lucide-react';
 
-const DateRangePicker = ({ fromDate, toDate, onDateChange }) => {
+const DateRangePicker = ({ fromDate, toDate, onDateChange, modal = false }) => {
   const [showPicker, setShowPicker] = useState(false);
   const pickerRef = useRef(null);
 
@@ -47,14 +47,14 @@ const DateRangePicker = ({ fromDate, toDate, onDateChange }) => {
   const handleSelect = (ranges) => {
     const selection = ranges.selection;
     setSelectionRange(selection);
-    
+
     // Format dates as YYYY-MM-DD
     const formattedFromDate = format(selection.startDate, 'yyyy-MM-dd');
     const formattedToDate = format(selection.endDate, 'yyyy-MM-dd');
-    
+
     // Call the onDateChange callback with the new dates
     onDateChange(formattedFromDate, formattedToDate);
-    
+
     // Close the picker after selection
     setShowPicker(false);
   };
@@ -69,6 +69,7 @@ const DateRangePicker = ({ fromDate, toDate, onDateChange }) => {
   return (
     <div className="relative" ref={pickerRef}>
       <button
+        type="button"
         onClick={handleTogglePicker}
         className="flex items-center gap-2 px-4 py-2 inputBox text-sm text-gray-700 w-full"
       >
@@ -77,15 +78,32 @@ const DateRangePicker = ({ fromDate, toDate, onDateChange }) => {
       </button>
 
       {showPicker && (
-        <div className="absolute top-full mt-2 left-0 z-50 bg-white shadow-lg rounded-lg border border-gray-200">
-          <ReactDateRangePicker
-            ranges={[selectionRange]}
-            onChange={handleSelect}
-            moveRangeOnFirstSelection={false}
-            months={2}
-            direction="horizontal"
-            className="react-date-range-custom"
-          />
+        <div
+          className={
+            modal
+              ? 'fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4'
+              : 'absolute top-full left-0 z-50 mt-2 rounded-lg border border-gray-200 bg-white shadow-lg'
+          }
+          onMouseDown={
+            modal
+              ? (event) => {
+                  if (event.target === event.currentTarget) {
+                    setShowPicker(false);
+                  }
+                }
+              : undefined
+          }
+        >
+          <div className={modal ? 'max-w-full overflow-auto rounded-lg bg-white shadow-2xl' : ''}>
+            <ReactDateRangePicker
+              ranges={[selectionRange]}
+              onChange={handleSelect}
+              moveRangeOnFirstSelection={false}
+              months={2}
+              direction="horizontal"
+              className="react-date-range-custom"
+            />
+          </div>
         </div>
       )}
     </div>

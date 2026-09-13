@@ -1,45 +1,34 @@
-import React, { useState, useEffect } from "react";
-import {
-  FiSearch,
-  FiX,
-  FiUser,
-  FiPhone,
-  FiClock,
-} from "react-icons/fi";
-import {
-  FaBuilding,
-  FaIdBadge,
-  FaFilter,
-  FaTimes,
-} from "react-icons/fa";
-import { getAllEmployeeListApi } from "../../../Api/hrms";
-import GlobalLoader from "../../components/GlobalLoader";
-import { useAuth } from "../../../hook/AuthContext";
-import EmployeeAttendaceDetailsCalander from "../Dashboard/EmployeeAttendaceDetailsCalander";
+import React, { useState, useEffect } from 'react';
+import { FiSearch, FiX, FiUser, FiPhone, FiClock } from 'react-icons/fi';
+import { FaBuilding, FaIdBadge, FaFilter, FaTimes } from 'react-icons/fa';
+import { getAllEmployeeListApi } from '../../../Api/hrms';
+import GlobalLoader from '../../components/GlobalLoader';
+import { useAuth } from '../../../hook/AuthContext';
+import EmployeeAttendaceDetailsCalander from '../Dashboard/EmployeeAttendaceDetailsCalander';
 
 const EmployeeAttendance = () => {
   const { user } = useAuth();
   // STATES
-  const [searchText, setSearchText] = useState("");
+  const [searchText, setSearchText] = useState('');
   const [filteredData, setFilteredData] = useState([]);
   const [allEmployees, setAllEmployees] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [selectedDepartment, setSelectedDepartment] = useState("All");
-  const [selectedStatus, setSelectedStatus] = useState("All");
-  const [sortBy, setSortBy] = useState("EmployeeName");
+  const [selectedDepartment, setSelectedDepartment] = useState('All');
+  const [selectedStatus, setSelectedStatus] = useState('All');
+  const [sortBy, setSortBy] = useState('EmployeeName');
   const [filterDrawerVisible, setFilterDrawerVisible] = useState(false);
-  const [departments, setDepartments] = useState(["All"]);
-  const [statuses, setStatuses] = useState(["All"]);
+  const [departments, setDepartments] = useState(['All']);
+  const [statuses, setStatuses] = useState(['All']);
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
 
   // FORMAT DATE
   const formatDate = (date) => {
-    if (!date) return "";
+    if (!date) return '';
     const d = new Date(date);
     const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
   };
 
@@ -59,14 +48,14 @@ const EmployeeAttendance = () => {
 
     const payload = {
       companyId: user?.CompanyId,
-      branchIds: String(user?.BranchId)
+      branchIds: String(user?.BranchId),
     };
 
-    console.log("Employee API Payload:", payload);
+    console.log('Employee API Payload:', payload);
 
     try {
       const response = await getAllEmployeeListApi(payload);
-      console.log("Employees fetched:", response);
+      console.log('Employees fetched:', response);
       let employeesData = [];
       if (response && response.data) {
         if (Array.isArray(response.data)) {
@@ -78,7 +67,7 @@ const EmployeeAttendance = () => {
         } else if (response.data.data && Array.isArray(response.data.data)) {
           employeesData = response.data.data;
         } else {
-          console.warn("Unexpected response structure:", response.data);
+          console.warn('Unexpected response structure:', response.data);
         }
       }
 
@@ -86,16 +75,16 @@ const EmployeeAttendance = () => {
 
       if (employeesData.length > 0) {
         const uniqueDepts = [
-          "All",
+          'All',
           ...new Set(employeesData.map((item) => item.DepartmentName).filter(Boolean)),
         ];
-        const uniqueStatuses = ["All", "Active", "Inactive"];
+        const uniqueStatuses = ['All', 'Active', 'Inactive'];
 
         setDepartments(uniqueDepts);
         setStatuses(uniqueStatuses);
       }
     } catch (error) {
-      console.error("Error fetching employees:", error?.response || error);
+      console.error('Error fetching employees:', error?.response || error);
       setAllEmployees([]);
     } finally {
       setLoading(false);
@@ -110,30 +99,40 @@ const EmployeeAttendance = () => {
     }
 
     let filtered = [...allEmployees];
-    const getStatusLabel = (item) => (item?.IsActive ? "Active" : "Inactive");
+    const getStatusLabel = (item) => (item?.IsActive ? 'Active' : 'Inactive');
 
     // Search
     if (searchText.trim()) {
       const searchLower = searchText.toLowerCase().trim();
       filtered = filtered.filter(
         (item) =>
-          String(item?.EmployeeName || "").toLowerCase().includes(searchLower) ||
-          String(item?.EmployeeCode || "").toLowerCase().includes(searchLower) ||
-          String(item?.Email || "").toLowerCase().includes(searchLower) ||
-          String(item?.MobileNo || "").includes(searchText.trim()) ||
-          String(item?.DepartmentName || "").toLowerCase().includes(searchLower) ||
-          String(item?.DesignationName || "").toLowerCase().includes(searchLower) ||
+          String(item?.EmployeeName || '')
+            .toLowerCase()
+            .includes(searchLower) ||
+          String(item?.EmployeeCode || '')
+            .toLowerCase()
+            .includes(searchLower) ||
+          String(item?.Email || '')
+            .toLowerCase()
+            .includes(searchLower) ||
+          String(item?.MobileNo || '').includes(searchText.trim()) ||
+          String(item?.DepartmentName || '')
+            .toLowerCase()
+            .includes(searchLower) ||
+          String(item?.DesignationName || '')
+            .toLowerCase()
+            .includes(searchLower) ||
           getStatusLabel(item).toLowerCase().includes(searchLower)
       );
     }
 
     // Department
-    if (selectedDepartment !== "All") {
+    if (selectedDepartment !== 'All') {
       filtered = filtered.filter((item) => item?.DepartmentName === selectedDepartment);
     }
 
     // Status
-    if (selectedStatus !== "All") {
+    if (selectedStatus !== 'All') {
       filtered = filtered.filter((item) => getStatusLabel(item) === selectedStatus);
     }
 
@@ -143,13 +142,13 @@ const EmployeeAttendance = () => {
         let fieldA = a?.[sortBy];
         let fieldB = b?.[sortBy];
 
-        if (sortBy === "IsActive") {
-          fieldA = fieldA ? "Active" : "Inactive";
-          fieldB = fieldB ? "Active" : "Inactive";
+        if (sortBy === 'IsActive') {
+          fieldA = fieldA ? 'Active' : 'Inactive';
+          fieldB = fieldB ? 'Active' : 'Inactive';
         }
 
-        const strA = String(fieldA || "").toLowerCase();
-        const strB = String(fieldB || "").toLowerCase();
+        const strA = String(fieldA || '').toLowerCase();
+        const strB = String(fieldB || '').toLowerCase();
 
         return strA.localeCompare(strB);
       });
@@ -160,48 +159,48 @@ const EmployeeAttendance = () => {
 
   // CLEAR FILTERS
   const clearFilters = () => {
-    setSearchText("");
-    setSelectedDepartment("All");
-    setSelectedStatus("All");
-    setSortBy("EmployeeName");
+    setSearchText('');
+    setSelectedDepartment('All');
+    setSelectedStatus('All');
+    setSortBy('EmployeeName');
   };
 
   // FILTER DRAWER
   const openFilterDrawer = () => {
     setFilterDrawerVisible(true);
-    document.body.style.overflow = "hidden";
+    document.body.style.overflow = 'hidden';
   };
 
   const closeFilterDrawer = () => {
     setFilterDrawerVisible(false);
-    document.body.style.overflow = "unset";
+    document.body.style.overflow = 'unset';
   };
 
   // EMPLOYEE MODAL
   const handleCardClick = (item) => {
     setSelectedEmployee({
       ...item,
-      FirstName: item?.FirstName || item?.EmployeeName?.split(" ")[0] || "",
-      LastName: item?.LastName || item?.EmployeeName?.split(" ").slice(1).join(" ") || "",
+      FirstName: item?.FirstName || item?.EmployeeName?.split(' ')[0] || '',
+      LastName: item?.LastName || item?.EmployeeName?.split(' ').slice(1).join(' ') || '',
     });
     setModalVisible(true);
-    document.body.style.overflow = "hidden";
+    document.body.style.overflow = 'hidden';
   };
 
   const closeModal = () => {
     setModalVisible(false);
     setSelectedEmployee(null);
-    document.body.style.overflow = "unset";
+    document.body.style.overflow = 'unset';
   };
 
   // FORMAT TIME
   const formatTime = (timeString) => {
-    if (!timeString) return "Not checked in";
+    if (!timeString) return 'Not checked in';
     try {
       const date = new Date(timeString);
-      return date.toLocaleTimeString("en-US", {
-        hour: "2-digit",
-        minute: "2-digit",
+      return date.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
       });
     } catch {
       return timeString;
@@ -212,7 +211,7 @@ const EmployeeAttendance = () => {
   const getAttendanceLabel = (item) => {
     if (item?.AttendanceStatus) return item.AttendanceStatus;
     if (item?.TodayStatus) return item.TodayStatus;
-    return "Pending";
+    return 'Pending';
   };
 
   // EMPLOYEE CARD
@@ -222,16 +221,16 @@ const EmployeeAttendance = () => {
 
     const getAttendanceStyle = () => {
       switch (attendanceStatus) {
-        case "Present":
-          return "bg-green-100 text-green-700";
-        case "Absent":
-          return "bg-red-100 text-red-700";
-        case "Late":
-          return "bg-yellow-100 text-yellow-700";
-        case "On Leave":
-          return "bg-yellow-100 text-yellow-700";
+        case 'Present':
+          return 'bg-green-100 text-green-700';
+        case 'Absent':
+          return 'bg-red-100 text-red-700';
+        case 'Late':
+          return 'bg-yellow-100 text-yellow-700';
+        case 'On Leave':
+          return 'bg-yellow-100 text-yellow-700';
         default:
-          return "bg-gray-100 text-gray-800";
+          return 'bg-gray-100 text-gray-800';
       }
     };
 
@@ -249,34 +248,31 @@ const EmployeeAttendance = () => {
                 <div className="w-full h-full rounded-full overflow-hidden bg-gray-200 flex items-center justify-center">
                   {item?.ProfileImageBase64 ? (
                     <img
-                      src={`data:${item?.ProfileImageContentType || "image/jpeg"};base64,${item?.ProfileImageBase64}`}
-                      alt={item?.EmployeeName || "Employee"}
+                      src={`data:${item?.ProfileImageContentType || 'image/jpeg'};base64,${item?.ProfileImageBase64}`}
+                      alt={item?.EmployeeName || 'Employee'}
                       className="w-full h-full object-cover"
                     />
                   ) : (
                     <span className="text-xl font-bold text-gray-600">
-                      {item?.EmployeeName?.charAt(0)?.toUpperCase() || "E"}
+                      {item?.EmployeeName?.charAt(0)?.toUpperCase() || 'E'}
                     </span>
                   )}
                 </div>
               </div>
               <span
-                className={`absolute right-0 bottom-1 w-3 h-3 rounded-full border-[4px] border-white ${isActive ? "bg-green-500" : "bg-red-500"
-                  }`}
+                className={`absolute right-0 bottom-1 w-3 h-3 rounded-full border-[4px] border-white ${
+                  isActive ? 'bg-green-500' : 'bg-red-500'
+                }`}
               />
             </div>
 
             {/* Employee Information */}
             <div className="min-w-0 flex-1">
               <h3 className="text-sm md:text-md">
-                {item?.EmployeeName || `${item?.FirstName || ""} ${item?.LastName || ""}`}
+                {item?.EmployeeName || `${item?.FirstName || ''} ${item?.LastName || ''}`}
               </h3>
-              <p className="text-sm md:text-md">
-                {item?.EmployeeCode || "N/A"}
-              </p>
-              <p className="text-sm md:text-md">
-                {item?.Email || "N/A"}
-              </p>
+              <p className="text-sm md:text-md">{item?.EmployeeCode || 'N/A'}</p>
+              <p className="text-sm md:text-md">{item?.Email || 'N/A'}</p>
             </div>
           </div>
         </div>
@@ -289,7 +285,7 @@ const EmployeeAttendance = () => {
               {attendanceStatus}
             </span>
             <span className="px-4 py-1 rounded-full text-xs bg-[#c7d0d9]">
-              🏢 {item?.WorkMode || "Office"}
+              🏢 {item?.WorkMode || 'Office'}
             </span>
           </div>
 
@@ -299,7 +295,7 @@ const EmployeeAttendance = () => {
               <FaIdBadge size={10} className="text-[#2265a8]" />
             </div>
             <span className="text-xs md:text-sm text-gray-700 truncate">
-              {item?.DesignationName || "N/A"}
+              {item?.DesignationName || 'N/A'}
             </span>
           </div>
 
@@ -309,7 +305,7 @@ const EmployeeAttendance = () => {
               <FaBuilding size={10} className="text-[#2265a8]" />
             </div>
             <span className="text-xs md:text-sm text-gray-700 truncate">
-              {item?.DepartmentName || "N/A"}
+              {item?.DepartmentName || 'N/A'}
             </span>
           </div>
 
@@ -328,9 +324,7 @@ const EmployeeAttendance = () => {
             <div className="w-8 flex justify-center flex-shrink-0">
               <FiPhone size={10} className="text-[#2265a8]" />
             </div>
-            <span className="text-xs md:text-sm text-gray-700">
-              {item?.MobileNo || "N/A"}
-            </span>
+            <span className="text-xs md:text-sm text-gray-700">{item?.MobileNo || 'N/A'}</span>
           </div>
         </div>
       </div>
@@ -347,10 +341,11 @@ const EmployeeAttendance = () => {
             key={index}
             type="button"
             onClick={() => onSelect(option)}
-            className={`px-3 py-2 border rounded-lg text-sm transition ${selected === option
-              ? "bg-[#032e40] text-white border-[#032e40]"
-              : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"
-              }`}
+            className={`px-3 py-2 border rounded-lg text-sm transition ${
+              selected === option
+                ? 'bg-[#032e40] text-white border-[#032e40]'
+                : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+            }`}
           >
             {option}
           </button>
@@ -402,19 +397,22 @@ const EmployeeAttendance = () => {
               <div className="mb-4">
                 <h4 className="text-sm font-semibold text-gray-700 mb-2">Sort By</h4>
                 <div className="flex flex-wrap gap-2">
-                  {["EmployeeName", "DepartmentName", "DesignationName", "IsActive"].map((field) => (
-                    <button
-                      key={field}
-                      type="button"
-                      onClick={() => setSortBy(field)}
-                      className={`px-3 py-2 rounded-lg text-sm capitalize transition ${sortBy === field
-                        ? "bg-[#032e40] text-white"
-                        : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
+                  {['EmployeeName', 'DepartmentName', 'DesignationName', 'IsActive'].map(
+                    (field) => (
+                      <button
+                        key={field}
+                        type="button"
+                        onClick={() => setSortBy(field)}
+                        className={`px-3 py-2 rounded-lg text-sm capitalize transition ${
+                          sortBy === field
+                            ? 'bg-[#032e40] text-white'
+                            : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
                         }`}
-                    >
-                      {field}
-                    </button>
-                  ))}
+                      >
+                        {field}
+                      </button>
+                    )
+                  )}
                 </div>
               </div>
 
@@ -467,7 +465,7 @@ const EmployeeAttendance = () => {
               <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center ring-2 ring-white/30">
                 {selectedEmployee?.ProfileImageBase64 ? (
                   <img
-                    src={`data:${selectedEmployee?.ProfileImageContentType || "image/jpeg"};base64,${selectedEmployee?.ProfileImageBase64}`}
+                    src={`data:${selectedEmployee?.ProfileImageContentType || 'image/jpeg'};base64,${selectedEmployee?.ProfileImageBase64}`}
                     alt={selectedEmployee?.EmployeeName}
                     className="w-12 h-12 rounded-full object-cover"
                   />
@@ -475,14 +473,14 @@ const EmployeeAttendance = () => {
                   <span className="text-white text-xl font-bold">
                     {selectedEmployee?.FirstName?.charAt(0) ||
                       selectedEmployee?.EmployeeName?.charAt(0) ||
-                      "E"}
+                      'E'}
                   </span>
                 )}
               </div>
               <div>
                 <h3 className="text-xl font-bold text-white">
                   {selectedEmployee?.EmployeeName ||
-                    `${selectedEmployee?.FirstName || ""} ${selectedEmployee?.LastName || ""}`}
+                    `${selectedEmployee?.FirstName || ''} ${selectedEmployee?.LastName || ''}`}
                 </h3>
                 <p className="text-blue-100 text-sm">
                   {selectedEmployee?.EmployeeCode} • {selectedEmployee?.DesignationName}
@@ -537,7 +535,7 @@ const EmployeeAttendance = () => {
               {searchText.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setSearchText("")}
+                  onClick={() => setSearchText('')}
                   className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
                 >
                   <FiX size={20} />
@@ -546,7 +544,6 @@ const EmployeeAttendance = () => {
             </div>
           </div>
 
-
           <button
             type="button"
             onClick={openFilterDrawer}
@@ -554,15 +551,14 @@ const EmployeeAttendance = () => {
           >
             <FaFilter size={18} />
             <span className="text-sm font-semibold">Filter</span>
-            {(selectedDepartment !== "All" || selectedStatus !== "All") && (
+            {(selectedDepartment !== 'All' || selectedStatus !== 'All') && (
               <span className="bg-red-500 min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center text-white text-[10px] font-bold">
-                {(selectedDepartment !== "All" ? 1 : 0) + (selectedStatus !== "All" ? 1 : 0)}
+                {(selectedDepartment !== 'All' ? 1 : 0) + (selectedStatus !== 'All' ? 1 : 0)}
               </span>
             )}
           </button>
         </div>
         <p className="text-xs text-gray-500 mt-1 ml-1">{filteredData.length} employees found</p>
-
 
         {/* Employee List */}
         {loading ? (
@@ -574,11 +570,11 @@ const EmployeeAttendance = () => {
                 <FiUser size={64} className="text-gray-300 mx-auto" />
                 <h3 className="text-lg font-semibold text-gray-700 mt-4">No employees found</h3>
                 <p className="text-sm text-gray-500 mt-1">
-                  {searchText || selectedDepartment !== "All" || selectedStatus !== "All"
-                    ? "Try adjusting your search or filters"
-                    : "No employees available"}
+                  {searchText || selectedDepartment !== 'All' || selectedStatus !== 'All'
+                    ? 'Try adjusting your search or filters'
+                    : 'No employees available'}
                 </p>
-                {(searchText || selectedDepartment !== "All" || selectedStatus !== "All") && (
+                {(searchText || selectedDepartment !== 'All' || selectedStatus !== 'All') && (
                   <button
                     type="button"
                     onClick={clearFilters}
@@ -602,7 +598,6 @@ const EmployeeAttendance = () => {
 
       {/* Employee Modal */}
       <EmployeeModal />
-
     </div>
   );
 };

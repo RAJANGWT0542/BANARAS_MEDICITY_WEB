@@ -94,9 +94,7 @@ function AllUpcommingHolidays() {
       </div>
 
       {/* Loading state */}
-      {loading && (
-        <GlobalLoader/>
-      )}
+      {loading && <GlobalLoader />}
 
       {/* Error state */}
       {error && (
@@ -122,9 +120,7 @@ function AllUpcommingHolidays() {
             />
           </svg>
           <h3 className="mt-2 text-sm font-medium text-gray-900">No holidays</h3>
-          <p className="mt-1 text-sm text-gray-500">
-            No holidays found for the year {year}.
-          </p>
+          <p className="mt-1 text-sm text-gray-500">No holidays found for the year {year}.</p>
         </div>
       )}
 
@@ -169,9 +165,7 @@ function AllUpcommingHolidays() {
             <tbody className="bg-white divide-y divide-gray-200">
               {holidays.map((holiday, index) => (
                 <tr key={holiday.HolidayId} className="hover:bg-gray-50 transition-colors">
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
-                    {index + 1}
-                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">{index + 1}</td>
                   <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
                     {holiday.HolidayName}
                   </td>

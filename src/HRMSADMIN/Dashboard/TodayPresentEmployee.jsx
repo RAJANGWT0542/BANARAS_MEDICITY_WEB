@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react';
 import { getAllEmployeeDetailsApi } from '../../../Api/hrms';
 import EmployeeAttendaceDetailsCalander from './EmployeeAttendaceDetailsCalander';
 import GlobalLoader from '../../components/GlobalLoader';
@@ -15,31 +15,31 @@ function TodayPresentEmployee() {
   }, []);
 
   const payload = {
-    "status": 'PresentToday'
-  }
+    status: 'PresentToday',
+  };
 
   const getEmployeeDetails = async () => {
     try {
       setLoading(true);
       const response = await getAllEmployeeDetailsApi(payload);
-      console.log("Employee today all:", response);
+      console.log('Employee today all:', response);
       if (response?.data) {
         setDashboardData(response.data);
       }
     } catch (error) {
-      console.error("Error fetching employee details:", error);
+      console.error('Error fetching employee details:', error);
     } finally {
       setLoading(false);
     }
-  }
+  };
 
   // Get unique departments for filter
   const departments = dashboardData
-    ? [...new Set(dashboardData.map(emp => emp.DepartmentName))].filter(Boolean)
+    ? [...new Set(dashboardData.map((emp) => emp.DepartmentName))].filter(Boolean)
     : [];
 
   // Filter employees based on search and department
-  const filteredEmployees = dashboardData?.filter(emp => {
+  const filteredEmployees = dashboardData?.filter((emp) => {
     const matchesSearch =
       emp.EmployeeName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       emp.EmployeeCode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -80,7 +80,9 @@ function TodayPresentEmployee() {
   return (
     <div className="mx-auto">
       <div className="mb-2">
-        <p className="text-gray-600 mt-1 text-xs">Today Present Employees: {dashboardData?.length || 0}</p>
+        <p className="text-gray-600 mt-1 text-xs">
+          Today Present Employees: {dashboardData?.length || 0}
+        </p>
       </div>
 
       {/* Search and Filter Section */}
@@ -94,8 +96,18 @@ function TodayPresentEmployee() {
               onChange={(e) => setSearchTerm(e.target.value)}
               className="inputBox w-full pl-10 pr-4"
             />
-            <svg className="absolute left-3 top-3 h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            <svg
+              className="absolute left-3 top-3 h-5 w-5 text-gray-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+              />
             </svg>
           </div>
         </div>
@@ -107,7 +119,9 @@ function TodayPresentEmployee() {
           >
             <option value="All">All Departments</option>
             {departments.map((dept, index) => (
-              <option key={index} value={dept}>{dept}</option>
+              <option key={index} value={dept}>
+                {dept}
+              </option>
             ))}
           </select>
         </div>
@@ -117,8 +131,13 @@ function TodayPresentEmployee() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredEmployees?.map((employee) => (
           <div
-            onClick={() => { setVisible(true); setSelectedEmployee(employee); }}
-            key={employee.EmployeeId} className="bg-white pointer rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden border border-gray-100 hover:border-blue-200 group">
+            onClick={() => {
+              setVisible(true);
+              setSelectedEmployee(employee);
+            }}
+            key={employee.EmployeeId}
+            className="bg-white pointer rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden border border-gray-100 hover:border-blue-200 group"
+          >
             {/* Header with profile image */}
             <div className="bg-gradient-to-r from-[#2265a8] to-[#09437c] px-5 py-4 relative">
               <div className="flex items-center space-x-4">
@@ -137,7 +156,9 @@ function TodayPresentEmployee() {
                     )}
                   </div>
                   {/* Status indicator dot */}
-                  <span className={`absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-white bg-green-500`}></span>
+                  <span
+                    className={`absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-white bg-green-500`}
+                  ></span>
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="text-white font-semibold text-lg truncate">
@@ -145,7 +166,6 @@ function TodayPresentEmployee() {
                   </h3>
                   <p className="text-blue-100 text-sm font-mono">{employee.EmployeeCode}</p>
                   <span className="text-xs text-gray-100 truncate">{employee.Email || 'N/A'}</span>
-
                 </div>
               </div>
             </div>
@@ -154,7 +174,9 @@ function TodayPresentEmployee() {
             <div className="p-5">
               {/* Status Badges */}
               <div className="flex flex-wrap gap-2 mb-4">
-                <span className={`px-3 py-1 text-xs font-semibold rounded-full ${getStatusColor(getAttendanceStatus(employee))}`}>
+                <span
+                  className={`px-3 py-1 text-xs font-semibold rounded-full ${getStatusColor(getAttendanceStatus(employee))}`}
+                >
                   {getAttendanceStatus(employee)}
                 </span>
                 {employee.WorkMode && (
@@ -172,39 +194,82 @@ function TodayPresentEmployee() {
               {/* Details Grid */}
               <div className="grid grid-cols-1">
                 <div className="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-50 transition-colors">
-                  <svg className="w-4 h-4 text-[#2265a8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                  <svg
+                    className="w-4 h-4 text-[#2265a8]"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2"
+                      d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                    />
                   </svg>
                   <span className="text-sm text-gray-700">{employee.DesignationName || 'N/A'}</span>
                 </div>
 
                 <div className="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-50 transition-colors">
-                  <svg className="w-4 h-4 text-[#2265a8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                  <svg
+                    className="w-4 h-4 text-[#2265a8]"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2"
+                      d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                    />
                   </svg>
                   <span className="text-sm text-gray-700">{employee.DepartmentName || 'N/A'}</span>
                 </div>
 
                 <div className="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-50 transition-colors">
-                  <svg className="w-4 h-4 text-[#2265a8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  <svg
+                    className="w-4 h-4 text-[#2265a8]"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2"
+                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
                   </svg>
                   <span className="text-sm text-gray-700">
-                    {employee.CheckInTime ? new Date(employee.CheckInTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Not checked in'} 
+                    {employee.CheckInTime
+                      ? new Date(employee.CheckInTime).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      : 'Not checked in'}
                   </span>
                 </div>
 
                 {employee.MobileNo && (
                   <div className="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-50 transition-colors">
-                    <svg className="w-4 h-4 text-[#2265a8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                    <svg
+                      className="w-4 h-4 text-[#2265a8]"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+                      />
                     </svg>
                     <span className="text-sm text-gray-700">{employee.MobileNo}</span>
                   </div>
                 )}
               </div>
-
-
             </div>
           </div>
         ))}
@@ -213,8 +278,18 @@ function TodayPresentEmployee() {
       {/* No results message */}
       {filteredEmployees?.length === 0 && (
         <div className="text-center py-12">
-          <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <svg
+            className="mx-auto h-12 w-12 text-gray-400"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+              d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
           </svg>
           <h3 className="mt-2 text-sm font-medium text-gray-900">No employees found</h3>
           <p className="mt-1 text-sm text-gray-500">Try adjusting your search or filter.</p>
@@ -235,13 +310,16 @@ function TodayPresentEmployee() {
                     />
                   ) : (
                     <span className="text-white text-xl font-bold">
-                      {selectedEmployee?.FirstName?.charAt(0) || selectedEmployee?.EmployeeName?.charAt(0) || 'E'}
+                      {selectedEmployee?.FirstName?.charAt(0) ||
+                        selectedEmployee?.EmployeeName?.charAt(0) ||
+                        'E'}
                     </span>
                   )}
                 </div>
                 <div>
                   <h3 className="text-xl font-bold text-white">
-                    {selectedEmployee?.EmployeeName || selectedEmployee?.FirstName + ' ' + selectedEmployee?.LastName}
+                    {selectedEmployee?.EmployeeName ||
+                      selectedEmployee?.FirstName + ' ' + selectedEmployee?.LastName}
                   </h3>
                   <p className="text-blue-100 text-sm">
                     {selectedEmployee?.EmployeeCode} • {selectedEmployee?.DesignationName}
@@ -253,7 +331,12 @@ function TodayPresentEmployee() {
                 className="p-2 text-white/80 hover:text-white hover:bg-white/20 rounded-full transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-white/50"
               >
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M6 18L18 6M6 6l12 12"
+                  />
                 </svg>
               </button>
             </div>
@@ -266,7 +349,7 @@ function TodayPresentEmployee() {
         </div>
       )}
     </div>
-  )
+  );
 }
 
-export default TodayPresentEmployee
+export default TodayPresentEmployee;

@@ -1,36 +1,27 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import axiosInstance from "../../../../interceptor/axiosInstance";
+import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import axiosInstance from '../../../../interceptor/axiosInstance';
 
 export const getEmployeeLeaveApplications = createAsyncThunk(
-  "leaveApplications/getEmployeeLeaveApplications",
+  'leaveApplications/getEmployeeLeaveApplications',
   async (
-    {
-      employeeId = null,
-      fromDate = null,
-      toDate = null,
-      pageNumber = 1,
-      pageSize = 50,
-    } = {},
+    { employeeId = null, fromDate = null, toDate = null, pageNumber = 1, pageSize = 50 } = {},
     { rejectWithValue }
   ) => {
     try {
-      const response = await axiosInstance.get(
-        "/AdminHr/GetEmployeeLeaveApplications",
-        {
-          params: {
-            employeeId,
-            fromDate,
-            toDate,
-            pageNumber,
-            pageSize,
-          },
-        }
-      );
+      const response = await axiosInstance.get('/AdminHr/GetEmployeeLeaveApplications', {
+        params: {
+          employeeId,
+          fromDate,
+          toDate,
+          pageNumber,
+          pageSize,
+        },
+      });
 
       return response.data;
     } catch (error) {
       console.error(
-        "Get Employee Leave Applications Error:",
+        'Get Employee Leave Applications Error:',
         error.response?.data || error.message
       );
 
@@ -38,38 +29,32 @@ export const getEmployeeLeaveApplications = createAsyncThunk(
         error.response?.data?.message ||
           error.response?.data ||
           error.message ||
-          "Failed to fetch leave applications."
+          'Failed to fetch leave applications.'
       );
     }
   }
 );
 
 export const markLeaveApplicationAsRead = createAsyncThunk(
-  "leaveApplications/markLeaveApplicationAsRead",
+  'leaveApplications/markLeaveApplicationAsRead',
   async (leaveApplicationId, { rejectWithValue }) => {
     try {
-      const response = await axiosInstance.post(
-        "/AdminHr/MarkLeaveApplicationAsRead",
-        {
-          leaveApplicationId: leaveApplicationId,
-        }
-      );
-      console.log("Mark Leave Application As Read Response:", response.data);
+      const response = await axiosInstance.post('/AdminHr/MarkLeaveApplicationAsRead', {
+        leaveApplicationId: leaveApplicationId,
+      });
+      console.log('Mark Leave Application As Read Response:', response.data);
       return {
         leaveApplicationId,
         response: response.data,
       };
     } catch (error) {
-      console.error(
-        "Mark Leave Application As Read Error:",
-        error.response?.data || error.message
-      );
+      console.error('Mark Leave Application As Read Error:', error.response?.data || error.message);
 
       return rejectWithValue(
         error.response?.data?.message ||
           error.response?.data ||
           error.message ||
-          "Failed to mark leave application as read."
+          'Failed to mark leave application as read.'
       );
     }
   }
@@ -89,7 +74,7 @@ const initialState = {
 };
 
 export const leaveApplicationsSlice = createSlice({
-  name: "leaveApplications",
+  name: 'leaveApplications',
   initialState,
   reducers: {
     clearLeaveApplications: (state) => {
@@ -121,14 +106,13 @@ export const leaveApplicationsSlice = createSlice({
         state.error = null;
         const response = action.payload;
         state.data = response?.data ?? response?.Data ?? [];
-        state.totalCount =
-          response?.totalCount ?? response?.TotalCount ?? state.data.length;
+        state.totalCount = response?.totalCount ?? response?.TotalCount ?? state.data.length;
       })
       // API ERROR
       .addCase(getEmployeeLeaveApplications.rejected, (state, action) => {
         state.loading = false;
 
-        state.error = action.payload || "Failed to fetch leave applications.";
+        state.error = action.payload || 'Failed to fetch leave applications.';
 
         state.data = [];
         state.totalCount = 0;

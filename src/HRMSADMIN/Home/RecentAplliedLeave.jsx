@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 
 function RecentAppliedLeave({ data }) {
-  console.log("leave:", data);
+  console.log('leave:', data);
 
   const normalizeData = (items) => {
     if (!items) return [];
-    return items.map(item => ({
+    return items.map((item) => ({
       ...item,
       id: item.ApplicationId || item.LeaveApplicationId,
       leaveTypeId: item.LeaveTypeId,
@@ -55,10 +55,30 @@ function RecentAppliedLeave({ data }) {
 
   const getStatusStyles = (status) => {
     const map = {
-      'Pending': { bg: 'bg-yellow-100', text: 'text-yellow-800', border: 'border-yellow-200', dot: 'bg-yellow-500' },
-      'Approved': { bg: 'bg-green-100', text: 'text-green-800', border: 'border-green-200', dot: 'bg-green-500' },
-      'Rejected': { bg: 'bg-red-100', text: 'text-red-800', border: 'border-red-200', dot: 'bg-red-500' },
-      'Cancelled': { bg: 'bg-gray-100', text: 'text-gray-800', border: 'border-gray-200', dot: 'bg-gray-500' },
+      Pending: {
+        bg: 'bg-yellow-100',
+        text: 'text-yellow-800',
+        border: 'border-yellow-200',
+        dot: 'bg-yellow-500',
+      },
+      Approved: {
+        bg: 'bg-green-100',
+        text: 'text-green-800',
+        border: 'border-green-200',
+        dot: 'bg-green-500',
+      },
+      Rejected: {
+        bg: 'bg-red-100',
+        text: 'text-red-800',
+        border: 'border-red-200',
+        dot: 'bg-red-500',
+      },
+      Cancelled: {
+        bg: 'bg-gray-100',
+        text: 'text-gray-800',
+        border: 'border-gray-200',
+        dot: 'bg-gray-500',
+      },
     };
     return map[status] || map['Cancelled'];
   };
@@ -94,8 +114,18 @@ function RecentAppliedLeave({ data }) {
     return (
       <div className="w-full mx-auto p-4">
         <div className="text-center py-12 bg-gray-50 rounded-xl border border-gray-200">
-          <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          <svg
+            className="mx-auto h-12 w-12 text-gray-400"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={1.5}
+              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+            />
           </svg>
           <h3 className="mt-2 text-sm font-medium text-gray-900">No applications</h3>
           <p className="mt-1 text-sm text-gray-500">No leave applications found.</p>
@@ -116,11 +146,11 @@ function RecentAppliedLeave({ data }) {
         }}
       >
         {/* Fixed height added here – using h-64 (256px) */}
-        <div
-          className="bg-white rounded-2xl shadow-lg border border-gray-100 hover:shadow-2xl transition-shadow duration-300 overflow-hidden flex flex-col h-40"
-        >
+        <div className="bg-white rounded-2xl shadow-lg border border-gray-100 hover:shadow-2xl transition-shadow duration-300 overflow-hidden flex flex-col h-40">
           {/* Status bar – unchanged */}
-          <div className={`px-4 py-2 flex items-center justify-between border-b ${statusStyle.bg} ${statusStyle.border} flex-shrink-0`}>
+          <div
+            className={`px-4 py-2 flex items-center justify-between border-b ${statusStyle.bg} ${statusStyle.border} flex-shrink-0`}
+          >
             <div className="flex items-center gap-2">
               <span className={`w-2 h-2 rounded-full ${statusStyle.dot}`} />
               <span className={`text-xs font-semibold uppercase tracking-wide ${statusStyle.text}`}>
@@ -131,9 +161,7 @@ function RecentAppliedLeave({ data }) {
               {leave.applicationType && (
                 <span className="text-[10px] font-medium text-gray-500 bg-white/50 px-2 py-0.5 rounded-full border border-gray-200">
                   {leave.applicationType} :
-                  <span className="text-gray-800 text-xs ml-2">
-                    {leave.totalDays || 0}
-                  </span>
+                  <span className="text-gray-800 text-xs ml-2">{leave.totalDays || 0}</span>
                 </span>
               )}
             </div>
@@ -187,25 +215,48 @@ function RecentAppliedLeave({ data }) {
               </div>
 
               {/* Remarks section – limit height and clip overflow */}
-              {(leave.approvalRemarks || (leave.approvedBy && leave.status === 'Approved') || (leave.status === 'Rejected' && leave.approvedDate)) && (
+              {(leave.approvalRemarks ||
+                (leave.approvedBy && leave.status === 'Approved') ||
+                (leave.status === 'Rejected' && leave.approvedDate)) && (
                 <div className="mt-1.5 p-1.5 bg-gray-50 rounded-lg border border-gray-100 text-xs text-gray-600 space-y-0.5 leading-tight overflow-hidden max-h-16">
                   {leave.approvalRemarks && (
                     <p className="line-clamp-2">
-                      <span className="font-medium text-gray-700">Remarks:</span> {leave.approvalRemarks}
+                      <span className="font-medium text-gray-700">Remarks:</span>{' '}
+                      {leave.approvalRemarks}
                     </p>
                   )}
                   {leave.approvedBy && leave.status === 'Approved' && (
                     <p className="flex items-center gap-1 text-green-700 text-xs truncate">
-                      <svg className="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      <svg
+                        className="w-3 h-3 flex-shrink-0"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M5 13l4 4L19 7"
+                        />
                       </svg>
                       Approved on {formatDateTime(leave.approvedDate)}
                     </p>
                   )}
                   {leave.status === 'Rejected' && leave.approvedDate && (
                     <p className="flex items-center gap-1 text-red-600 text-xs truncate">
-                      <svg className="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                      <svg
+                        className="w-3 h-3 flex-shrink-0"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M6 18L18 6M6 6l12 12"
+                        />
                       </svg>
                       Rejected on {formatDateTime(leave.approvedDate)}
                     </p>
@@ -247,9 +298,7 @@ function RecentAppliedLeave({ data }) {
           }}
         >
           {duplicatedItems.map((leave, index) => (
-            <React.Fragment key={`${leave.id}-${index}`}>
-              {renderCard(leave)}
-            </React.Fragment>
+            <React.Fragment key={`${leave.id}-${index}`}>{renderCard(leave)}</React.Fragment>
           ))}
         </div>
       </div>

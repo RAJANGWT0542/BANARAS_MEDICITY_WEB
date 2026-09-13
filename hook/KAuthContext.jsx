@@ -5,6 +5,8 @@ import React, {
   useContext,
   useEffect,
 } from 'react';
+import Swal from "sweetalert2";
+import { getLogiTimeDetailsApi, userLogoutApi } from '../Api/kaizen';
 
 // Decode JWT
 const decodeToken = (token) => {
@@ -45,22 +47,22 @@ const getUserFromToken = (token) => {
     id:
       decoded.sub ||
       decoded[
-        'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'
+      'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'
       ],
 
     name:
       decoded[
-        'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'
+      'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'
       ],
 
     email:
       decoded[
-        'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'
+      'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'
       ] || decoded.sub,
 
     role:
       decoded[
-        'http://schemas.microsoft.com/ws/2008/06/identity/claims/role'
+      'http://schemas.microsoft.com/ws/2008/06/identity/claims/role'
       ],
 
     // Optional: keep other JWT information too
@@ -69,6 +71,32 @@ const getUserFromToken = (token) => {
     issuer: decoded.iss,
     audience: decoded.aud,
   };
+};
+
+
+const getTodayDateRange = () => {
+    const now = new Date();
+
+    const formatDate = (date) => {
+        const year = date.getFullYear();
+
+        const month = String(
+            date.getMonth() + 1
+        ).padStart(2, "0");
+
+        const day = String(
+            date.getDate()
+        ).padStart(2, "0");
+
+        return `${year}-${month}-${day}`;
+    };
+
+    const today = formatDate(now);
+
+    return {
+        fromDate: today,
+        toDate: today,
+    };
 };
 
 const KAuthContext = createContext();
@@ -84,15 +112,28 @@ export const useKAuth = () => {
 };
 
 export const KAuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
+  const [Kuser, setUser] = useState(null);
   const [token, setToken] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [loginUserData, setLoginUserData] = useState(null)
+  const [globalSearch,setGlobalSearch] = useState(null)
+  const [dateRange, setDateRange] = useState(
+    getTodayDateRange()
+  );
+
+
+  const refreshApp = () => {
+    setRefreshKey((prev) => prev + 1);
+  };
+
+
+  
 
   // Check token when application starts
   useEffect(() => {
     const storedToken = localStorage.getItem('kaizen_token');
-
     if (storedToken) {
       const userData = getUserFromToken(storedToken);
 
@@ -113,39 +154,115 @@ export const KAuthProvider = ({ children }) => {
     if (!authToken) {
       return;
     }
-
     const userData = getUserFromToken(authToken);
-
     if (!userData) {
       console.error('Invalid token');
       return;
     }
 
     console.log('Decoded User:', userData);
-
     setUser(userData);
     setToken(authToken);
     setIsAuthenticated(true);
-
     localStorage.setItem('kaizen_token', authToken);
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
   };
 
   // Logout
-  const logout = () => {
+
+  const logout = async () => {
+  try {
+    // 1. Confirm logout
+    const result = await Swal.fire({
+      title: "Are you sure?",
+      text: "You will be logged out of your account.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#d33",
+      cancelButtonColor: "#3085d6",
+      confirmButtonText: "Yes, Logout",
+      cancelButtonText: "Cancel",
+    });
+
+    // User clicked Cancel
+    if (!result.isConfirmed) {
+      return;
+    }
+
+    // 2. Get today's login session
+    const loginSession = await getLogiTimeDetailsApi();
+
+    console.log("Login session:", loginSession);
+
+    // 3. Get attendance/session ID
+    const attendanceId = loginSession?.data?.id;
+
+    if (!attendanceId) {
+      await Swal.fire({
+        title: "Logout Failed",
+        text: "No active login session found.",
+        icon: "error",
+        confirmButtonColor: "#d33",
+      });
+
+      return;
+    }
+
+    console.log("Attendance ID:", attendanceId);
+
+    // 4. Call logout API with the ID
+    await userLogoutApi(attendanceId);
+
+    // 5. Clear authentication
     setUser(null);
     setToken(null);
     setIsAuthenticated(false);
 
-    localStorage.removeItem('kaizen_token');
-  };
+    // 6. Remove token
+    localStorage.removeItem("kaizen_token");
+
+    // 7. Success message
+    await Swal.fire({
+      title: "Logged Out!",
+      text: "You have been logged out successfully.",
+      icon: "success",
+      timer: 1500,
+      showConfirmButton: false,
+    });
+
+  } catch (error) {
+    console.error("Logout error:", error);
+
+    Swal.fire({
+      title: "Logout Failed",
+      text:
+        error?.response?.data?.message ||
+        "Something went wrong while logging out.",
+      icon: "error",
+      confirmButtonColor: "#d33",
+    });
+  }
+};
+
+
+
 
   const value = {
-    user,
+    Kuser,
     token,
     isAuthenticated,
     loading,
     login,
     logout,
+    refreshKey, refreshApp,
+    loginUserData, setLoginUserData,
+    dateRange,
+    setDateRange,
+    todayFromDate: dateRange.fromDate,
+    todayToDate: dateRange.toDate,
+    globalSearch,setGlobalSearch
+
   };
 
   return (

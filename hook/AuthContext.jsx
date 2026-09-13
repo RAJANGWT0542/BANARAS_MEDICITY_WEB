@@ -136,6 +136,7 @@ export const AuthProvider = ({ children }) => {
 
         localStorage.setItem("token", response.token);
         localStorage.setItem("user", JSON.stringify(response.data));
+        localStorage.removeItem("kaizen_token");
 
         setToken(response.token);
         setUser(response.data);

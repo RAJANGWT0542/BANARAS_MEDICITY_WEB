@@ -1,93 +1,104 @@
 // EmployeeWFHApplication.js
-import React, { useEffect, useState, useMemo } from 'react'
-import { useAuth } from '../../../hook/AuthContext'
+import React, { useEffect, useState, useMemo } from 'react';
+import { useAuth } from '../../../hook/AuthContext';
 import {
-  Search, X, Calendar, User, Mail, Phone, Building2,
-  Briefcase, CalendarDays, FileText, CheckCircle,
-  XCircle, Clock, Eye, AlertCircle, Filter
-} from 'lucide-react'
-import { toast } from 'react-toastify'
-import Modal from '../../components/Modal'
-import { approveWorkFromHomes, getEmployeeWorkFromHomeApplication, readWFHapplication } from '../../../Api/hrms'
-import { getProfileImage } from '../../utils/imgeUtils'
-import DateRangePicker from '../../utils/DateRangePicker'
-import GlobalLoader from '../../components/GlobalLoader'
+  Search,
+  X,
+  Calendar,
+  User,
+  Mail,
+  Phone,
+  Building2,
+  Briefcase,
+  CalendarDays,
+  FileText,
+  CheckCircle,
+  XCircle,
+  Clock,
+  Eye,
+  AlertCircle,
+  Filter,
+} from 'lucide-react';
+import { toast } from 'react-toastify';
+import Modal from '../../components/Modal';
+import {
+  approveWorkFromHomes,
+  getEmployeeWorkFromHomeApplication,
+  readWFHapplication,
+} from '../../../Api/hrms';
+import { getProfileImage } from '../../utils/imgeUtils';
+import DateRangePicker from '../../utils/DateRangePicker';
+import GlobalLoader from '../../components/GlobalLoader';
 
 function EmployeeWFHApplication() {
-  const [wfhData, setWfhData] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [searchTerm, setSearchTerm] = useState('')
-  const [selectedRequest, setSelectedRequest] = useState(null)
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-  const [filterStatus, setFilterStatus] = useState('all')
-  const {
-    fromDate,
-    toDate,
-    user,
-    refreshApp,
-    setDateRange
-  } = useAuth()
+  const [wfhData, setWfhData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedRequest, setSelectedRequest] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [filterStatus, setFilterStatus] = useState('all');
+  const { fromDate, toDate, user, refreshApp, setDateRange } = useAuth();
 
   // Effect to fetch data when dates change
   useEffect(() => {
     if (fromDate && toDate) {
-      getAllWFHapplication()
+      getAllWFHapplication();
     }
-  }, [fromDate, toDate])
+  }, [fromDate, toDate]);
 
   const getAllWFHapplication = async () => {
     const payload = {
-      "appliedFromDate": fromDate,
-      "appliedToDate": toDate
-    }
+      appliedFromDate: fromDate,
+      appliedToDate: toDate,
+    };
     try {
-      setLoading(true)
-      const response = await getEmployeeWorkFromHomeApplication(payload)
-      console.log("wfh:", response)
+      setLoading(true);
+      const response = await getEmployeeWorkFromHomeApplication(payload);
+      console.log('wfh:', response);
       if (response.status === 1) {
-        setWfhData(response.data || [])
+        setWfhData(response.data || []);
       }
     } catch (error) {
-      console.log("wfh error:", error)
-      toast.error('Failed to fetch WFH applications')
+      console.log('wfh error:', error);
+      toast.error('Failed to fetch WFH applications');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   // Handle date range change - This updates the dates in AuthContext
   const handleDateChange = (newFromDate, newToDate) => {
-    console.log('Date changed:', newFromDate, newToDate)
+    console.log('Date changed:', newFromDate, newToDate);
 
     setDateRange({
       fromDate: newFromDate,
-      toDate: newToDate
-    })
+      toDate: newToDate,
+    });
 
     // The useEffect will automatically trigger a re-fetch
     // But we can also manually refresh if needed
     // getAllWFHapplication()
-  }
+  };
 
   // Filter data based on search term and status filter
   const filteredData = useMemo(() => {
-    let data = wfhData
+    let data = wfhData;
 
     if (filterStatus !== 'all') {
-      data = data.filter(item =>
-        item.ApprovalStatus?.toLowerCase() === filterStatus.toLowerCase()
-      )
+      data = data.filter(
+        (item) => item.ApprovalStatus?.toLowerCase() === filterStatus.toLowerCase()
+      );
     }
 
     if (searchTerm.trim()) {
-      const searchLower = searchTerm.toLowerCase().trim()
+      const searchLower = searchTerm.toLowerCase().trim();
       data = data.filter((item) => {
-        const employeeName = (item.EmployeeName || '').toLowerCase()
-        const employeeCode = (item.EmployeeCode || '').toLowerCase()
-        const department = (item.DepartmentName || '').toLowerCase()
-        const designation = (item.DesignationName || '').toLowerCase()
-        const reason = (item.Reason || '').toLowerCase()
+        const employeeName = (item.EmployeeName || '').toLowerCase();
+        const employeeCode = (item.EmployeeCode || '').toLowerCase();
+        const department = (item.DepartmentName || '').toLowerCase();
+        const designation = (item.DesignationName || '').toLowerCase();
+        const reason = (item.Reason || '').toLowerCase();
 
         return (
           employeeName.includes(searchLower) ||
@@ -95,104 +106,106 @@ function EmployeeWFHApplication() {
           department.includes(searchLower) ||
           designation.includes(searchLower) ||
           reason.includes(searchLower)
-        )
-      })
+        );
+      });
     }
 
-    return data
-  }, [wfhData, searchTerm, filterStatus])
+    return data;
+  }, [wfhData, searchTerm, filterStatus]);
 
   const formatDate = (dateTime) => {
-    if (!dateTime) return '-'
-    const date = new Date(dateTime)
+    if (!dateTime) return '-';
+    const date = new Date(dateTime);
     return date.toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
-      day: '2-digit'
-    })
-  }
+      day: '2-digit',
+    });
+  };
 
   const formatDateTime = (dateTime) => {
-    if (!dateTime) return '-'
-    const date = new Date(dateTime)
+    if (!dateTime) return '-';
+    const date = new Date(dateTime);
     return date.toLocaleString('en-US', {
       year: 'numeric',
       month: 'short',
       day: '2-digit',
       hour: '2-digit',
-      minute: '2-digit'
-    })
-  }
+      minute: '2-digit',
+    });
+  };
 
   const getStatusBadge = (status) => {
     const styles = {
-      'Pending': 'bg-yellow-100 text-yellow-800 border-yellow-200',
-      'Approved': 'bg-green-100 text-green-800 border-green-200',
-      'Rejected': 'bg-red-100 text-red-800 border-red-200'
-    }
-    return styles[status] || 'bg-gray-100 text-gray-800 border-gray-200'
-  }
+      Pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+      Approved: 'bg-green-100 text-green-800 border-green-200',
+      Rejected: 'bg-red-100 text-red-800 border-red-200',
+    };
+    return styles[status] || 'bg-gray-100 text-gray-800 border-gray-200';
+  };
 
   const getStatusIcon = (status) => {
     const icons = {
-      'Pending': <Clock size={14} className="text-yellow-600" />,
-      'Approved': <CheckCircle size={14} className="text-green-600" />,
-      'Rejected': <XCircle size={14} className="text-red-600" />
-    }
-    return icons[status] || <AlertCircle size={14} className="text-gray-600" />
-  }
+      Pending: <Clock size={14} className="text-yellow-600" />,
+      Approved: <CheckCircle size={14} className="text-green-600" />,
+      Rejected: <XCircle size={14} className="text-red-600" />,
+    };
+    return icons[status] || <AlertCircle size={14} className="text-gray-600" />;
+  };
 
   const handleViewDetails = async (request) => {
     const payload = {
-      "workFromHomeId": request?.WorkFromHomeId
-    }
+      workFromHomeId: request?.WorkFromHomeId,
+    };
     try {
-      const response = await readWFHapplication(payload)
-      console.log("read wfh:", response)
-      setSelectedRequest(request)
-      setIsModalOpen(true)
-      refreshApp()
+      const response = await readWFHapplication(payload);
+      console.log('read wfh:', response);
+      setSelectedRequest(request);
+      setIsModalOpen(true);
+      refreshApp();
     } catch (error) {
-      toast.error("server error")
+      toast.error('server error');
     }
-  }
+  };
 
   const handleApproveReject = async (actionType) => {
-    if (!selectedRequest) return
+    if (!selectedRequest) return;
 
-    setSubmitting(true)
+    setSubmitting(true);
     try {
       const payload = {
-        "workFromHomeId": selectedRequest.WorkFromHomeId,
-        "approvedBy": user?.UserId || 0,
-        "actionType": actionType
-      }
+        workFromHomeId: selectedRequest.WorkFromHomeId,
+        approvedBy: user?.UserId || 0,
+        actionType: actionType,
+      };
 
-      const response = await approveWorkFromHomes(payload)
-      console.log("Approval response:", response)
+      const response = await approveWorkFromHomes(payload);
+      console.log('Approval response:', response);
       if (response.status === 1) {
-        toast.success(response.message || `Request ${actionType === 1 ? 'approved' : 'rejected'} successfully!`)
-        setIsModalOpen(false)
-        setSelectedRequest(null)
-        getAllWFHapplication()
+        toast.success(
+          response.message || `Request ${actionType === 1 ? 'approved' : 'rejected'} successfully!`
+        );
+        setIsModalOpen(false);
+        setSelectedRequest(null);
+        getAllWFHapplication();
       } else {
-        toast.error(response.message || 'Failed to process request')
+        toast.error(response.message || 'Failed to process request');
       }
     } catch (error) {
-      console.log("Approval error:", error)
-      toast.error('Error processing request')
+      console.log('Approval error:', error);
+      toast.error('Error processing request');
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   const clearSearch = () => {
-    setSearchTerm('')
-  }
+    setSearchTerm('');
+  };
 
   // Details Modal Component
   const DetailsModal = ({ isOpen, onClose, data }) => {
-    if (!isOpen || !data) return null
+    if (!isOpen || !data) return null;
 
     return (
       <Modal
@@ -207,16 +220,18 @@ function EmployeeWFHApplication() {
               {data?.ProfilePhoto ? (
                 <img
                   src={getProfileImage(data.ProfilePhoto)}
-                  alt={data?.EmployeeName || "Employee"}
+                  alt={data?.EmployeeName || 'Employee'}
                   className="w-full h-full object-cover"
                   onError={(e) => {
                     e.target.style.display = 'none';
-                    e.target.parentElement.textContent = data?.EmployeeName?.charAt(0)?.toUpperCase() || "?";
-                    e.target.parentElement.className = "h-14 w-14 rounded-full bg-gradient-to-r from-[#042E41] to-[#063a52] flex items-center justify-center text-white font-bold text-xl flex-shrink-0";
+                    e.target.parentElement.textContent =
+                      data?.EmployeeName?.charAt(0)?.toUpperCase() || '?';
+                    e.target.parentElement.className =
+                      'h-14 w-14 rounded-full bg-gradient-to-r from-[#042E41] to-[#063a52] flex items-center justify-center text-white font-bold text-xl flex-shrink-0';
                   }}
                 />
               ) : (
-                data?.EmployeeName?.charAt(0)?.toUpperCase() || "?"
+                data?.EmployeeName?.charAt(0)?.toUpperCase() || '?'
               )}
             </div>
             <div>
@@ -235,7 +250,9 @@ function EmployeeWFHApplication() {
 
           <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
             <span className="text-sm text-gray-600">Status</span>
-            <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusBadge(data.ApprovalStatus)}`}>
+            <span
+              className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusBadge(data.ApprovalStatus)}`}
+            >
               {data.ApprovalStatus}
             </span>
           </div>
@@ -243,15 +260,11 @@ function EmployeeWFHApplication() {
           <div className="grid grid-cols-2 gap-3">
             <div className="p-3 bg-gray-50 rounded-lg">
               <p className="text-xs text-gray-500">From Date</p>
-              <p className="text-sm font-medium text-gray-900">
-                {formatDate(data.FromDate)}
-              </p>
+              <p className="text-sm font-medium text-gray-900">{formatDate(data.FromDate)}</p>
             </div>
             <div className="p-3 bg-gray-50 rounded-lg">
               <p className="text-xs text-gray-500">To Date</p>
-              <p className="text-sm font-medium text-gray-900">
-                {formatDate(data.ToDate)}
-              </p>
+              <p className="text-sm font-medium text-gray-900">{formatDate(data.ToDate)}</p>
             </div>
           </div>
 
@@ -269,9 +282,7 @@ function EmployeeWFHApplication() {
             </div>
             <div className="p-3 bg-gray-50 rounded-lg">
               <p className="text-xs text-gray-500">Branch</p>
-              <p className="text-sm font-medium text-gray-900">
-                {data.BranchName || 'N/A'}
-              </p>
+              <p className="text-sm font-medium text-gray-900">{data.BranchName || 'N/A'}</p>
             </div>
           </div>
 
@@ -317,9 +328,7 @@ function EmployeeWFHApplication() {
           {(data.ApprovalStatus === 'Approved' || data.ApprovalStatus === 'Rejected') && (
             <div className="p-3 bg-gray-50 rounded-lg">
               <p className="text-xs text-gray-500">Approved/Rejected By</p>
-              <p className="text-sm font-medium text-gray-900">
-                {data.ApprovedByName || 'N/A'}
-              </p>
+              <p className="text-sm font-medium text-gray-900">{data.ApprovedByName || 'N/A'}</p>
               {data.ApprovedDate && (
                 <p className="text-xs text-gray-500 mt-1">
                   On: {formatDateTime(data.ApprovedDate)}
@@ -329,33 +338,25 @@ function EmployeeWFHApplication() {
           )}
         </div>
       </Modal>
-    )
-  }
+    );
+  };
 
   if (loading) {
-    return (
-      <GlobalLoader/>
-    )
+    return <GlobalLoader />;
   }
 
   return (
     <div className="mx-auto">
       <div className="mb-6">
         <h1 className="text-md font-bold text-gray-800">Work From Home Applications</h1>
-        <p className="text-xs text-gray-600 mt-1">
-          Total Applications: {wfhData.length}
-        </p>
+        <p className="text-xs text-gray-600 mt-1">Total Applications: {wfhData.length}</p>
       </div>
 
       <div className="bg-white rounded-lg shadow-sm p-4 mb-4 border border-gray-200">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           {/* Date Range Picker */}
           <div className="md:col-span-1">
-            <DateRangePicker
-              fromDate={fromDate}
-              toDate={toDate}
-              onDateChange={handleDateChange}
-            />
+            <DateRangePicker fromDate={fromDate} toDate={toDate} onDateChange={handleDateChange} />
           </div>
 
           <div className="relative md:col-span-1">
@@ -442,51 +443,47 @@ function EmployeeWFHApplication() {
                           {item?.ProfilePhoto ? (
                             <img
                               src={getProfileImage(item.ProfilePhoto)}
-                              alt={item?.EmployeeName || "Employee"}
+                              alt={item?.EmployeeName || 'Employee'}
                               className="w-full h-full object-cover"
                               onError={(e) => {
                                 e.target.style.display = 'none';
-                                e.target.parentElement.textContent = item?.EmployeeName?.charAt(0)?.toUpperCase() || "?";
-                                e.target.parentElement.className = "h-14 w-14 rounded-full bg-gradient-to-r from-[#042E41] to-[#063a52] flex items-center justify-center text-white font-bold text-xl flex-shrink-0";
+                                e.target.parentElement.textContent =
+                                  item?.EmployeeName?.charAt(0)?.toUpperCase() || '?';
+                                e.target.parentElement.className =
+                                  'h-14 w-14 rounded-full bg-gradient-to-r from-[#042E41] to-[#063a52] flex items-center justify-center text-white font-bold text-xl flex-shrink-0';
                               }}
                             />
                           ) : (
-                            <span className='text-xs'>{item?.EmployeeName?.charAt(0)?.toUpperCase() || "?"}</span>
+                            <span className="text-xs">
+                              {item?.EmployeeName?.charAt(0)?.toUpperCase() || '?'}
+                            </span>
                           )}
                         </div>
                         <div>
                           <div className="text-xs font-medium text-gray-900">
                             {item.EmployeeName || '-'}
                           </div>
-                          <div className="text-xs text-gray-500">
-                            {item.EmployeeCode || '-'}
-                          </div>
+                          <div className="text-xs text-gray-500">{item.EmployeeCode || '-'}</div>
                         </div>
                       </div>
                     </td>
                     <td className="px-4 py-3">
                       <div>
-                        <div className="text-sm text-gray-900">
-                          {item.DepartmentName || '-'}
-                        </div>
-                        <div className="text-xs text-gray-500">
-                          {item.DesignationName || '-'}
-                        </div>
+                        <div className="text-sm text-gray-900">{item.DepartmentName || '-'}</div>
+                        <div className="text-xs text-gray-500">{item.DesignationName || '-'}</div>
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <div className="text-sm text-gray-900">
-                        {formatDate(item.FromDate)}
-                      </div>
-                      <div className="text-xs text-gray-500">
-                        to {formatDate(item.ToDate)}
-                      </div>
+                      <div className="text-sm text-gray-900">{formatDate(item.FromDate)}</div>
+                      <div className="text-xs text-gray-500">to {formatDate(item.ToDate)}</div>
                     </td>
                     <td
                       onClick={() => handleViewDetails(item)}
                       className="px-4 py-3 cursor-pointer"
                     >
-                      <span className={`px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded-full border ${getStatusBadge(item.ApprovalStatus)}`}>
+                      <span
+                        className={`px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded-full border ${getStatusBadge(item.ApprovalStatus)}`}
+                      >
                         {getStatusIcon(item.ApprovalStatus)}
                         {item.ApprovalStatus || 'Unknown'}
                       </span>
@@ -511,13 +508,13 @@ function EmployeeWFHApplication() {
       <DetailsModal
         isOpen={isModalOpen}
         onClose={() => {
-          setIsModalOpen(false)
-          setSelectedRequest(null)
+          setIsModalOpen(false);
+          setSelectedRequest(null);
         }}
         data={selectedRequest}
       />
     </div>
-  )
+  );
 }
 
-export default EmployeeWFHApplication
+export default EmployeeWFHApplication;

@@ -14,11 +14,11 @@ import {
   FiDollarSign,
   FiFileText,
   FiFramer,
-  FiCheckCircle,   // for Allocate Leave (exists)
-  FiShield,         // for Allow Permission
-  FiBarChart2,      // for Attendance Report
-  FiBriefcase,      // for WFH Applications
-  FiUserCheck,      // for Client Side Employee
+  FiCheckCircle, // for Allocate Leave (exists)
+  FiShield, // for Allow Permission
+  FiBarChart2, // for Attendance Report
+  FiBriefcase, // for WFH Applications
+  FiUserCheck, // for Client Side Employee
 } from 'react-icons/fi';
 import { useAuth } from '../../../hook/AuthContext.jsx';
 
@@ -145,7 +145,7 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
 
   // Set active item based on current route
   useEffect(() => {
-    const activeMenu = MENU_ITEMS.find(item => item.path === location.pathname);
+    const activeMenu = MENU_ITEMS.find((item) => item.path === location.pathname);
     if (activeMenu) {
       setActiveItem(activeMenu.id);
     }
@@ -158,7 +158,7 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
       return;
     }
 
-    const filtered = MENU_ITEMS.filter(item =>
+    const filtered = MENU_ITEMS.filter((item) =>
       item.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
     setFilteredItems(filtered);
@@ -173,24 +173,30 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
     setSearchTerm(''); // Clear search when collapsing
   }, [isCollapsed, setIsCollapsed]);
 
-  const handleNavigation = useCallback((item) => {
-    setActiveItem(item.id);
-    navigate(item.path);
-    setSearchTerm(''); // Clear search after navigation
-  }, [navigate]);
+  const handleNavigation = useCallback(
+    (item) => {
+      setActiveItem(item.id);
+      navigate(item.path);
+      setSearchTerm(''); // Clear search after navigation
+    },
+    [navigate]
+  );
 
   const clearSearch = useCallback(() => {
     setSearchTerm('');
   }, []);
 
-  const handleLogout = useCallback(async (userId) => {
-    try {
-      const response = await logout(userId);
-      return response;
-    } catch (error) {
-      return error;
-    }
-  }, [logout]);
+  const handleLogout = useCallback(
+    async (userId) => {
+      try {
+        const response = await logout(userId);
+        return response;
+      } catch (error) {
+        return error;
+      }
+    },
+    [logout]
+  );
 
   // ============================================================
   // RENDER HELPERS
@@ -230,9 +236,10 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
             duration-200 
             group 
             relative
-            ${isActive
-              ? 'bg-[#032e40] text-white'
-              : 'text-gray-600 hover:bg-gray-100 hover:text-gray-800'
+            ${
+              isActive
+                ? 'bg-[#032e40] text-white'
+                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-800'
             }
           `}
         >
@@ -408,9 +415,7 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
         <p className="text-[10px] text-gray-800 font-bold flex-nowrap capitalize">
           {user?.EmployeeName || 'User'}
         </p>
-        <p className="text-[10px] text-gray-400">
-          {user?.DepartmentName}
-        </p>
+        <p className="text-[10px] text-gray-400">{user?.DepartmentName}</p>
       </div>
 
       {/* Logout Icon */}
@@ -522,20 +527,15 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
 
         {/* Navigation Menu */}
         <nav className="flex-1 overflow-y-auto py-4 px-3 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent">
-          {filteredItems.length === 0 && searchTerm && !isCollapsed
-            ? renderNoResults()
-            : (
-              <ul className="space-y-1.5">
-                {filteredItems.map(renderMenuItem)}
-              </ul>
-            )
-          }
+          {filteredItems.length === 0 && searchTerm && !isCollapsed ? (
+            renderNoResults()
+          ) : (
+            <ul className="space-y-1.5">{filteredItems.map(renderMenuItem)}</ul>
+          )}
         </nav>
 
         {/* Bottom Section - User Profile */}
-        <div className="border-t border-gray-100 pt-3 px-3 pb-4">
-          {renderUserProfile()}
-        </div>
+        <div className="border-t border-gray-100 pt-3 px-3 pb-4">{renderUserProfile()}</div>
       </div>
     </div>
   );

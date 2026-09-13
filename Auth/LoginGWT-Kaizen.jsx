@@ -5,11 +5,13 @@ import { InlineLoader } from '../src/components/GlobalLoader';
 import { loginApi } from '../Api/kaizen';
 import { toast } from 'react-toastify';
 import { useKAuth } from '../hook/KAuthContext';
+import { useNavigate } from 'react-router-dom';
 
 function LoginGWTKaizen() {
+  const navigate = useNavigate();
   const { login } = useKAuth();
   const [formData, setFormData] = useState({
-    email: 'rajanprajapati743@gmail.com',
+    email: 'subham.sharma@gravitywebtechnologies.com',
     password: '123456',
     rememberMe: false      // Added rememberMe
   });
@@ -80,13 +82,11 @@ function LoginGWTKaizen() {
       try {
         const response = await loginApi(formData);
         console.log("login res:", response);
-
-        // ✅ response has isSuccess and token directly
         if (response?.isSuccess) {
           const { token } = response;
-          login(token);  // ← now the context accepts just the token
+          login(token);  
           toast.success("Login success");
-          // Optionally redirect
+          navigate('/kaizen/user-dashboard', { replace: true });
         } else {
           toast.error('Login failed');
         }

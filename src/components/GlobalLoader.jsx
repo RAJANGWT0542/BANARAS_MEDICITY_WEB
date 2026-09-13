@@ -1,23 +1,23 @@
-function GlobalLoader({ 
-  message = "Loading...", 
-  fullScreen = false, 
-  className = "",
+function GlobalLoader({
+  message = 'Loading...',
+  fullScreen = false,
+  className = '',
   showLogo = true,
-  loaderSize = "medium"
+  loaderSize = 'medium',
 }) {
   // Size configurations
   const sizeClasses = {
     small: {
-      container: "h-6 w-6",
-      border: "border-2",
+      container: 'h-6 w-6',
+      border: 'border-2',
     },
     medium: {
-      container: "h-10 w-10",
-      border: "border-4",
+      container: 'h-10 w-10',
+      border: 'border-4',
     },
     large: {
-      container: "h-16 w-16",
-      border: "border-4",
+      container: 'h-16 w-16',
+      border: 'border-4',
     },
   };
 
@@ -26,7 +26,7 @@ function GlobalLoader({
   return (
     <div
       className={`
-        ${fullScreen ? "min-h-screen" : "min-h-40"} 
+        ${fullScreen ? 'min-h-screen' : 'min-h-40'} 
         flex items-center justify-center 
         ${className}
         bg-transparent
@@ -50,7 +50,7 @@ function GlobalLoader({
             `}
             aria-hidden="true"
           />
-          
+
           {/* GWT Logo in Center */}
           {showLogo && (
             <div className="absolute inset-0 flex items-center justify-center">
@@ -62,32 +62,21 @@ function GlobalLoader({
         </div>
 
         {/* Loading Message */}
-        {message && (
-          <span className="text-sm font-medium text-[#042E41]">
-            {message}
-          </span>
-        )}
+        {message && <span className="text-sm font-medium text-[#042E41]">{message}</span>}
       </div>
     </div>
   );
 }
 
-export function InlineLoader({ 
-  message = "Loading...",
-  size = "small"
-}) {
+export function InlineLoader({ message = 'Loading...', size = 'small' }) {
   const sizeClasses = {
-    small: "h-4 w-4 border-2",
-    medium: "h-5 w-5 border-2",
-    large: "h-6 w-6 border-[3px]",
+    small: 'h-4 w-4 border-2',
+    medium: 'h-5 w-5 border-2',
+    large: 'h-6 w-6 border-[3px]',
   };
 
   return (
-    <span 
-      className="inline-flex items-center gap-2" 
-      role="status" 
-      aria-live="polite"
-    >
+    <span className="inline-flex items-center gap-2" role="status" aria-live="polite">
       <span
         className={`
           ${sizeClasses[size] || sizeClasses.small} 
@@ -99,24 +88,17 @@ export function InlineLoader({
         `}
         aria-hidden="true"
       />
-      {message && (
-        <span className="text-sm font-medium text-[#042E41]">
-          {message}
-        </span>
-      )}
+      {message && <span className="text-sm font-medium text-[#042E41]">{message}</span>}
     </span>
   );
 }
 
 // Button Loader Component
-export function ButtonLoader({ 
-  text = "Loading...",
-  size = "small"
-}) {
+export function ButtonLoader({ text = 'Loading...', size = 'small' }) {
   const sizeClasses = {
-    small: "h-4 w-4 border-2",
-    medium: "h-5 w-5 border-2",
-    large: "h-6 w-6 border-[3px]",
+    small: 'h-4 w-4 border-2',
+    medium: 'h-5 w-5 border-2',
+    large: 'h-6 w-6 border-[3px]',
   };
 
   return (
@@ -138,10 +120,7 @@ export function ButtonLoader({
 }
 
 // Page Loader with Overlay
-export function PageLoader({ 
-  message = "Loading...",
-  transparent = true
-}) {
+export function PageLoader({ message = 'Loading...', transparent = true }) {
   return (
     <div
       className={`
@@ -161,23 +140,26 @@ export function PageLoader({
             aria-hidden="true"
           />
           <div className="absolute inset-0 flex items-center justify-center">
-            <span className="text-[#042E41] font-bold text-xs uppercase tracking-wider">
-              GWT
-            </span>
+            <span className="text-[#042E41] font-bold text-xs uppercase tracking-wider">GWT</span>
           </div>
         </div>
-        
-        {message && (
-          <span className="text-sm font-medium text-[#042E41]">
-            {message}
-          </span>
-        )}
-        
+
+        {message && <span className="text-sm font-medium text-[#042E41]">{message}</span>}
+
         {/* Loading Dots Animation */}
         <div className="flex gap-1.5 mt-2">
-          <div className="w-2 h-2 bg-[#042E41] rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-          <div className="w-2 h-2 bg-[#042E41] rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-          <div className="w-2 h-2 bg-[#042E41] rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+          <div
+            className="w-2 h-2 bg-[#042E41] rounded-full animate-bounce"
+            style={{ animationDelay: '0ms' }}
+          ></div>
+          <div
+            className="w-2 h-2 bg-[#042E41] rounded-full animate-bounce"
+            style={{ animationDelay: '150ms' }}
+          ></div>
+          <div
+            className="w-2 h-2 bg-[#042E41] rounded-full animate-bounce"
+            style={{ animationDelay: '300ms' }}
+          ></div>
         </div>
       </div>
     </div>
@@ -185,12 +167,7 @@ export function PageLoader({
 }
 
 // Skeleton Loader
-export function SkeletonLoader({ 
-  count = 1,
-  height = 20,
-  width = "100%",
-  className = ""
-}) {
+export function SkeletonLoader({ count = 1, height = 20, width = '100%', className = '' }) {
   return (
     <div className={`space-y-3 ${className}`}>
       {Array.from({ length: count }).map((_, index) => (

@@ -1,1005 +1,1026 @@
-    import React, { useState, useEffect, useRef } from 'react';
-    import { useNavigate } from 'react-router-dom';
-    import {
-    FiUser,
-    FiMail,
-    FiPhone,
-    FiCalendar,
-    FiLock,
-    FiChevronLeft,
-    FiChevronRight,
-    FiCheck,
-    FiInfo,
-    FiEye,
-    FiEyeOff,
-    FiFileText,
-    FiShield,
-    FiCreditCard,
-    FiBriefcase,
-    FiSearch,
-    FiX,
-    } from 'react-icons/fi';
-    import { toast } from 'react-toastify';
-    import {getDepartments, getDesignations, addemployeeApi, getAllBranchbyconpanyId, getAllRoles } from '../../../Api/hrms';
-    import { useAuth } from '../../../hook/AuthContext';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  FiUser,
+  FiMail,
+  FiPhone,
+  FiCalendar,
+  FiLock,
+  FiChevronLeft,
+  FiChevronRight,
+  FiCheck,
+  FiInfo,
+  FiEye,
+  FiEyeOff,
+  FiFileText,
+  FiShield,
+  FiCreditCard,
+  FiBriefcase,
+  FiSearch,
+  FiX,
+} from 'react-icons/fi';
+import { toast } from 'react-toastify';
+import {
+  getDepartments,
+  getDesignations,
+  addemployeeApi,
+  getAllBranchbyconpanyId,
+  getAllRoles,
+} from '../../../Api/hrms';
+import { useAuth } from '../../../hook/AuthContext';
 
-    const AddEmployee = () => {
-    const navigate = useNavigate();
-    const { user } = useAuth();
-    const companyId = user?.CompanyId;
-    const branchId = user?.BranchId;
+const AddEmployee = () => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const companyId = user?.CompanyId;
+  const branchId = user?.BranchId;
 
-    console.log("user data  : ", user);
-    const [roleData,setRoleData]=useState([]);
-    const [loading, setLoading] = useState(false);
-    const [currentStep, setCurrentStep] = useState(0);
-    const [responseData, setResponseData] = useState(null);
-    const [showPassword, setShowPassword] = useState(false);
-    const [isSameAsJoining, setIsSameAsJoining] = useState(false);
-    
-    // Data states
-    const [branchData, setBranchData] = useState([]);
-    const [departmentData, setDepartmentData] = useState([]);
-    const [designationData, setDesignationData] = useState([]);
-    
-    // Search states for dropdowns
-    const [branchSearch, setBranchSearch] = useState('');
-    const [departmentSearch, setDepartmentSearch] = useState('');
-    const [designationSearch, setDesignationSearch] = useState('');
-    const [genderSearch, setGenderSearch] = useState('');
-    const [roleSearch, setRoleSearch] = useState('');
+  console.log('user data  : ', user);
+  const [roleData, setRoleData] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [currentStep, setCurrentStep] = useState(0);
+  const [responseData, setResponseData] = useState(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [isSameAsJoining, setIsSameAsJoining] = useState(false);
 
-    // Modal states
-    const [showGenderModal, setShowGenderModal] = useState(false);
-    const [showBranchModal, setShowBranchModal] = useState(false);
-    const [showDepartmentModal, setShowDepartmentModal] = useState(false);
-    const [showDesignationModal, setShowDesignationModal] = useState(false);
-    const [showRoleModal, setShowRoleModal] = useState(false);
+  // Data states
+  const [branchData, setBranchData] = useState([]);
+  const [departmentData, setDepartmentData] = useState([]);
+  const [designationData, setDesignationData] = useState([]);
 
-    // Selected values
-    const [selectedGender, setSelectedGender] = useState('Male');
-    const [selectedBranch, setSelectedBranch] = useState(null);
-    const [selectedDepartment, setSelectedDepartment] = useState(null);
-    const [selectedDesignation, setSelectedDesignation] = useState(null);
-    const [selectedRole, setSelectedRole] = useState(null);
+  // Search states for dropdowns
+  const [branchSearch, setBranchSearch] = useState('');
+  const [departmentSearch, setDepartmentSearch] = useState('');
+  const [designationSearch, setDesignationSearch] = useState('');
+  const [genderSearch, setGenderSearch] = useState('');
+  const [roleSearch, setRoleSearch] = useState('');
 
-    // Refs for search inputs
-    const branchSearchRef = useRef(null);
-    const departmentSearchRef = useRef(null);
-    const designationSearchRef = useRef(null);
-    const genderSearchRef = useRef(null);
-    const roleSearchRef = useRef(null);
+  // Modal states
+  const [showGenderModal, setShowGenderModal] = useState(false);
+  const [showBranchModal, setShowBranchModal] = useState(false);
+  const [showDepartmentModal, setShowDepartmentModal] = useState(false);
+  const [showDesignationModal, setShowDesignationModal] = useState(false);
+  const [showRoleModal, setShowRoleModal] = useState(false);
 
-    const [formData, setFormData] = useState({
-        userName: '',
-        passwordHash: '',
-        roleId: '',
-        firstName: '',
-        middleName: '',
-        lastName: '',
-        gender: 'Male',
-        dob: '',
-        maritalStatus: '',
-        bloodGroup: '',
-        email: '',
-        personalEmail: '',
-        mobileNo: '',
-        alternateMobileNo: '',
-        companyId: companyId || '',
-        branchId: null,
-        departmentId: null,
-        designationId: null,
-        shiftId: 1,
-        reportingManagerId: '',
-        joiningDate: '',
-        confirmationDate: '',
-        employeeType: 'Prmanent',
-        employmentStatus: 'Active',
-        aadhaarNo: '',
-        panNo: '',
-        uanNo: '',
-        pfNo: '',
-        esicNo: '',
-        profilePhoto: null,
-        signature: null,
-        createdBy: user?.UserId,
-    });
+  // Selected values
+  const [selectedGender, setSelectedGender] = useState('Male');
+  const [selectedBranch, setSelectedBranch] = useState(null);
+  const [selectedDepartment, setSelectedDepartment] = useState(null);
+  const [selectedDesignation, setSelectedDesignation] = useState(null);
+  const [selectedRole, setSelectedRole] = useState(null);
 
-    const labels = ['Personal', 'Employment', 'Official IDs', 'Review'];
-    const maritalStatusOptions = ['Single', 'Married', 'Divorced', 'Widowed'];
-    const bloodGroupOptions = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
-    const genderOptions = ['Male', 'Female', 'Other'];
+  // Refs for search inputs
+  const branchSearchRef = useRef(null);
+  const departmentSearchRef = useRef(null);
+  const designationSearchRef = useRef(null);
+  const genderSearchRef = useRef(null);
+  const roleSearchRef = useRef(null);
 
-    // Fetch branch data
-    useEffect(() => {
-        if (companyId) {
-        fetchBranchData();
-        fetchDepartmentData()
-        fetcAllRoles()
-        }
-    }, [user]);
+  const [formData, setFormData] = useState({
+    userName: '',
+    passwordHash: '',
+    roleId: '',
+    firstName: '',
+    middleName: '',
+    lastName: '',
+    gender: 'Male',
+    dob: '',
+    maritalStatus: '',
+    bloodGroup: '',
+    email: '',
+    personalEmail: '',
+    mobileNo: '',
+    alternateMobileNo: '',
+    companyId: companyId || '',
+    branchId: null,
+    departmentId: null,
+    designationId: null,
+    shiftId: 1,
+    reportingManagerId: '',
+    joiningDate: '',
+    confirmationDate: '',
+    employeeType: 'Prmanent',
+    employmentStatus: 'Active',
+    aadhaarNo: '',
+    panNo: '',
+    uanNo: '',
+    pfNo: '',
+    esicNo: '',
+    profilePhoto: null,
+    signature: null,
+    createdBy: user?.UserId,
+  });
 
-    // Fetch designations when department changes
-    useEffect(() => {
-        if (selectedDepartment?.DepartmentId) {
-        fetchDesignationsData(selectedDepartment.DepartmentId);
-        } else {
-        setDesignationData([]);
-        setSelectedDesignation(null);
-        }
-    }, [selectedDepartment]);
+  const labels = ['Personal', 'Employment', 'Official IDs', 'Review'];
+  const maritalStatusOptions = ['Single', 'Married', 'Divorced', 'Widowed'];
+  const bloodGroupOptions = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+  const genderOptions = ['Male', 'Female', 'Other'];
 
-    const fetchBranchData = async () => {
-        const payload = {
-        companyId: companyId
-        };
-        try {
-        const response = await getAllBranchbyconpanyId(payload);
-        if (response?.status === 1 || response?.status === "1") {
-            setBranchData(response?.data || []);
-        }
-        } catch (error) {
-        console.error('Error fetching branches:', error);
-        toast.error(error?.response?.data?.Message || 'Failed to fetch branches');
-        }
-    };
-
-    const fetcAllRoles=async()=>{
-        try {
-            const response = await getAllRoles()
-            console.log("roles",response)
-             if (response?.status === 1 || response?.status === "1") {
-                setRoleData(response?.data || []);
-            }
-        } catch (error) {
-            console.error('Error fetching roles:', error);
-            toast.error(error?.response?.data?.Message || 'Failed to fetch roles');
-        }
+  // Fetch branch data
+  useEffect(() => {
+    if (companyId) {
+      fetchBranchData();
+      fetchDepartmentData();
+      fetcAllRoles();
     }
+  }, [user]);
 
-    const fetchDepartmentData = async () => {
-        try {
-        const response = await getDepartments(companyId, branchId);
-        if (response?.status === 1 || response?.status === "1") {
-            setDepartmentData(response?.data || []);
-        }
-        } catch (error) {
-        console.error('Error fetching departments:', error);
-        toast.error(error?.response?.data?.Message || 'Failed to fetch departments');
-        }
+  // Fetch designations when department changes
+  useEffect(() => {
+    if (selectedDepartment?.DepartmentId) {
+      fetchDesignationsData(selectedDepartment.DepartmentId);
+    } else {
+      setDesignationData([]);
+      setSelectedDesignation(null);
+    }
+  }, [selectedDepartment]);
+
+  const fetchBranchData = async () => {
+    const payload = {
+      companyId: companyId,
     };
+    try {
+      const response = await getAllBranchbyconpanyId(payload);
+      if (response?.status === 1 || response?.status === '1') {
+        setBranchData(response?.data || []);
+      }
+    } catch (error) {
+      console.error('Error fetching branches:', error);
+      toast.error(error?.response?.data?.Message || 'Failed to fetch branches');
+    }
+  };
 
-    const fetchDesignationsData = async (departmentId) => {
-        try {
-        const response = await getDesignations(departmentId);
-        if (response?.status === 1 || response?.status === "1") {
-            setDesignationData(response?.data || []);
-        }
-        } catch (error) {
-        console.error('Error fetching designations:', error);
-        toast.error(error?.response?.data?.Message || 'Failed to fetch designations');
-        }
-    };
+  const fetcAllRoles = async () => {
+    try {
+      const response = await getAllRoles();
+      console.log('roles', response);
+      if (response?.status === 1 || response?.status === '1') {
+        setRoleData(response?.data || []);
+      }
+    } catch (error) {
+      console.error('Error fetching roles:', error);
+      toast.error(error?.response?.data?.Message || 'Failed to fetch roles');
+    }
+  };
 
-    // Filter functions
-    const getFilteredBranches = () => {
-        if (!branchSearch.trim()) return branchData;
-        return branchData.filter(branch =>
+  const fetchDepartmentData = async () => {
+    try {
+      const response = await getDepartments(companyId, branchId);
+      if (response?.status === 1 || response?.status === '1') {
+        setDepartmentData(response?.data || []);
+      }
+    } catch (error) {
+      console.error('Error fetching departments:', error);
+      toast.error(error?.response?.data?.Message || 'Failed to fetch departments');
+    }
+  };
+
+  const fetchDesignationsData = async (departmentId) => {
+    try {
+      const response = await getDesignations(departmentId);
+      if (response?.status === 1 || response?.status === '1') {
+        setDesignationData(response?.data || []);
+      }
+    } catch (error) {
+      console.error('Error fetching designations:', error);
+      toast.error(error?.response?.data?.Message || 'Failed to fetch designations');
+    }
+  };
+
+  // Filter functions
+  const getFilteredBranches = () => {
+    if (!branchSearch.trim()) return branchData;
+    return branchData.filter(
+      (branch) =>
         branch.BranchName?.toLowerCase().includes(branchSearch.toLowerCase()) ||
         branch.BranchCode?.toLowerCase().includes(branchSearch.toLowerCase())
-        );
-    };
+    );
+  };
 
-    const getFilteredDepartments = () => {
-        if (!departmentSearch.trim()) return departmentData;
-        return departmentData.filter(dept =>
+  const getFilteredDepartments = () => {
+    if (!departmentSearch.trim()) return departmentData;
+    return departmentData.filter(
+      (dept) =>
         dept.DepartmentName?.toLowerCase().includes(departmentSearch.toLowerCase()) ||
         dept.DepartmentCode?.toLowerCase().includes(departmentSearch.toLowerCase())
-        );
-    };
+    );
+  };
 
-    const getFilteredDesignations = () => {
-        if (!designationSearch.trim()) return designationData;
-        return designationData.filter(des =>
+  const getFilteredDesignations = () => {
+    if (!designationSearch.trim()) return designationData;
+    return designationData.filter(
+      (des) =>
         des.DesignationName?.toLowerCase().includes(designationSearch.toLowerCase()) ||
         des.DesignationCode?.toLowerCase().includes(designationSearch.toLowerCase())
-        );
-    };
+    );
+  };
 
-    const getFilteredGenders = () => {
-        if (!genderSearch.trim()) return genderOptions;
-        return genderOptions.filter(gender =>
-        gender.toLowerCase().includes(genderSearch.toLowerCase())
-        );
-    };
+  const getFilteredGenders = () => {
+    if (!genderSearch.trim()) return genderOptions;
+    return genderOptions.filter((gender) =>
+      gender.toLowerCase().includes(genderSearch.toLowerCase())
+    );
+  };
 
-    const getFilteredRoles = () => {
-        if (!roleSearch.trim()) return roleData;
-        return roleData.filter(role =>
-        role.RoleName?.toLowerCase().includes(roleSearch.toLowerCase())
-        );
-    };
+  const getFilteredRoles = () => {
+    if (!roleSearch.trim()) return roleData;
+    return roleData.filter((role) =>
+      role.RoleName?.toLowerCase().includes(roleSearch.toLowerCase())
+    );
+  };
 
+  useEffect(() => {
+    if (selectedBranch?.BranchId) {
+      setFormData((prev) => ({
+        ...prev,
+        branchId: selectedBranch.BranchId,
+        departmentId: null,
+        designationId: null,
+      }));
+      setSelectedDepartment(null);
+      setSelectedDesignation(null);
+    }
+  }, [selectedBranch]);
 
+  useEffect(() => {
+    if (selectedDepartment?.DepartmentId) {
+      setFormData((prev) => ({
+        ...prev,
+        departmentId: selectedDepartment.DepartmentId,
+        designationId: null,
+      }));
+      setSelectedDesignation(null);
+    }
+  }, [selectedDepartment]);
 
-    useEffect(() => {
-        if (selectedBranch?.BranchId) {
-        setFormData(prev => ({
-            ...prev,
-            branchId: selectedBranch.BranchId,
-            departmentId: null,
-            designationId: null,
-        }));
-        setSelectedDepartment(null);
-        setSelectedDesignation(null);
+  useEffect(() => {
+    if (selectedDesignation?.DesignationId) {
+      setFormData((prev) => ({
+        ...prev,
+        designationId: selectedDesignation.DesignationId,
+      }));
+    }
+  }, [selectedDesignation]);
+
+  useEffect(() => {
+    if (user?.UserId) {
+      setFormData((prev) => ({
+        ...prev,
+        createdBy: user.UserId,
+        companyId: user.CompanyId || '',
+      }));
+    }
+  }, [user]);
+
+  const handleInputChange = (field, value) => {
+    setFormData({ ...formData, [field]: value });
+  };
+
+  const formatAadhaar = (text) => {
+    const numbers = String(text || '')
+      .replace(/\D/g, '')
+      .slice(0, 12);
+    return numbers.replace(/(\d{4})(?=\d)/g, '$1-');
+  };
+
+  const nextStep = () => {
+    if (currentStep < 3) {
+      setCurrentStep(currentStep + 1);
+    }
+  };
+
+  const prevStep = () => {
+    if (currentStep > 0) {
+      setCurrentStep(currentStep - 1);
+    }
+  };
+
+  const validateStep = () => {
+    switch (currentStep) {
+      case 0:
+        if (
+          !formData.roleId ||
+          !formData.firstName ||
+          !formData.lastName ||
+          !formData.email ||
+          !formData.mobileNo ||
+          !formData.gender ||
+          !formData.dob
+        ) {
+          toast.warning('Please fill all required fields');
+          return false;
         }
-    }, [selectedBranch]);
-
-    useEffect(() => {
-        if (selectedDepartment?.DepartmentId) {
-        setFormData(prev => ({
-            ...prev,
-            departmentId: selectedDepartment.DepartmentId,
-            designationId: null,
-        }));
-        setSelectedDesignation(null);
+        break;
+      case 1:
+        if (
+          !formData.branchId ||
+          !formData.departmentId ||
+          !formData.designationId ||
+          !formData.joiningDate ||
+          !formData.employeeType
+        ) {
+          toast.warning('Please fill all required fields');
+          return false;
         }
-    }, [selectedDepartment]);
-
-    useEffect(() => {
-        if (selectedDesignation?.DesignationId) {
-        setFormData(prev => ({
-            ...prev,
-            designationId: selectedDesignation.DesignationId,
-        }));
+        break;
+      case 2:
+        if (!formData.aadhaarNo || !formData.panNo) {
+          toast.warning('Aadhaar and PAN are required');
+          return false;
         }
-    }, [selectedDesignation]);
-
-    useEffect(() => {
-        if (user?.UserId) {
-        setFormData(prev => ({
-            ...prev,
-            createdBy: user.UserId,
-            companyId: user.CompanyId || ''
-        }));
-        }
-    }, [user]);
-
-    const handleInputChange = (field, value) => {
-        setFormData({ ...formData, [field]: value });
-    };
-
-    const formatAadhaar = (text) => {
-        const numbers = String(text || '').replace(/\D/g, '').slice(0, 12);
-        return numbers.replace(/(\d{4})(?=\d)/g, '$1-');
-    };
-
-    const nextStep = () => {
-        if (currentStep < 3) {
-        setCurrentStep(currentStep + 1);
-        }
-    };
-
-    const prevStep = () => {
-        if (currentStep > 0) {
-        setCurrentStep(currentStep - 1);
-        }
-    };
-
-    const validateStep = () => {
-        switch (currentStep) {
-        case 0:
-            if (!formData.roleId || !formData.firstName || !formData.lastName || !formData.email ||
-                !formData.mobileNo || !formData.gender || !formData.dob) {
-            toast.warning('Please fill all required fields');
-            return false;
-            }
-            break;
-        case 1:
-            if (!formData.branchId || !formData.departmentId || !formData.designationId ||
-                !formData.joiningDate || !formData.employeeType) {
-            toast.warning('Please fill all required fields');
-            return false;
-            }
-            break;
-        case 2:
-            if (!formData.aadhaarNo || !formData.panNo) {
-            toast.warning('Aadhaar and PAN are required');
-            return false;
-            }
-            break;
-        default:
-            return true;
-        }
+        break;
+      default:
         return true;
-    };
+    }
+    return true;
+  };
 
-    const handleSubmit = async () => {
-        if (!validateStep()) return;
-        setLoading(true);
-        try {
-        const payload = {
-            userName: formData.userName,
-            passwordHash: formData.passwordHash,
-            roleId: formData.roleId,
-            companyId: formData.companyId,
-            branchId: parseInt(formData.branchId),
-            departmentId: parseInt(formData.departmentId),
-            designationId: parseInt(formData.designationId),
-            shiftId: 1,
-            reportingManagerId: null,
-            firstName: formData.firstName,
-            middleName: formData.middleName || null,
-            lastName: formData.lastName,
-            gender: formData.gender,
-            dob: formData.dob,
-            maritalStatus: formData.maritalStatus || null,
-            bloodGroup: formData.bloodGroup || null,
-            email: formData.email,
-            personalEmail: formData.personalEmail || null,
-            mobileNo: formData.mobileNo,
-            alternateMobileNo: formData.alternateMobileNo || null,
-            joiningDate: formData.joiningDate,
-            confirmationDate: formData.confirmationDate || null,
-            employeeType: formData.employeeType,
-            employmentStatus: formData.employmentStatus,
-            profilePhoto: null,
-            signature: null,
-            aadhaarNo: formData.aadhaarNo?.replace(/-/g, ''),
-            panNo: formData.panNo,
-            uanNo: formData.uanNo || null,
-            pfNo: formData.pfNo || null,
-            esicNo: formData.esicNo || null,
-            createdBy: formData.createdBy
-        };
+  const handleSubmit = async () => {
+    if (!validateStep()) return;
+    setLoading(true);
+    try {
+      const payload = {
+        userName: formData.userName,
+        passwordHash: formData.passwordHash,
+        roleId: formData.roleId,
+        companyId: formData.companyId,
+        branchId: parseInt(formData.branchId),
+        departmentId: parseInt(formData.departmentId),
+        designationId: parseInt(formData.designationId),
+        shiftId: 1,
+        reportingManagerId: null,
+        firstName: formData.firstName,
+        middleName: formData.middleName || null,
+        lastName: formData.lastName,
+        gender: formData.gender,
+        dob: formData.dob,
+        maritalStatus: formData.maritalStatus || null,
+        bloodGroup: formData.bloodGroup || null,
+        email: formData.email,
+        personalEmail: formData.personalEmail || null,
+        mobileNo: formData.mobileNo,
+        alternateMobileNo: formData.alternateMobileNo || null,
+        joiningDate: formData.joiningDate,
+        confirmationDate: formData.confirmationDate || null,
+        employeeType: formData.employeeType,
+        employmentStatus: formData.employmentStatus,
+        profilePhoto: null,
+        signature: null,
+        aadhaarNo: formData.aadhaarNo?.replace(/-/g, ''),
+        panNo: formData.panNo,
+        uanNo: formData.uanNo || null,
+        pfNo: formData.pfNo || null,
+        esicNo: formData.esicNo || null,
+        createdBy: formData.createdBy,
+      };
 
-        console.log('Submitting payload:', payload);
-        const response = await addemployeeApi(payload);
-        console.log('AddEmployeeApi response:', response);
-        if (response?.status === 1 || response?.status === "1") {
-            toast.success(response?.message || 'Employee added successfully!');
-            setResponseData(response?.data || null);
-            setCurrentStep(4);
-        } else {
-            toast.error(response?.message || 'Failed to add employee');
-        }
-        } catch (error) {
-        toast.error(error?.response?.data?.Message || error?.message || 'Something went wrong');
-        console.error('Submit error:', error);
-        } finally {
-        setLoading(false);
-        }
-    };
+      console.log('Submitting payload:', payload);
+      const response = await addemployeeApi(payload);
+      console.log('AddEmployeeApi response:', response);
+      if (response?.status === 1 || response?.status === '1') {
+        toast.success(response?.message || 'Employee added successfully!');
+        setResponseData(response?.data || null);
+        setCurrentStep(4);
+      } else {
+        toast.error(response?.message || 'Failed to add employee');
+      }
+    } catch (error) {
+      toast.error(error?.response?.data?.Message || error?.message || 'Something went wrong');
+      console.error('Submit error:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    const handleGoBack = () => {
-        setCurrentStep(0);
-        navigate(-1);
-    };
+  const handleGoBack = () => {
+    setCurrentStep(0);
+    navigate(-1);
+  };
 
+  // Step 1: Personal Information
+  const renderStep1 = () => (
+    <div>
+      <div className="mb-6">
+        <h2 className="text-lg font-bold text-gray-800">Personal Information</h2>
+        <p className="text-xs text-gray-500 mt-1">Enter the employee's personal details</p>
+      </div>
 
-
-    // Step 1: Personal Information
-    const renderStep1 = () => (
-        <div>
-        <div className="mb-6">
-            <h2 className="text-lg font-bold text-gray-800">Personal Information</h2>
-            <p className="text-xs text-gray-500 mt-1">Enter the employee's personal details</p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-            <SelectTrigger
-                label="Role"
-                required
-                value={selectedRole?.RoleName}
-                placeholder="Select Role"
-                onClick={() => setShowRoleModal(true)}
-            />
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <FormField
-            label="First Name"
-            required
-            icon={<FiUser size={18} />}
-            placeholder="Enter first name"
-            value={formData.firstName}
-            onChange={(e) => handleInputChange('firstName', e.target.value)}
-            />
-            <FormField
-            label="Middle Name"
-            icon={<FiUser size={18} />}
-            placeholder="Enter middle name"
-            value={formData.middleName}
-            onChange={(e) => handleInputChange('middleName', e.target.value)}
-            />
-            <FormField
-            label="Last Name"
-            required
-            icon={<FiUser size={18} />}
-            placeholder="Enter last name"
-            value={formData.lastName}
-            onChange={(e) => handleInputChange('lastName', e.target.value)}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+        <SelectTrigger
+          label="Role"
+          required
+          value={selectedRole?.RoleName}
+          placeholder="Select Role"
+          onClick={() => setShowRoleModal(true)}
         />
-        </div>
+      </div>
 
-        
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <FormField
+          label="First Name"
+          required
+          icon={<FiUser size={18} />}
+          placeholder="Enter first name"
+          value={formData.firstName}
+          onChange={(e) => handleInputChange('firstName', e.target.value)}
+        />
+        <FormField
+          label="Middle Name"
+          icon={<FiUser size={18} />}
+          placeholder="Enter middle name"
+          value={formData.middleName}
+          onChange={(e) => handleInputChange('middleName', e.target.value)}
+        />
+        <FormField
+          label="Last Name"
+          required
+          icon={<FiUser size={18} />}
+          placeholder="Enter last name"
+          value={formData.lastName}
+          onChange={(e) => handleInputChange('lastName', e.target.value)}
+        />
+      </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FormField
-            label="Email Address"
-            required
-            icon={<FiMail size={18} />}
-            placeholder="Enter email address"
-            type="email"
-            value={formData.email}
-            onChange={(e) => handleInputChange('email', e.target.value)}
-            />
-            <FormField
-            label="Personal Email"
-            icon={<FiMail size={18} />}
-            placeholder="Enter personal email"
-            type="email"
-            value={formData.personalEmail}
-            onChange={(e) => handleInputChange('personalEmail', e.target.value)}
-            />
-        </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <FormField
+          label="Email Address"
+          required
+          icon={<FiMail size={18} />}
+          placeholder="Enter email address"
+          type="email"
+          value={formData.email}
+          onChange={(e) => handleInputChange('email', e.target.value)}
+        />
+        <FormField
+          label="Personal Email"
+          icon={<FiMail size={18} />}
+          placeholder="Enter personal email"
+          type="email"
+          value={formData.personalEmail}
+          onChange={(e) => handleInputChange('personalEmail', e.target.value)}
+        />
+      </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FormField
-            label="Mobile Number"
-            required
-            icon={<FiPhone size={18} />}
-            placeholder="Enter mobile number"
-            type="tel"
-            maxLength={10}
-            value={formData.mobileNo}
-            onChange={(e) => {
-                const cleaned = e.target.value.replace(/[^0-9]/g, '');
-                if (cleaned.length <= 10) {
-                handleInputChange('mobileNo', cleaned);
-                }
-            }}
-            />
-            <FormField
-            label="Alternate Mobile"
-            icon={<FiPhone size={18} />}
-            placeholder="Enter alternate mobile"
-            type="tel"
-            maxLength={10}
-            value={formData.alternateMobileNo}
-            onChange={(e) => {
-                const cleaned = e.target.value.replace(/[^0-9]/g, '');
-                if (cleaned.length <= 10) {
-                handleInputChange('alternateMobileNo', cleaned);
-                }
-            }}
-            />
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FormField
-            label="Date of Birth"
-            required
-            icon={<FiCalendar size={18} />}
-            placeholder="Select DOB"
-            type="date"
-            value={formData.dob}
-            onChange={(e) => handleInputChange('dob', e.target.value)}
-            />
-            
-            {/* Gender Select - Searchable */}
-            <SelectTrigger
-            label="Gender"
-            required
-            value={selectedGender}
-            placeholder="Select Gender"
-            onClick={() => setShowGenderModal(true)}
-            />
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="mb-4">
-            <label className="text-sm font-medium text-gray-700 mb-1.5 block">
-                Marital Status
-            </label>
-            <div className="flex flex-wrap gap-2">
-                {maritalStatusOptions.map((status) => (
-                <button
-                    key={status}
-                    onClick={() => handleInputChange('maritalStatus', status)}
-                    className={`px-4 py-2 rounded-lg border text-sm transition ${
-                    formData.maritalStatus === status
-                        ? 'bg-[#083a6d] border-[#083a6d] text-white'
-                        : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
-                    }`}
-                >
-                    {status}
-                </button>
-                ))}
-            </div>
-            </div>
-            <div className="mb-4">
-            <label className="text-sm font-medium text-gray-700 mb-1.5 block">
-                Blood Group
-            </label>
-            <div className="flex flex-wrap gap-2">
-                {bloodGroupOptions.map((blood) => (
-                <button
-                    key={blood}
-                    onClick={() => handleInputChange('bloodGroup', blood)}
-                    className={`px-4 py-2 rounded-lg border text-sm transition ${
-                    formData.bloodGroup === blood
-                        ? 'bg-[#083a6d] border-[#083a6d] text-white'
-                        : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
-                    }`}
-                >
-                    {blood}
-                </button>
-                ))}
-            </div>
-            </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FormField
-            label="Username"
-            required
-            icon={<FiUser size={18} />}
-            placeholder="Enter username"
-            value={formData.userName}
-            onChange={(e) => handleInputChange('userName', e.target.value)}
-            />
-            <FormField
-            label="Password"
-            required
-            icon={<FiLock size={18} />}
-            placeholder="Enter password"
-            type={showPassword ? 'text' : 'password'}
-            value={formData.passwordHash}
-            onChange={(e) => handleInputChange('passwordHash', e.target.value)}
-            rightIcon={
-                <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="text-gray-400 hover:text-gray-600"
-                >
-                {showPassword ? <FiEyeOff size={18} /> : <FiEye size={18} />}
-                </button>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <FormField
+          label="Mobile Number"
+          required
+          icon={<FiPhone size={18} />}
+          placeholder="Enter mobile number"
+          type="tel"
+          maxLength={10}
+          value={formData.mobileNo}
+          onChange={(e) => {
+            const cleaned = e.target.value.replace(/[^0-9]/g, '');
+            if (cleaned.length <= 10) {
+              handleInputChange('mobileNo', cleaned);
             }
-            />
+          }}
+        />
+        <FormField
+          label="Alternate Mobile"
+          icon={<FiPhone size={18} />}
+          placeholder="Enter alternate mobile"
+          type="tel"
+          maxLength={10}
+          value={formData.alternateMobileNo}
+          onChange={(e) => {
+            const cleaned = e.target.value.replace(/[^0-9]/g, '');
+            if (cleaned.length <= 10) {
+              handleInputChange('alternateMobileNo', cleaned);
+            }
+          }}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <FormField
+          label="Date of Birth"
+          required
+          icon={<FiCalendar size={18} />}
+          placeholder="Select DOB"
+          type="date"
+          value={formData.dob}
+          onChange={(e) => handleInputChange('dob', e.target.value)}
+        />
+
+        {/* Gender Select - Searchable */}
+        <SelectTrigger
+          label="Gender"
+          required
+          value={selectedGender}
+          placeholder="Select Gender"
+          onClick={() => setShowGenderModal(true)}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="mb-4">
+          <label className="text-sm font-medium text-gray-700 mb-1.5 block">Marital Status</label>
+          <div className="flex flex-wrap gap-2">
+            {maritalStatusOptions.map((status) => (
+              <button
+                key={status}
+                onClick={() => handleInputChange('maritalStatus', status)}
+                className={`px-4 py-2 rounded-lg border text-sm transition ${
+                  formData.maritalStatus === status
+                    ? 'bg-[#083a6d] border-[#083a6d] text-white'
+                    : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                {status}
+              </button>
+            ))}
+          </div>
         </div>
+        <div className="mb-4">
+          <label className="text-sm font-medium text-gray-700 mb-1.5 block">Blood Group</label>
+          <div className="flex flex-wrap gap-2">
+            {bloodGroupOptions.map((blood) => (
+              <button
+                key={blood}
+                onClick={() => handleInputChange('bloodGroup', blood)}
+                className={`px-4 py-2 rounded-lg border text-sm transition ${
+                  formData.bloodGroup === blood
+                    ? 'bg-[#083a6d] border-[#083a6d] text-white'
+                    : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                {blood}
+              </button>
+            ))}
+          </div>
         </div>
-    );
+      </div>
 
-    // Step 2: Employment Details
-    const renderStep2 = () => (
-        <div>
-        <div className="mb-6">
-            <h2 className="text-xl font-bold text-gray-800">Employment Details</h2>
-            <p className="text-sm text-gray-500 mt-1">
-            Provide employment and designation information
-            </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Branch Select - Searchable */}
-            <SelectTrigger
-            label="Branch"
-            required
-            value={selectedBranch?.BranchName.slice(0,40)}
-            placeholder="Select Branch"
-            onClick={() => setShowBranchModal(true)}
-            />
-
-            {/* Department Select - Searchable */}
-            <SelectTrigger
-            label="Department"
-            required
-            value={selectedDepartment?.DepartmentName}
-            placeholder="Select Department"
-            onClick={() => setShowDepartmentModal(true)}
-            />
-
-            {/* Designation Select - Searchable */}
-            <SelectTrigger
-            label="Designation"
-            required
-            value={selectedDesignation?.DesignationName}
-            placeholder="Select Designation"
-            onClick={() => setShowDesignationModal(true)}
-            />
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FormField
-            label="Joining Date"
-            required
-            icon={<FiCalendar size={18} />}
-            placeholder="Select joining date"
-            type="date"
-            value={formData.joiningDate}
-            onChange={(e) => {
-                handleInputChange('joiningDate', e.target.value);
-                if (isSameAsJoining) {
-                    handleInputChange('confirmationDate', e.target.value);
-                }
-            }}
-            />
-            <div className="flex flex-col">
-                <FormField
-                label="Confirmation Date"
-                icon={<FiCalendar size={18} />}
-                placeholder="Select confirmation date"
-                type="date"
-                value={formData.confirmationDate}
-                onChange={(e) => handleInputChange('confirmationDate', e.target.value)}
-                disabled={isSameAsJoining}
-                />
-                <div className="flex items-center gap-2 mt-[-10px] mb-4">
-                    <input 
-                        type="checkbox" 
-                        id="sameAsJoining" 
-                        checked={isSameAsJoining}
-                        onChange={(e) => {
-                            setIsSameAsJoining(e.target.checked);
-                            if (e.target.checked) {
-                                handleInputChange('confirmationDate', formData.joiningDate);
-                            }
-                        }}
-                        className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 cursor-pointer"
-                    />
-                    <label htmlFor="sameAsJoining" className="text-sm text-gray-600 cursor-pointer">Same as Joining Date</label>
-                </div>
-            </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="mb-4">
-            <label className="text-sm font-medium text-gray-700 mb-1.5 block">
-                Employee Type <span className="text-red-500">*</span>
-            </label>
-            <select
-                value={formData.employeeType}
-                onChange={(e) => handleInputChange('employeeType', e.target.value)}
-                className="w-full h-12 px-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#083a6d] focus:border-transparent outline-none bg-white"
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <FormField
+          label="Username"
+          required
+          icon={<FiUser size={18} />}
+          placeholder="Enter username"
+          value={formData.userName}
+          onChange={(e) => handleInputChange('userName', e.target.value)}
+        />
+        <FormField
+          label="Password"
+          required
+          icon={<FiLock size={18} />}
+          placeholder="Enter password"
+          type={showPassword ? 'text' : 'password'}
+          value={formData.passwordHash}
+          onChange={(e) => handleInputChange('passwordHash', e.target.value)}
+          rightIcon={
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="text-gray-400 hover:text-gray-600"
             >
-                <option value="Prmanent">Permanent</option>
-                <option value="Probation">Probation</option>
-                <option value="Contract">Contract</option>
-                <option value="Trainee">Trainee</option>
-            </select>
-            </div>
-        </div>
-        </div>
-    );
+              {showPassword ? <FiEyeOff size={18} /> : <FiEye size={18} />}
+            </button>
+          }
+        />
+      </div>
+    </div>
+  );
 
-    // Step 3: Official IDs
-    const renderStep3 = () => (
-        <div>
-        <div className="mb-6">
-            <h2 className="text-xl font-bold text-gray-800">Official IDs & Documents</h2>
-            <p className="text-sm text-gray-500 mt-1">
-            Enter employee's official identification details
-            </p>
-        </div>
+  // Step 2: Employment Details
+  const renderStep2 = () => (
+    <div>
+      <div className="mb-6">
+        <h2 className="text-xl font-bold text-gray-800">Employment Details</h2>
+        <p className="text-sm text-gray-500 mt-1">Provide employment and designation information</p>
+      </div>
 
-        <FormField
-            label="Aadhaar Number"
-            required
-            icon={<FiCreditCard size={18} />}
-            placeholder="Enter 12-digit Aadhaar number"
-            maxLength={14}
-            value={formData.aadhaarNo}
-            onChange={(e) => {
-            const formatted = formatAadhaar(e.target.value);
-            handleInputChange('aadhaarNo', formatted);
-            }}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Branch Select - Searchable */}
+        <SelectTrigger
+          label="Branch"
+          required
+          value={selectedBranch?.BranchName.slice(0, 40)}
+          placeholder="Select Branch"
+          onClick={() => setShowBranchModal(true)}
         />
 
-        <FormField
-            label="PAN Number"
-            required
-            icon={<FiFileText size={18} />}
-            placeholder="Enter PAN number"
-            maxLength={10}
-            value={formData.panNo}
-            onChange={(e) => handleInputChange('panNo', e.target.value.toUpperCase())}
+        {/* Department Select - Searchable */}
+        <SelectTrigger
+          label="Department"
+          required
+          value={selectedDepartment?.DepartmentName}
+          placeholder="Select Department"
+          onClick={() => setShowDepartmentModal(true)}
         />
 
-        <FormField
-            label="UAN Number"
-            icon={<FiShield size={18} />}
-            placeholder="Enter UAN number"
-            value={formData.uanNo}
-            onChange={(e) => handleInputChange('uanNo', e.target.value)}
+        {/* Designation Select - Searchable */}
+        <SelectTrigger
+          label="Designation"
+          required
+          value={selectedDesignation?.DesignationName}
+          placeholder="Select Designation"
+          onClick={() => setShowDesignationModal(true)}
         />
+      </div>
 
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <FormField
-            label="PF Number"
-            icon={<FiBriefcase size={18} />}
-            placeholder="Enter PF number"
-            value={formData.pfNo}
-            onChange={(e) => handleInputChange('pfNo', e.target.value)}
+          label="Joining Date"
+          required
+          icon={<FiCalendar size={18} />}
+          placeholder="Select joining date"
+          type="date"
+          value={formData.joiningDate}
+          onChange={(e) => {
+            handleInputChange('joiningDate', e.target.value);
+            if (isSameAsJoining) {
+              handleInputChange('confirmationDate', e.target.value);
+            }
+          }}
         />
-
-        <FormField
-            label="ESIC Number"
-            icon={<FiShield size={18} />}
-            placeholder="Enter ESIC number"
-            value={formData.esicNo}
-            onChange={(e) => handleInputChange('esicNo', e.target.value)}
-        />
-
-        <div className="bg-[#083a6d] border border-[#083a6d] rounded-lg p-4 mt-4">
-            <div className="flex items-start gap-2">
-            <FiInfo className="text-[#083a6d] mt-0.5" size={16} />
-            <p className="text-sm textColor">
-                Profile photo and signature can be added after employee creation
-            </p>
-            </div>
-        </div>
-        </div>
-    );
-
-    // Step 4: Review
-    const renderStep4 = () => (
-        <div>
-        <div className="mb-6">
-            <h2 className="text-xl font-bold text-gray-800">Review & Submit</h2>
-            <p className="text-sm text-gray-500 mt-1">
-            Please review all the information before submitting
-            </p>
-        </div>
-
-        <div className="bg-white border border-gray-200 rounded-lg p-6 space-y-6">
-            <div>
-            <h3 className="text-base font-bold text-gray-800 mb-3">Personal Information</h3>
-            <div className="space-y-2">
-                <ReviewRow label="Name" value={`${formData.firstName} ${formData.middleName || ''} ${formData.lastName}`} />
-                <ReviewRow label="Email" value={formData.email} />
-                <ReviewRow label="Mobile" value={formData.mobileNo} />
-                <ReviewRow label="Gender" value={formData.gender} />
-                <ReviewRow label="DOB" value={formData.dob} />
-                <ReviewRow label="Marital Status" value={formData.maritalStatus} />
-                <ReviewRow label="Blood Group" value={formData.bloodGroup} />
-            </div>
-            </div>
-
-            <div>
-            <h3 className="text-base font-bold text-gray-800 mb-3">Employment Details</h3>
-            <div className="space-y-2">
-                <ReviewRow label="Branch" value={selectedBranch?.BranchName} />
-                <ReviewRow label="Department" value={selectedDepartment?.DepartmentName} />
-                <ReviewRow label="Designation" value={selectedDesignation?.DesignationName} />
-                <ReviewRow label="Joining Date" value={formData.joiningDate} />
-                <ReviewRow label="Employee Type" value={formData.employeeType} />
-            </div>
-            </div>
-
-            <div>
-            <h3 className="text-base font-bold text-gray-800 mb-3">Official IDs</h3>
-            <div className="space-y-2">
-                <ReviewRow label="Aadhaar" value={formData.aadhaarNo} />
-                <ReviewRow label="PAN" value={formData.panNo} />
-                <ReviewRow label="UAN" value={formData.uanNo} />
-                <ReviewRow label="PF" value={formData.pfNo} />
-                <ReviewRow label="ESIC" value={formData.esicNo} />
-            </div>
-            </div>
-        </div>
-        </div>
-    );
-
-    // Step 5: Success
-    const renderStep5 = () => (
-        <div className="flex flex-col items-center justify-center py-12">
-        <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mb-6">
-            <FiCheck className="text-green-600" size={48} />
-        </div>
-        <h2 className="text-2xl font-bold text-gray-800 text-center">
-            Employee Added Successfully!
-        </h2>
-        <p className="text-sm text-gray-500 text-center mt-2">
-            Your employee has been created successfully.
-        </p>
-        {responseData?.employeeCode && (
-            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 mt-6 text-center">
-            <p className="text-sm text-gray-500">Employee Code</p>
-            <p className="text-xl font-bold text-gray-800 mt-1">
-                {responseData.employeeCode}
-            </p>
-            </div>
-        )}
-        </div>
-    );
-
-
-
-    return (
-        <div className="min-h-screen ">
-        <div className="w-full">
-            {/* Header */}
-            <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-3">
-                <button
-                onClick={() => navigate(-1)}
-                className="p-2 hover:bg-gray-200 rounded-lg transition"
-                >
-                <FiChevronLeft size={20} />
-                </button>
-                <h1 className="text-lg font-bold text-gray-800">Add Employee</h1>
-            </div>
-            <div className="text-sm text-gray-500">
-                Step {Math.min(currentStep + 1, 5)} of 5
-            </div>
-            </div>
-
-            {/* Step Indicator */}
-            {currentStep < 5 && (
-            <StepIndicator
-                currentPosition={currentStep}
-                labels={labels}
-                onPress={(position) => setCurrentStep(position)}
+        <div className="flex flex-col">
+          <FormField
+            label="Confirmation Date"
+            icon={<FiCalendar size={18} />}
+            placeholder="Select confirmation date"
+            type="date"
+            value={formData.confirmationDate}
+            onChange={(e) => handleInputChange('confirmationDate', e.target.value)}
+            disabled={isSameAsJoining}
+          />
+          <div className="flex items-center gap-2 mt-[-10px] mb-4">
+            <input
+              type="checkbox"
+              id="sameAsJoining"
+              checked={isSameAsJoining}
+              onChange={(e) => {
+                setIsSameAsJoining(e.target.checked);
+                if (e.target.checked) {
+                  handleInputChange('confirmationDate', formData.joiningDate);
+                }
+              }}
+              className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 cursor-pointer"
             />
-            )}
+            <label htmlFor="sameAsJoining" className="text-sm text-gray-600 cursor-pointer">
+              Same as Joining Date
+            </label>
+          </div>
+        </div>
+      </div>
 
-            {/* Form Content */}
-            <div className="bg-white rounded-xl shadow-lg p-6">
-            {currentStep === 0 && renderStep1()}
-            {currentStep === 1 && renderStep2()}
-            {currentStep === 2 && renderStep3()}
-            {currentStep === 3 && renderStep4()}
-            {currentStep === 4 && renderStep5()}
-            </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="mb-4">
+          <label className="text-sm font-medium text-gray-700 mb-1.5 block">
+            Employee Type <span className="text-red-500">*</span>
+          </label>
+          <select
+            value={formData.employeeType}
+            onChange={(e) => handleInputChange('employeeType', e.target.value)}
+            className="w-full h-12 px-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#083a6d] focus:border-transparent outline-none bg-white"
+          >
+            <option value="Prmanent">Permanent</option>
+            <option value="Probation">Probation</option>
+            <option value="Contract">Contract</option>
+            <option value="Trainee">Trainee</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  );
 
-            {/* Navigation Buttons */}
-            {currentStep < 4 && (
-            <div className="flex justify-between gap-4 mt-6">
-                {currentStep > 0 && (
-                <button
-                    onClick={prevStep}
-                    className="px-6 py-3 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition"
-                >
-                    Previous
-                </button>
-                )}
-                <button
-                onClick={currentStep === 3 ? handleSubmit : nextStep}
-                disabled={loading}
-                className={`px-6 py-3 rounded-lg text-white font-medium transition ${
-                    loading
-                    ? 'bg-[#083a6d] cursor-not-allowed'
-                    : 'bg-[#083a6d] hover:bg-[#083a6d]'
-                } ${currentStep === 0 ? 'ml-auto' : ''}`}
-                >
-                {loading ? (
-                    <span className="flex items-center gap-2">
-                    <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    Submitting...
-                    </span>
-                ) : (
-                    currentStep === 3 ? 'Submit Employee' : 'Continue'
-                )}
-                </button>
-            </div>
-            )}
+  // Step 3: Official IDs
+  const renderStep3 = () => (
+    <div>
+      <div className="mb-6">
+        <h2 className="text-xl font-bold text-gray-800">Official IDs & Documents</h2>
+        <p className="text-sm text-gray-500 mt-1">
+          Enter employee's official identification details
+        </p>
+      </div>
 
-            {/* Success Screen Button */}
-            {currentStep === 4 && (
-            <div className="mt-6">
-                <button
-                onClick={handleGoBack}
-                className="w-full px-6 py-3 bg-[#083a6d] saveButton"
-                >
-                OK
-                </button>
-            </div>
-            )}
+      <FormField
+        label="Aadhaar Number"
+        required
+        icon={<FiCreditCard size={18} />}
+        placeholder="Enter 12-digit Aadhaar number"
+        maxLength={14}
+        value={formData.aadhaarNo}
+        onChange={(e) => {
+          const formatted = formatAadhaar(e.target.value);
+          handleInputChange('aadhaarNo', formatted);
+        }}
+      />
+
+      <FormField
+        label="PAN Number"
+        required
+        icon={<FiFileText size={18} />}
+        placeholder="Enter PAN number"
+        maxLength={10}
+        value={formData.panNo}
+        onChange={(e) => handleInputChange('panNo', e.target.value.toUpperCase())}
+      />
+
+      <FormField
+        label="UAN Number"
+        icon={<FiShield size={18} />}
+        placeholder="Enter UAN number"
+        value={formData.uanNo}
+        onChange={(e) => handleInputChange('uanNo', e.target.value)}
+      />
+
+      <FormField
+        label="PF Number"
+        icon={<FiBriefcase size={18} />}
+        placeholder="Enter PF number"
+        value={formData.pfNo}
+        onChange={(e) => handleInputChange('pfNo', e.target.value)}
+      />
+
+      <FormField
+        label="ESIC Number"
+        icon={<FiShield size={18} />}
+        placeholder="Enter ESIC number"
+        value={formData.esicNo}
+        onChange={(e) => handleInputChange('esicNo', e.target.value)}
+      />
+
+      <div className="bg-[#083a6d] border border-[#083a6d] rounded-lg p-4 mt-4">
+        <div className="flex items-start gap-2">
+          <FiInfo className="text-[#083a6d] mt-0.5" size={16} />
+          <p className="text-sm textColor">
+            Profile photo and signature can be added after employee creation
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+
+  // Step 4: Review
+  const renderStep4 = () => (
+    <div>
+      <div className="mb-6">
+        <h2 className="text-xl font-bold text-gray-800">Review & Submit</h2>
+        <p className="text-sm text-gray-500 mt-1">
+          Please review all the information before submitting
+        </p>
+      </div>
+
+      <div className="bg-white border border-gray-200 rounded-lg p-6 space-y-6">
+        <div>
+          <h3 className="text-base font-bold text-gray-800 mb-3">Personal Information</h3>
+          <div className="space-y-2">
+            <ReviewRow
+              label="Name"
+              value={`${formData.firstName} ${formData.middleName || ''} ${formData.lastName}`}
+            />
+            <ReviewRow label="Email" value={formData.email} />
+            <ReviewRow label="Mobile" value={formData.mobileNo} />
+            <ReviewRow label="Gender" value={formData.gender} />
+            <ReviewRow label="DOB" value={formData.dob} />
+            <ReviewRow label="Marital Status" value={formData.maritalStatus} />
+            <ReviewRow label="Blood Group" value={formData.bloodGroup} />
+          </div>
         </div>
 
-        {/* Modals */}
-        <SearchableSelect
-            isOpen={showRoleModal}
-            onClose={() => setShowRoleModal(false)}
-            title="Select Role"
-            searchValue={roleSearch}
-            onSearchChange={setRoleSearch}
-            items={getFilteredRoles()}
-            onSelect={(role) => {
-                setSelectedRole(role);
-                handleInputChange('roleId', role.RoleId);
-                setShowRoleModal(false);
-                setRoleSearch('');
-            }}
-            searchRef={roleSearchRef}
-            displayKey="RoleName"
-        />
-
-        <SearchableSelect
-            isOpen={showGenderModal}
-            onClose={() => setShowGenderModal(false)}
-            title="Select Gender"
-            searchValue={genderSearch}
-            onSearchChange={setGenderSearch}
-            items={getFilteredGenders()}
-            onSelect={(gender) => {
-            setSelectedGender(gender);
-            handleInputChange('gender', gender);
-            setShowGenderModal(false);
-            setGenderSearch('');
-            }}
-            searchRef={genderSearchRef}
-            displayKey=""
-        />
-
-        <SearchableSelect
-            isOpen={showBranchModal}
-            onClose={() => setShowBranchModal(false)}
-            title="Select Branch"
-            searchValue={branchSearch}
-            onSearchChange={setBranchSearch}
-            items={getFilteredBranches()}
-            onSelect={(branch) => {
-            setSelectedBranch(branch);
-            setShowBranchModal(false);
-            setBranchSearch('');
-            }}
-            searchRef={branchSearchRef}
-            displayKey="BranchName"
-        />
-
-        <SearchableSelect
-            isOpen={showDepartmentModal}
-            onClose={() => setShowDepartmentModal(false)}
-            title="Select Department"
-            searchValue={departmentSearch}
-            onSearchChange={setDepartmentSearch}
-            items={getFilteredDepartments()}
-            onSelect={(dept) => {
-            setSelectedDepartment(dept);
-            setShowDepartmentModal(false);
-            setDepartmentSearch('');
-            }}
-            searchRef={departmentSearchRef}
-            displayKey="DepartmentName"
-        />
-
-        <SearchableSelect
-            isOpen={showDesignationModal}
-            onClose={() => setShowDesignationModal(false)}
-            title="Select Designation"
-            searchValue={designationSearch}
-            onSearchChange={setDesignationSearch}
-            items={getFilteredDesignations()}
-            onSelect={(designation) => {
-            setSelectedDesignation(designation);
-            setShowDesignationModal(false);
-            setDesignationSearch('');
-            }}
-            searchRef={designationSearchRef}
-            displayKey="DesignationName"
-        />
+        <div>
+          <h3 className="text-base font-bold text-gray-800 mb-3">Employment Details</h3>
+          <div className="space-y-2">
+            <ReviewRow label="Branch" value={selectedBranch?.BranchName} />
+            <ReviewRow label="Department" value={selectedDepartment?.DepartmentName} />
+            <ReviewRow label="Designation" value={selectedDesignation?.DesignationName} />
+            <ReviewRow label="Joining Date" value={formData.joiningDate} />
+            <ReviewRow label="Employee Type" value={formData.employeeType} />
+          </div>
         </div>
-    );
-    };
 
-    export default AddEmployee;
+        <div>
+          <h3 className="text-base font-bold text-gray-800 mb-3">Official IDs</h3>
+          <div className="space-y-2">
+            <ReviewRow label="Aadhaar" value={formData.aadhaarNo} />
+            <ReviewRow label="PAN" value={formData.panNo} />
+            <ReviewRow label="UAN" value={formData.uanNo} />
+            <ReviewRow label="PF" value={formData.pfNo} />
+            <ReviewRow label="ESIC" value={formData.esicNo} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  // Step 5: Success
+  const renderStep5 = () => (
+    <div className="flex flex-col items-center justify-center py-12">
+      <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mb-6">
+        <FiCheck className="text-green-600" size={48} />
+      </div>
+      <h2 className="text-2xl font-bold text-gray-800 text-center">Employee Added Successfully!</h2>
+      <p className="text-sm text-gray-500 text-center mt-2">
+        Your employee has been created successfully.
+      </p>
+      {responseData?.employeeCode && (
+        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 mt-6 text-center">
+          <p className="text-sm text-gray-500">Employee Code</p>
+          <p className="text-xl font-bold text-gray-800 mt-1">{responseData.employeeCode}</p>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen ">
+      <div className="w-full">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => navigate(-1)}
+              className="p-2 hover:bg-gray-200 rounded-lg transition"
+            >
+              <FiChevronLeft size={20} />
+            </button>
+            <h1 className="text-lg font-bold text-gray-800">Add Employee</h1>
+          </div>
+          <div className="text-sm text-gray-500">Step {Math.min(currentStep + 1, 5)} of 5</div>
+        </div>
+
+        {/* Step Indicator */}
+        {currentStep < 5 && (
+          <StepIndicator
+            currentPosition={currentStep}
+            labels={labels}
+            onPress={(position) => setCurrentStep(position)}
+          />
+        )}
+
+        {/* Form Content */}
+        <div className="bg-white rounded-xl shadow-lg p-6">
+          {currentStep === 0 && renderStep1()}
+          {currentStep === 1 && renderStep2()}
+          {currentStep === 2 && renderStep3()}
+          {currentStep === 3 && renderStep4()}
+          {currentStep === 4 && renderStep5()}
+        </div>
+
+        {/* Navigation Buttons */}
+        {currentStep < 4 && (
+          <div className="flex justify-between gap-4 mt-6">
+            {currentStep > 0 && (
+              <button
+                onClick={prevStep}
+                className="px-6 py-3 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition"
+              >
+                Previous
+              </button>
+            )}
+            <button
+              onClick={currentStep === 3 ? handleSubmit : nextStep}
+              disabled={loading}
+              className={`px-6 py-3 rounded-lg text-white font-medium transition ${
+                loading ? 'bg-[#083a6d] cursor-not-allowed' : 'bg-[#083a6d] hover:bg-[#083a6d]'
+              } ${currentStep === 0 ? 'ml-auto' : ''}`}
+            >
+              {loading ? (
+                <span className="flex items-center gap-2">
+                  <svg
+                    className="animate-spin h-5 w-5 text-white"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    ></circle>
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    ></path>
+                  </svg>
+                  Submitting...
+                </span>
+              ) : currentStep === 3 ? (
+                'Submit Employee'
+              ) : (
+                'Continue'
+              )}
+            </button>
+          </div>
+        )}
+
+        {/* Success Screen Button */}
+        {currentStep === 4 && (
+          <div className="mt-6">
+            <button onClick={handleGoBack} className="w-full px-6 py-3 bg-[#083a6d] saveButton">
+              OK
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Modals */}
+      <SearchableSelect
+        isOpen={showRoleModal}
+        onClose={() => setShowRoleModal(false)}
+        title="Select Role"
+        searchValue={roleSearch}
+        onSearchChange={setRoleSearch}
+        items={getFilteredRoles()}
+        onSelect={(role) => {
+          setSelectedRole(role);
+          handleInputChange('roleId', role.RoleId);
+          setShowRoleModal(false);
+          setRoleSearch('');
+        }}
+        searchRef={roleSearchRef}
+        displayKey="RoleName"
+      />
+
+      <SearchableSelect
+        isOpen={showGenderModal}
+        onClose={() => setShowGenderModal(false)}
+        title="Select Gender"
+        searchValue={genderSearch}
+        onSearchChange={setGenderSearch}
+        items={getFilteredGenders()}
+        onSelect={(gender) => {
+          setSelectedGender(gender);
+          handleInputChange('gender', gender);
+          setShowGenderModal(false);
+          setGenderSearch('');
+        }}
+        searchRef={genderSearchRef}
+        displayKey=""
+      />
+
+      <SearchableSelect
+        isOpen={showBranchModal}
+        onClose={() => setShowBranchModal(false)}
+        title="Select Branch"
+        searchValue={branchSearch}
+        onSearchChange={setBranchSearch}
+        items={getFilteredBranches()}
+        onSelect={(branch) => {
+          setSelectedBranch(branch);
+          setShowBranchModal(false);
+          setBranchSearch('');
+        }}
+        searchRef={branchSearchRef}
+        displayKey="BranchName"
+      />
+
+      <SearchableSelect
+        isOpen={showDepartmentModal}
+        onClose={() => setShowDepartmentModal(false)}
+        title="Select Department"
+        searchValue={departmentSearch}
+        onSearchChange={setDepartmentSearch}
+        items={getFilteredDepartments()}
+        onSelect={(dept) => {
+          setSelectedDepartment(dept);
+          setShowDepartmentModal(false);
+          setDepartmentSearch('');
+        }}
+        searchRef={departmentSearchRef}
+        displayKey="DepartmentName"
+      />
+
+      <SearchableSelect
+        isOpen={showDesignationModal}
+        onClose={() => setShowDesignationModal(false)}
+        title="Select Designation"
+        searchValue={designationSearch}
+        onSearchChange={setDesignationSearch}
+        items={getFilteredDesignations()}
+        onSelect={(designation) => {
+          setSelectedDesignation(designation);
+          setShowDesignationModal(false);
+          setDesignationSearch('');
+        }}
+        searchRef={designationSearchRef}
+        displayKey="DesignationName"
+      />
+    </div>
+  );
+};
+
+export default AddEmployee;
 
 // Search select dropdown component
-const SearchableSelect = ({ 
-  isOpen, 
-  onClose, 
-  title, 
-  searchValue, 
-  onSearchChange, 
-  items, 
+const SearchableSelect = ({
+  isOpen,
+  onClose,
+  title,
+  searchValue,
+  onSearchChange,
+  items,
   onSelect,
   searchRef,
   displayKey,
-  loading: itemsLoading
+  loading: itemsLoading,
 }) => {
   if (!isOpen) return null;
 
@@ -1009,10 +1030,7 @@ const SearchableSelect = ({
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-gray-200">
           <h3 className="text-lg font-semibold text-gray-800">{title}</h3>
-          <button
-            onClick={onClose}
-            className="p-1 hover:bg-gray-100 rounded-lg transition"
-          >
+          <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-lg transition">
             <FiX size={20} />
           </button>
         </div>
@@ -1020,7 +1038,10 @@ const SearchableSelect = ({
         {/* Search Input */}
         <div className="p-4 border-b border-gray-100">
           <div className="relative">
-            <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+            <FiSearch
+              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+              size={18}
+            />
             <input
               ref={searchRef}
               type="text"
@@ -1082,9 +1103,7 @@ const SelectTrigger = ({ label, required, value, placeholder, onClick, displayVa
       onClick={onClick}
       className="w-full h-12 px-4 border border-gray-300 rounded-lg bg-white text-left flex items-center justify-between hover:border-[#083a6d] transition"
     >
-      <span className={value ? 'text-gray-800' : 'text-gray-400'}>
-        {value || placeholder}
-      </span>
+      <span className={value ? 'text-gray-800' : 'text-gray-400'}>{value || placeholder}</span>
       <FiChevronRight className="text-gray-400" />
     </button>
   </div>
@@ -1125,15 +1144,10 @@ const StepIndicator = ({ currentPosition, labels, onPress }) => (
   <div className="flex items-center justify-between mb-2 px-4">
     {labels.map((label, index) => (
       <React.Fragment key={index}>
-        <button
-          onClick={() => onPress(index)}
-          className="flex flex-col items-center gap-1"
-        >
+        <button onClick={() => onPress(index)} className="flex flex-col items-center gap-1">
           <div
             className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium transition-all ${
-              index <= currentPosition
-                ? 'bg-[#083a6d] text-white '
-                : 'bg-gray-200 text-gray-500'
+              index <= currentPosition ? 'bg-[#083a6d] text-white ' : 'bg-gray-200 text-gray-500'
             }`}
           >
             {index < currentPosition ? <FiCheck size={18} /> : index + 1}

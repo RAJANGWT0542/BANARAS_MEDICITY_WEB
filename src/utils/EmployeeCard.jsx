@@ -1,9 +1,4 @@
-import { 
-  FiMail, 
-  FiPhone, 
-  FiBriefcase, 
-  FiClock 
-} from 'react-icons/fi';
+import { FiMail, FiPhone, FiBriefcase, FiClock } from 'react-icons/fi';
 import { FaBuilding } from 'react-icons/fa';
 
 const EmployeeCard = ({ item }) => {
@@ -55,9 +50,7 @@ const EmployeeCard = ({ item }) => {
           <p className="text-xs text-blue-100 font-medium tracking-wide mt-0.5">
             {item?.EmployeeCode || 'N/A'}
           </p>
-          <p className="text-xs text-blue-100/90 truncate mt-0.5">
-            {item?.Email || 'N/A'}
-          </p>
+          <p className="text-xs text-blue-100/90 truncate mt-0.5">{item?.Email || 'N/A'}</p>
         </div>
       </div>
 

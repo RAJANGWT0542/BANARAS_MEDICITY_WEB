@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react';
 import { getLatestRecentAppliedLeave, getTodayEmployeeDetailsApi } from '../../../Api/hrms';
 import { useAuth } from '../../../hook/AuthContext';
 import { Link } from 'react-router-dom';
@@ -10,24 +10,23 @@ import UpcommingHolidays from '../Dashboard/UpcommingHolidays';
 import RecentAplliedLeave from './RecentAplliedLeave';
 
 function AdminDashboard() {
-  const { user } = useAuth()
+  const { user } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [recentLeaveData, setRecentLeaveData] = useState([])
+  const [recentLeaveData, setRecentLeaveData] = useState([]);
 
   // console.log("User in AdminDashboard.jsx:", user);
 
   const payload = {
-    "companyId": companyId,
-    "branchId": branchId
-  }
-
+    companyId: companyId,
+    branchId: branchId,
+  };
 
   useEffect(() => {
     getEmployeeDetails();
-    getRecetLeave()
+    getRecetLeave();
   }, [companyId, branchId]);
 
   const getEmployeeDetails = async () => {
@@ -39,21 +38,21 @@ function AdminDashboard() {
         setDashboardData(response.data);
       }
     } catch (error) {
-      console.error("Error fetching employee details:", error);
+      console.error('Error fetching employee details:', error);
     } finally {
       setLoading(false);
     }
-  }
+  };
 
   const getRecetLeave = async () => {
     try {
-      const response = await getLatestRecentAppliedLeave(companyId, branchId)
-      console.log("recent app:", response)
-      setRecentLeaveData(response.data)
+      const response = await getLatestRecentAppliedLeave(companyId, branchId);
+      console.log('recent app:', response);
+      setRecentLeaveData(response.data);
     } catch (error) {
-      console.log('error', error)
+      console.log('error', error);
     }
-  }
+  };
 
   if (loading) {
     return <GlobalLoader fullScreen message="Loading dashboard..." />;
@@ -61,7 +60,6 @@ function AdminDashboard() {
 
   return (
     <div className=" mx-auto">
-
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-2">
         {/* Total Employees */}
@@ -102,7 +100,6 @@ function AdminDashboard() {
           </div>
         </Link>
 
-
         {/* Present Today */}
         <Link
           to="/today-present-employee"
@@ -141,7 +138,6 @@ function AdminDashboard() {
           </div>
         </Link>
 
-
         {/* Absent Today */}
         <Link
           to="/today-absent-employee"
@@ -151,7 +147,6 @@ function AdminDashboard() {
           <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-white/10 transition-transform duration-300 group-hover:scale-110" />
 
           <div className="relative z-10 flex min-h-[145px] items-center justify-between px-6 py-5">
-
             {/* Left */}
             <div>
               <p className="text-sm font-bold text-white/80 uppercase tracking-wide">
@@ -182,7 +177,6 @@ function AdminDashboard() {
           </div>
         </Link>
 
-
         {/* On Leave */}
         <Link
           to="/today-onleave-employee"
@@ -192,12 +186,9 @@ function AdminDashboard() {
           <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-white/10 transition-transform duration-300 group-hover:scale-110" />
 
           <div className="relative z-10 flex min-h-[145px] items-center justify-between px-6 py-5">
-
             {/* Left */}
             <div>
-              <p className="text-sm font-bold text-white/80 uppercase tracking-wide">
-                On Leave
-              </p>
+              <p className="text-sm font-bold text-white/80 uppercase tracking-wide">On Leave</p>
 
               <p className="mt-2 text-xl font-semibold leading-none">
                 {dashboardData?.OnLeave || 0}
@@ -222,7 +213,6 @@ function AdminDashboard() {
             </div>
           </div>
         </Link>
-
       </div>
 
       {/* Additional Stats / Chart Section */}
@@ -233,14 +223,13 @@ function AdminDashboard() {
 
         <QuickOverview dashboardData={dashboardData} />
       </div> */}
-      <div className='flex flex-col gap-4 pb-10'>
+      <div className="flex flex-col gap-4 pb-10">
         <EmployeeBirthday />
         <UpcommingHolidays />
         <RecentAplliedLeave data={recentLeaveData} />
       </div>
-
-    </div >
-  )
+    </div>
+  );
 }
 
-export default AdminDashboard
+export default AdminDashboard;
