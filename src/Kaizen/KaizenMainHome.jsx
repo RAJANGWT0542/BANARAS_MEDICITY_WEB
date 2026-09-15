@@ -11,9 +11,16 @@ import CaseDetails from './user/CaseDetails';
 import UserMeetings from './user/UserMeetings';
 import UserExpansion from './user/UserExpansion';
 import UserAttendance from './user/UserAttendance';
+import AdminDashboard from './admin/AdminDashboard';
+import ClientDashboard from './client/ClientDashboard';
+import AdminUser from './admin/AdminUser';
+import ViewAllAdminHISClientList from './admin/ViewAllAdminHISClientList';
+import AdminClient from './admin/AdminClient';
+import AdminProjects from './admin/AdminProjects';
+import CaseMaster from './common/CaseMaster';
 
 function KaizenMainHome() {
-  const { setLoginUserData, refreshKey } = useKAuth();
+  const { setLoginUserData, refreshKey, isAdmin, isClient } = useKAuth();
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   useEffect(() => {
@@ -47,14 +54,54 @@ function KaizenMainHome() {
         >
           <div className="p-4 md:p-6">
             <Routes>
-              <Route path="/kaizen/user-dashboard" element={<UserDashboard />} />
+              {/* Role-based Dashboard Routes */}
+              {isAdmin ? (
+                <>
+                  <Route path="/kaizen/admin-dashboard" element={<AdminDashboard />} />
+                  <Route path="/kaizen/user-dashboard" element={<AdminDashboard />} />
+                </>
+              ) : isClient ? (
+                <>
+                  <Route path="/kaizen/client-dashboard" element={<ClientDashboard />} />
+                  <Route path="/kaizen/user-dashboard" element={<ClientDashboard />} />
+                </>
+              ) : (
+                <Route path="/kaizen/user-dashboard" element={<UserDashboard />} />
+              )}
+
+              {/* Shared / Common Kaizen Module Routes */}
               <Route path="/kaizen/user-recent-activity" element={<ViewAllRecentActivity />} />
               <Route path="/kaizen/my-active-casses" element={<MyActiveCases />} />
               <Route path="/kaizen/case-details" element={<CaseDetails />} />
               <Route path="/kaizen/user-meetings" element={<UserMeetings />} />
               <Route path="/kaizen/user-expansion" element={<UserExpansion />} />
               <Route path="/kaizen/user-attendance" element={<UserAttendance />} />
-              <Route path="*" element={<Navigate to="/kaizen/user-dashboard" replace />} />
+              <Route path="/kaizen/case-masters" element={<CaseMaster />} />
+
+
+              {/* admin route  */}
+              <Route path="/kaizen/admin-users" element={<AdminUser />} />
+              <Route path='/kaizen/admin-his-client' element={<ViewAllAdminHISClientList/>}/>
+              <Route path='/kaizen/admin-clients' element={<AdminClient/>}/>
+              <Route path='/kaizen/admin-projects' element={<AdminProjects/>}/>
+              
+
+              {/* Catch-all redirect based on role */}
+              <Route
+                path="*"
+                element={
+                  <Navigate
+                    to={
+                      isAdmin
+                        ? '/kaizen/admin-dashboard'
+                        : isClient
+                        ? '/kaizen/client-dashboard'
+                        : '/kaizen/user-dashboard'
+                    }
+                    replace
+                  />
+                }
+              />
             </Routes>
           </div>
         </main>

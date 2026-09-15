@@ -11,7 +11,7 @@ function App() {
   const { token, user, loading } = useAuth();
   const { Kuser } = useKAuth();
 
-  console.log('KUser in App.jsx:', Kuser);
+  // console.log('KUser in App.jsx:', Kuser);
 
   if (loading) {
     return <GlobalLoader fullScreen message="Loading your session..." />;

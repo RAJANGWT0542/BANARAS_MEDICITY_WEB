@@ -112,41 +112,41 @@ function DashboardHeader() {
 
           {/* Working Time */}
           {!attendance?.logoutAt ? (
-  <div className="dashboard-header-time mt-2">
-    <div className="dashboard-header-time-display">
-      
-      <div className="dashboard-header-time-icon">
-        <Clock size={20} className="text-white/80" />
-      </div>
+      <div className="dashboard-header-time mt-2">
+        <div className="dashboard-header-time-display">
+          
+          <div className="dashboard-header-time-icon">
+            <Clock size={20} className="text-white/80" />
+          </div>
 
-      <div className="dashboard-header-time-value">
-        {workingTime}
-      </div>
+          <div className="dashboard-header-time-value">
+            {workingTime}
+          </div>
 
-      <div className="dashboard-header-time-login">
-        → Logged in at {getLoginTimeFormatted()}
-      </div>
+          <div className="dashboard-header-time-login">
+            → Logged in at {getLoginTimeFormatted()}
+          </div>
 
+        </div>
+      </div>
+    ) : (
+    <div className="mt-2 bg-gray-100/10 px-3 py-2 rounded-xl flex items-center gap-2">
+      <FaCheckCircle className="text-green-500 text-[16px] flex-shrink-0" />
+
+      <p className="text-green-500 text-[14px]">
+        You've completed your work for today. See you tomorrow!
+      </p>
     </div>
-  </div>
-) : (
- <div className="mt-2 bg-gray-100/10 px-3 py-2 rounded-xl flex items-center gap-2">
-  <FaCheckCircle className="text-green-500 text-[16px] flex-shrink-0" />
-
-  <p className="text-green-500 text-[14px]">
-    You've completed your work for today. See you tomorrow!
-  </p>
-</div>
-)}
+    )}
         </div>
 
         {/* Action Buttons */}
         <div className="dashboard-header-actions">
-          {!attendance?.logoutAt && <button onClick={()=>setAttendanceModal(true)} className="dashboard-header-btn dashboard-header-btn-third">
+          {/* {!attendance?.logoutAt && <button onClick={()=>setAttendanceModal(true)} className="dashboard-header-btn dashboard-header-btn-third">
             <User size={18} />
             <span>Attdance marked</span>
           </button>
-}
+          } */}
           <button onClick={handleLogout} className="dashboard-header-btn dashboard-header-btn-logout">
             <LogOut size={18} />
             <span>Logout</span>

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { FiBell, FiEye, FiEdit2, FiMoreVertical } from 'react-icons/fi';
 import {
   getAllActiveUsresApi,
   getAllClientApi,
@@ -8,7 +9,8 @@ import {
 } from '../../../Api/kaizen';
 import { useKAuth } from '../../../hook/KAuthContext';
 import NoDataFound from '../../components/NoDataFound';
-import MyActiveCasesFilter from './MyActiveCasesFilter'; // Adjust path if needed
+import { FaRightLeft } from 'react-icons/fa6';
+import { Check, X } from 'lucide-react';
 
 function MyActiveCases() {
   const navigate = useNavigate();
@@ -17,14 +19,17 @@ function MyActiveCases() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
+  // Pagination State
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 5;
+
   // Toggle states
   const [isDateRangeEnabled, setIsDateRangeEnabled] = useState(true);
-  const [showFilters, setShowFilters] = useState(false);
 
   // Dropdown Options State
   const [clientOptions, setClientOptions] = useState([]);
   const [activeUserOptions, setActiveUserOptions] = useState([]);
-  const [projectOptions, setProjectOptions] = useState([]); // Added project options
+  const [projectOptions, setProjectOptions] = useState([]);
 
   // Filter State
   const [filters, setFilters] = useState({
@@ -34,7 +39,8 @@ function MyActiveCases() {
     client: 'null',
     project: 'null',
     type: 'null',
-    status: 'open',
+    status: 'null',
+    priority: 'null', 
     fromDate: todayFromDate || '',
     toDate: todayToDate || '',
   });
@@ -43,6 +49,11 @@ function MyActiveCases() {
   const [hoverData, setHoverData] = useState(null);
   const [hoverPos, setHoverPos] = useState({ x: 0, y: 0 });
   const hoverTimeout = useRef(null);
+
+  // Reset page to 1 when filters or search change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filters, globalSearch]);
 
   useEffect(() => {
     getActiveCases();
@@ -86,7 +97,6 @@ function MyActiveCases() {
     }
   };
 
-  // New function to fetch projects
   const getAllProjects = async () => {
     try {
       const response = await getclientsProject();
@@ -96,7 +106,6 @@ function MyActiveCases() {
         label: project.projectName ?? project.name ?? project.client,
         ...project,
       }));
-      // Remove duplicates based on value
       const uniqueOptions = Array.from(new Map(options.map((item) => [item.value, item])).values());
       setProjectOptions(uniqueOptions);
     } catch (error) {
@@ -119,6 +128,7 @@ function MyActiveCases() {
         project: filters.project || 'null',
         type: filters.type || 'null',
         status: filters.status || 'null',
+        priority: filters.priority || 'null',
         fromDate: isDateRangeEnabled ? filters.fromDate : null,
         toDate: isDateRangeEnabled ? filters.toDate : null,
       });
@@ -148,7 +158,8 @@ function MyActiveCases() {
       client: 'null',
       project: 'null',
       type: 'null',
-      status: 'open',
+      status: 'null',
+      priority: 'null',
       fromDate: todayFromDate || '',
       toDate: todayToDate || '',
     });
@@ -164,11 +175,6 @@ function MyActiveCases() {
       month: 'short',
       year: 'numeric',
     });
-  };
-
-  const truncate = (text, max = 20) => {
-    if (!text) return '—';
-    return text.length > max ? text.slice(0, max) + '...' : text;
   };
 
   const searchText = String(globalSearch || '')
@@ -195,6 +201,18 @@ function MyActiveCases() {
       )
     : activeCases;
 
+  // ---------- Pagination Logic ----------
+  const totalPages = Math.ceil(filteredCases.length / itemsPerPage);
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentItems = filteredCases.slice(indexOfFirstItem, indexOfLastItem);
+
+  const handlePageChange = (pageNumber) => {
+    if (pageNumber >= 1 && pageNumber <= totalPages) {
+      setCurrentPage(pageNumber);
+    }
+  };
+
   // ---------- Hover Modal Handlers ----------
   const handleMouseEnter = (e, label, value) => {
     if (!value || value === '—') return;
@@ -216,29 +234,193 @@ function MyActiveCases() {
     setHoverData(null);
   };
 
+  // ---------- Dynamic Color Helpers based on JSON Data ----------
+
+  // Priority: P0, P1, P2, P3
+  const getPriorityColor = (priority) => {
+    switch (priority?.toUpperCase()) {
+      case 'P0': return 'bg-red-100 text-red-700 border border-red-200';
+      case 'P1': return 'bg-orange-100 text-orange-700 border border-orange-200';
+      case 'P2': return 'bg-yellow-100 text-yellow-700 border border-yellow-200';
+      case 'P3': return 'bg-green-100 text-green-700 border border-green-200';
+      default: return 'bg-gray-100 text-gray-700 border border-gray-200';
+    }
+  };
+
+  // Severity: Show Stopper, Critical, Medium, Low
+  const getSeverityColor = (severity) => {
+    switch (severity?.toLowerCase()) {
+      case 'show stopper': return 'bg-red-100 text-red-700 border border-red-200';
+      case 'critical': return 'bg-orange-100 text-orange-700 border border-orange-200';
+      case 'medium': return 'bg-yellow-100 text-yellow-700 border border-yellow-200';
+      case 'low': return 'bg-green-100 text-green-700 border border-green-200';
+      default: return 'bg-gray-100 text-gray-700 border border-gray-200';
+    }
+  };
+
+  // Status: Assigned to Dev, Closed, Hold, In Process, etc.
+  const getStatusColor = (status) => {
+    switch (status?.toLowerCase()) {
+      case 'closed': return 'bg-green-100 text-green-700 border border-green-200';
+      case 'assigned to dev': return 'bg-purple-100 text-purple-700 border border-purple-200';
+      case 'in process': return 'bg-blue-100 text-blue-700 border border-blue-200';
+      case 'hold': return 'bg-gray-100 text-gray-700 border border-gray-200';
+      case 'pending': return 'bg-yellow-100 text-yellow-700 border border-yellow-200';
+      case 'reassigned': return 'bg-orange-100 text-orange-700 border border-orange-200';
+      case 'resolved': return 'bg-teal-100 text-teal-700 border border-teal-200';
+      default: return 'bg-gray-100 text-gray-700 border border-gray-200';
+    }
+  };
+
   return (
-    <div className="min-h-screen">
-      {/* Separated Filter Component */}
-      <MyActiveCasesFilter
-        filters={filters}
-        handleFilterChange={handleFilterChange}
-        showFilters={showFilters}
-        setShowFilters={setShowFilters}
-        isDateRangeEnabled={isDateRangeEnabled}
-        setIsDateRangeEnabled={setIsDateRangeEnabled}
-        handleResetFilters={handleResetFilters}
-        clientOptions={clientOptions}
-        activeUserOptions={activeUserOptions}
-        projectOptions={projectOptions} // Passed project options
-      />
+    <div className="min-h-[50vh] ">
+      {/* Top Filters Section */}
+      <div className="bg-white p-4 rounded-lg shadow-sm mb-6 border border-gray-200">
+  <div className="flex items-end gap-3 overflow-x-auto">
+
+    {/* Project */}
+    <div className="flex flex-col gap-1 min-w-[170px] flex-1">
+      <label className="text-xs font-semibold text-gray-600">
+        Project
+      </label>
+
+      <select
+        name="project"
+        value={filters.project}
+        onChange={handleFilterChange}
+        className="border border-gray-300 rounded px-3 py-1.5 text-sm w-full focus:outline-none focus:border-[#042E41] bg-white"
+      >
+        <option value="null">All Projects</option>
+
+        {projectOptions.map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+    </div>
+
+    {/* Status */}
+    <div className="flex flex-col gap-1 min-w-[160px] flex-1">
+      <label className="text-xs font-semibold text-gray-600">
+        Status
+      </label>
+
+      <select
+        name="status"
+        value={filters.status}
+        onChange={handleFilterChange}
+        className="border border-gray-300 rounded px-3 py-1.5 text-sm w-full focus:outline-none focus:border-[#042E41] bg-white"
+      >
+        <option value="null">All Status</option>
+        <option value="open">Open</option>
+        <option value="Assigned to Dev">Assigned to Dev</option>
+        <option value="In Process">In Process</option>
+        <option value="Hold">Hold</option>
+        <option value="Pending">Pending</option>
+        <option value="Resolved">Resolved</option>
+        <option value="Closed">Closed</option>
+      </select>
+    </div>
+
+    {/* Priority */}
+    <div className="flex flex-col gap-1 min-w-[140px] flex-1">
+      <label className="text-xs font-semibold text-gray-600">
+        Priority
+      </label>
+
+      <select
+        name="priority"
+        value={filters.priority}
+        onChange={handleFilterChange}
+        className="border border-gray-300 rounded px-3 py-1.5 text-sm w-full focus:outline-none focus:border-[#042E41] bg-white"
+      >
+        <option value="null">All Priority</option>
+        <option value="P0">P0</option>
+        <option value="P1">P1</option>
+        <option value="P2">P2</option>
+        <option value="P3">P3</option>
+      </select>
+    </div>
+
+    {/* Assigned To */}
+    <div className="flex flex-col gap-1 min-w-[160px] flex-1">
+      <label className="text-xs font-semibold text-gray-600">
+        Assigned To
+      </label>
+
+      <select
+        name="assignTo"
+        value={filters.assignTo}
+        onChange={handleFilterChange}
+        className="border border-gray-300 rounded px-3 py-1.5 text-sm w-full focus:outline-none focus:border-[#042E41] bg-white"
+      >
+        <option value="null">All Users</option>
+
+        {activeUserOptions.map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+    </div>
+
+    {/* Due Date */}
+    <div className="flex flex-col gap-1 min-w-[270px] flex-[1.5]">
+      <label className="text-xs font-semibold text-gray-600">
+        Due Date
+      </label>
+
+      <div className="flex items-center gap-2">
+        <input
+          type="date"
+          name="fromDate"
+          value={filters.fromDate}
+          onChange={handleFilterChange}
+          className="border border-gray-300 rounded px-2 py-1.5 text-sm w-full focus:outline-none focus:border-[#042E41]"
+        />
+
+        <input
+          type="date"
+          name="toDate"
+          value={filters.toDate}
+          onChange={handleFilterChange}
+          className="border border-gray-300 rounded px-2 py-1.5 text-sm w-full focus:outline-none focus:border-[#042E41]"
+        />
+      </div>
+    </div>
+
+    {/* Actions */}
+    <div className="flex items-center gap-2 flex-shrink-0 ">
+      <button
+        type="button"
+        onClick={getActiveCases}
+        className="addButton w-9 h-9 flex items-center justify-center text-white rounded-lg transition-colors"
+        title="Apply Filter"
+      >
+        <Check size={18} />
+      </button>
+
+      <button
+        type="button"
+        onClick={handleResetFilters}
+        className="w-9 h-9 pointer flex items-center justify-center bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 rounded-lg transition-colors"
+        title="Reset Filter"
+      >
+        <X size={18} />
+      </button>
+    </div>
+
+  </div>
+</div>
 
       {/* Data Table Area */}
       {loading ? (
-        <div className="flex justify-center items-center h-64">
+        <div className="flex justify-center items-center h-64 bg-white rounded-lg border border-gray-200">
           <div className="w-8 h-8 border-4 border-[#042E41] border-t-transparent rounded-full animate-spin"></div>
         </div>
       ) : error ? (
-        <div className="text-center text-red-500 py-10">
+        <div className="text-center text-red-500 py-10 bg-white rounded-lg border border-gray-200">
           <p>{error}</p>
           <button
             onClick={getActiveCases}
@@ -248,114 +430,177 @@ function MyActiveCases() {
           </button>
         </div>
       ) : filteredCases.length === 0 ? (
-        <NoDataFound />
+          <NoDataFound />
       ) : (
-        <div className="overflow-x-auto shadow-sm border border-gray-200 rounded-lg bg-white">
-          <table className="min-w-full">
-            <thead className="bg-[#042E41] text-gray-50 text-sm font-semibold">
-              <tr>
-                <th className="px-4 py-3 text-left whitespace-nowrap">Case Id</th>
-                <th className="px-4 py-3 text-left whitespace-nowrap">Subject/Client</th>
-                <th className="px-4 py-3 text-left whitespace-nowrap">Status/Type</th>
-                <th className="px-4 py-3 text-left whitespace-nowrap">Assign To</th>
-                <th className="px-4 py-3 text-left whitespace-nowrap">Priority</th>
-                <th className="px-4 py-3 text-left whitespace-nowrap">Severity</th>
-                <th className="px-4 py-3 text-left whitespace-nowrap">Project</th>
-                <th className="px-4 py-3 text-left whitespace-nowrap">Est. Closed</th>
-                <th className="px-4 py-3 text-left whitespace-nowrap">Actual Closed</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200 text-sm">
-              {filteredCases.map((c) => (
-                <tr
-                  key={c.id}
-                  onClick={() => navigate('/kaizen/case-details', { state: { caseData: c } })}
-                  className="cursor-pointer hover:bg-gray-50 transition-colors"
-                >
-                  <td className="px-4 py-3 whitespace-nowrap text-gray-700">{c.id}</td>
-
-                  <td
-                    className="px-4 py-3 text-sm font-medium capitalize text-gray-900 whitespace-nowrap cursor-help"
-                    onMouseEnter={(e) => handleMouseEnter(e, 'Subject', c.subject)}
-                    onMouseLeave={handleMouseLeave}
-                  >
-                    <li className="text-[12px] font-semibold"> {truncate(c.clientName, 20)}</li>
-                    <li className="text-[12px]">{truncate(c.subject, 25)}</li>
-                  </td>
-
-                  <td className="px-4 py-3 whitespace-nowrap flex flex-col justify-center items-center">
-                    <span
-                      className={`px-2 py-1 rounded-full text-xs font-medium ${
-                        c.status === 'Closed'
-                          ? 'bg-green-100 text-green-800'
-                          : c.status === 'In Process'
-                            ? 'bg-red-100 text-red-800'
-                            : c.status === 'Assigned to Dev'
-                              ? 'bg-violet-300 text-violet-800'
-                              : c.status === 'Pending'
-                                ? 'bg-yellow-200 text-yellow-600'
-                                : c.status === 'QA Testing'
-                                  ? 'bg-pink-200 text-pink-600'
-                                  : 'bg-gray-100 text-gray-800'
-                      }`}
-                    >
-                      {c.status || '—'}
-                    </span>
-                    <span className="capitalize text-[10px] font-semibold text-gray-500 mt-1">
-                      {c?.type}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-gray-700">{c.assignTo || '—'}</td>
-
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <span
-                      className={`px-2 py-1 rounded-full text-xs font-medium ${
-                        c.priority === 'P0'
-                          ? 'bg-red-100 text-red-800'
-                          : c.priority === 'P1'
-                            ? 'bg-orange-100 text-orange-800'
-                            : c.priority === 'P2'
-                              ? 'bg-yellow-100 text-yellow-800'
-                              : 'bg-gray-100 text-gray-800'
-                      }`}
-                    >
-                      {c.priority || '—'}
-                    </span>
-                  </td>
-
-                  <td className="px-4 py-3 whitespace-nowrap text-gray-700">{c.severity || '—'}</td>
-                  <td
-                    className="px-4 py-3 whitespace-nowrap cursor-help text-[12px] font-semibold text-gray-700"
-                    onMouseEnter={(e) => handleMouseEnter(e, 'Project', c.projectName)}
-                    onMouseLeave={handleMouseLeave}
-                  >
-                    {truncate(c.projectName, 20)}
-                  </td>
-
-                  <td className="px-4 py-3 whitespace-nowrap text-gray-700">
-                    {formatDate(c.estimatedClosedDate)}
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-gray-700">
-                    {formatDate(c.actualClosedDate)}
-                  </td>
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="min-w-full">
+              <thead className="bg-[#F8F9FA] text-gray-600 text-xs font-semibold uppercase tracking-wider border-b border-gray-200">
+                <tr>
+                  <th className="px-4 py-3 text-left">#</th>
+                  <th className="px-4 py-3 text-left">C Id</th>
+                  <th className="px-4 py-3 text-left">Case Title</th>
+                  <th className="px-4 py-3 text-left">Project Name</th>
+                  <th className="px-4 py-3 text-left">Priority</th>
+                  <th className="px-4 py-3 text-left">Severity</th> {/* Added Severity Header */}
+                  <th className="px-4 py-3 text-left">Status</th>
+                  <th className="px-4 py-3 text-left">Assigned To</th>
+                  <th className="px-4 py-3 text-left">Due Date</th>
+                  <th className="px-4 py-3 text-left">Created On</th>
+                  <th className="px-4 py-3 text-center">Alerts</th>
+                  <th className="px-4 py-3 text-left">Action</th>
                 </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 text-sm bg-white">
+                {currentItems.map((c, index) => (
+                  <tr
+                    key={c.id}
+                    className="hover:bg-gray-50 transition-colors"
+                  >
+                    <td className="px-4 py-3 whitespace-nowrap text-gray-500">
+                      {indexOfFirstItem + index + 1}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap font-medium text-gray-900">
+                      {c.caseId || c.id || '—'}
+                    </td>
+                    <td 
+                      className="px-4 py-3 whitespace-nowrap text-gray-700 max-w-[200px] truncate"
+                      onMouseEnter={(e) => handleMouseEnter(e, 'Case Title', c.subject)}
+                      onMouseLeave={handleMouseLeave}
+                    >
+                      {c.subject || '—'}
+                    </td>
+                    <td 
+                      className="px-4 py-3 whitespace-nowrap text-gray-700 max-w-[180px] truncate"
+                      onMouseEnter={(e) => handleMouseEnter(e, 'Project Name', c.projectName)}
+                      onMouseLeave={handleMouseLeave}
+                    >
+                      {c.projectName || '—'}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${getPriorityColor(c.priority)}`}>
+                        {c.priority || '—'}
+                      </span>
+                    </td>
+                    {/* New Severity Column */}
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${getSeverityColor(c.severity)}`}>
+                        {c.severity || '—'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${getStatusColor(c.status)}`}>
+                        {c.status || '—'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap text-gray-700">
+                      <div className="flex items-center gap-2">
+                        <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[10px] font-bold">
+                          {c.assignTo ? c.assignTo.charAt(0).toUpperCase() : 'U'}
+                        </div>
+                        <span>{c.assignTo || '—'}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap text-gray-700">
+                      {formatDate(c.estimatedClosedDate)}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap text-gray-700">
+                      {formatDate(c.createdAt)}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap text-center">
+                      <FiBell 
+                        size={18} 
+                        className={`mx-auto cursor-pointer ${c.hasAlert ? 'text-red-500' : 'text-gray-400 hover:text-gray-600'}`} 
+                      />
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <div className="flex items-center gap-3">
+                        <FiEye 
+                          size={16} 
+                          className="textColor hover:text-[#02202e] cursor-pointer" 
+                          onClick={() => navigate('/kaizen/case-details', { state: { caseData: c } })}
+                        />
+                        <FiEdit2 
+                          size={16} 
+                          className="textColor  cursor-pointer" 
+                        />
+                        <FiMoreVertical 
+                          size={16} 
+                          className="text-gray-500 hover:text-gray-700 cursor-pointer" 
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          
+          {/* Pagination Section */}
+          <div className="flex flex-col sm:flex-row items-center justify-between px-4 py-3 bg-white border-t border-gray-200 gap-4">
+            <span className="text-sm text-gray-600">
+              Showing {filteredCases.length > 0 ? indexOfFirstItem + 1 : 0} to {Math.min(indexOfLastItem, filteredCases.length)} of {filteredCases.length} entries
+            </span>
+            <div className="flex items-center gap-1">
+              <button 
+                onClick={() => handlePageChange(1)} 
+                disabled={currentPage === 1}
+                className="px-2.5 py-1.5 border border-gray-300 rounded text-gray-500 hover:bg-gray-50 disabled:opacity-50 text-xs disabled:cursor-not-allowed"
+              >
+                &laquo;
+              </button>
+              <button 
+                onClick={() => handlePageChange(currentPage - 1)} 
+                disabled={currentPage === 1}
+                className="px-2.5 py-1.5 border border-gray-300 rounded text-gray-500 hover:bg-gray-50 disabled:opacity-50 text-xs disabled:cursor-not-allowed"
+              >
+                &lt;
+              </button>
+              
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                <button
+                  key={page}
+                  onClick={() => handlePageChange(page)}
+                  className={`px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+                    currentPage === page
+                      ? 'bgColor !text-white'
+                      : 'border border-gray-300 text-gray-700 hover:bg-gray-50'
+                  }`}
+                >
+                  {page}
+                </button>
               ))}
-            </tbody>
-          </table>
+
+              <button 
+                onClick={() => handlePageChange(currentPage + 1)} 
+                disabled={currentPage === totalPages}
+                className="px-2.5 py-1.5 border border-gray-300 rounded text-gray-500 hover:bg-gray-50 disabled:opacity-50 text-xs disabled:cursor-not-allowed"
+              >
+                &gt;
+              </button>
+              <button 
+                onClick={() => handlePageChange(totalPages)} 
+                disabled={currentPage === totalPages}
+                className="px-2.5 py-1.5 border border-gray-300 rounded text-gray-500 hover:bg-gray-50 disabled:opacity-50 text-xs disabled:cursor-not-allowed"
+              >
+                &raquo;
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
       {/* ---------- HOVER MODAL ---------- */}
       {hoverData && (
         <div
-          className="fixed z-9999 pointer-events-none"
+          className="fixed z-[9999] pointer-events-none"
           style={{
             left: hoverPos.x,
             top: hoverPos.y,
             transform: 'translateX(-50%)',
           }}
         >
-          <div className="bg-white border border-gray-200 shadow-2xl rounded-lg p-4 min-w-70 max-w-105 animate-in fade-in duration-150">
+          <div className="bg-white border border-gray-200 shadow-2xl rounded-lg p-4 min-w-[280px] max-w-[420px] animate-in fade-in duration-150">
             <div className="flex items-center justify-between mb-2 pb-2 border-b border-gray-100">
               <span className="text-xs font-semibold text-[#042E41] uppercase tracking-wide">
                 {hoverData.label}
@@ -364,7 +609,7 @@ function MyActiveCases() {
                 {hoverData.value?.length || 0} chars
               </span>
             </div>
-            <p className="text-sm text-gray-700 wrap-break-word whitespace-normal leading-relaxed">
+            <p className="text-sm text-gray-700 break-words whitespace-normal leading-relaxed">
               {hoverData.value}
             </p>
           </div>

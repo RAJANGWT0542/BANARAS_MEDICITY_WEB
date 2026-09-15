@@ -109,7 +109,7 @@ body::-webkit-scrollbar {
 
 .addButton {
   background-color: #042e41;
-  color: white;
+   color: white !important;
   transition: all 0.3s ease-in-out;
   box-shadow: 0 10px 25px rgba(8, 58, 109, 0.2);
   text-align: center;
@@ -147,6 +147,7 @@ body::-webkit-scrollbar {
   transform: translateY(-2px);
   cursor: pointer;
   border-radius: 10px;
+  font-size: 14px;
 }
 
 .cancleButton:hover {
@@ -695,4 +696,13 @@ body::-webkit-scrollbar {
 .scrollbar-hide {
   -ms-overflow-style: none; /* IE and Edge */
   scrollbar-width: none; /* Firefox */
+}
+
+
+
+.borderAll{
+  border: 1px solid #88b0c35e;
+  border-radius: 10px;
+  padding: 14px;
+  box-shadow: rgba(152, 152, 152, 0.2) 0px 7px 29px 0px;
 }

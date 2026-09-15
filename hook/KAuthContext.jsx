@@ -61,9 +61,14 @@ const getUserFromToken = (token) => {
       ] || decoded.sub,
 
     role:
+      decoded.role ||
+      decoded.Role ||
+      decoded.roleName ||
+      decoded.RoleName ||
       decoded[
       'http://schemas.microsoft.com/ws/2008/06/identity/claims/role'
-      ],
+      ] ||
+      '',
 
     // Optional: keep other JWT information too
     jti: decoded.jti,
@@ -119,6 +124,8 @@ export const KAuthProvider = ({ children }) => {
   const [refreshKey, setRefreshKey] = useState(0);
   const [loginUserData, setLoginUserData] = useState(null)
   const [globalSearch,setGlobalSearch] = useState(null)
+  const [adminAllow,setAdminAllow] = useState(false)
+  const [searchFields, setSearchFields] = useState([]);
   const [dateRange, setDateRange] = useState(
     getTodayDateRange()
   );
@@ -248,6 +255,17 @@ export const KAuthProvider = ({ children }) => {
 
 
 
+  const userRole = (
+    Kuser?.role ||
+    loginUserData?.role ||
+    loginUserData?.roleName ||
+    ''
+  ).toString();
+
+  const isAdmin = Boolean(userRole && userRole.toLowerCase() === 'admin');
+  const isClient = Boolean(userRole && userRole.toLowerCase() === 'client');
+  const isUser = !isAdmin && !isClient;
+
   const value = {
     Kuser,
     token,
@@ -261,8 +279,14 @@ export const KAuthProvider = ({ children }) => {
     setDateRange,
     todayFromDate: dateRange.fromDate,
     todayToDate: dateRange.toDate,
-    globalSearch,setGlobalSearch
-
+    globalSearch, setGlobalSearch,
+    isAdmin,
+    isClient,
+    isUser,
+    userRole,
+    adminAllow,setAdminAllow,
+     searchFields,
+    setSearchFields,
   };
 
   return (

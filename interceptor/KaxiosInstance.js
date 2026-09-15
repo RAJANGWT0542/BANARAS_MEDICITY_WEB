@@ -1,7 +1,8 @@
 import axios from "axios";
 
 const KaxiosInstance = axios.create({
-  baseURL: "http://localhost:5112/api/",
+  // baseURL: "http://localhost:5112/api/",
+  baseURL: "http://103.131.196.120/GWSKaizeApi/api/",
   headers: {
     "Content-Type": "application/json",
   },

@@ -57,7 +57,7 @@ const Modal = ({ isOpen, onClose, title, children, subtitle = null, maxWidth = '
         </div>
 
         {/* Body */}
-        <div className="p-4 sm:p-6 overflow-y-auto flex-1 scrollbar-hide ">{children}</div>
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1">{children}</div>
       </div>
     </div>
   );

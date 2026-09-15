@@ -1,21 +1,21 @@
 import KaxiosInstance from "../interceptor/KaxiosInstance";
 
 export const loginApi = async (payload) => {
-  const response = await KaxiosInstance.post(`Users/login`, payload);
+  const response = await KaxiosInstance.post(`users/login`, payload);
   return response?.data;
 };
 
 // get login user
 
 export const getLoginUserApi = async () => {
-  const response = await KaxiosInstance.get(`Users/loginuser`);
+  const response = await KaxiosInstance.get(`users/loginuser`);
   return response?.data;
 };
 
 // get case deatis user
 
 export const getCaseDetailsApi = async () => {
-  const response = await KaxiosInstance.get(`Cases/get_employee_case_count`);
+  const response = await KaxiosInstance.get(`cases/get_employee_case_count`);
   return response?.data;
 };
 
@@ -23,7 +23,7 @@ export const getCaseDetailsApi = async () => {
 
 export const getLogiTimeDetailsApi = async () => {
   const response = await KaxiosInstance.get(
-    `Timesheets/get_today_login_session`
+    `timesheets/get_today_login_session`
   );
   return response?.data;
 };
@@ -31,7 +31,7 @@ export const getLogiTimeDetailsApi = async () => {
 // recent user activity by user id
 
 export const getUserrecentActivityApi = async (userId) => {
-  const response = await KaxiosInstance.get(`History?userId=${userId}`);
+  const response = await KaxiosInstance.get(`history?userId=${userId}`);
   return response?.data;
 };
 
@@ -39,7 +39,7 @@ export const getUserrecentActivityApi = async (userId) => {
 
 export const getAllClientApi = async (userId = 0, isAll = 1) => {
   const response = await KaxiosInstance.get(
-    `Account?userId=${userId}&isAll=${isAll}`
+    `account?userId=${userId}&isAll=${isAll}`
   );
   return response?.data;
 };
@@ -49,8 +49,8 @@ export const getAllClientApi = async (userId = 0, isAll = 1) => {
 export const getclientsProject = async (accountId = null) => {
   const url =
     accountId !== null && accountId !== undefined
-      ? `Projects?accountId=${accountId}`
-      : "Projects";
+      ? `projects?accountId=${accountId}`
+      : "projects";
 
   const response = await KaxiosInstance.get(url);
 
@@ -60,14 +60,24 @@ export const getclientsProject = async (accountId = null) => {
 // get all active users
 
 export const getAllActiveUsresApi = async () => {
-  const response = await KaxiosInstance.get(`Users?roleName=all`);
+  const response = await KaxiosInstance.get(`users?roleName=all`);
+  return response?.data;
+};
+
+export const getAllUsersApi = async (roleName) => {
+  const url = roleName
+    ? `users?roleName=${encodeURIComponent(roleName)}`
+    : `users`;
+
+  const response = await KaxiosInstance.get(url);
+
   return response?.data;
 };
 
 // create case
 
 export const craeteCaseApi = async (payload) => {
-  const response = await KaxiosInstance.post(`Cases`, payload, {
+  const response = await KaxiosInstance.post(`cases`, payload, {
     headers: {
       "Content-Type": "application/json",
     },
@@ -91,7 +101,7 @@ export const getmyActiveCasesApi = async ({
   toDate = null,
 } = {}) => {
   try {
-    const response = await KaxiosInstance.get("Cases", {
+    const response = await KaxiosInstance.get("cases", {
       params: {
         caseId,
         closedDate,
@@ -106,9 +116,6 @@ export const getmyActiveCasesApi = async ({
         toDate,
       },
     });
-
-    console.log("Active Cases API Response:", response?.data);
-
     return response?.data;
   } catch (error) {
     console.error("Active Cases API Error:", error);
@@ -120,7 +127,7 @@ export const getmyActiveCasesApi = async ({
 
 export const updateCaseAssignApi = async (caseId, assignToId) => {
   const response = await KaxiosInstance.patch(
-    `Cases/assigntoupdate/${caseId}?assignToId=${assignToId}`
+    `cases/assigntoupdate/${caseId}?assignToId=${assignToId}`
   );
   return response?.data;
 };
@@ -128,14 +135,14 @@ export const updateCaseAssignApi = async (caseId, assignToId) => {
 
 export const updateCaseAssignstatusApi = async (caseId, status) => {
   const response = await KaxiosInstance.patch(
-    `Cases/statusupdate/${caseId}?status=${status}`
+    `cases/statusupdate/${caseId}?status=${status}`
   );
   return response?.data;
 };
 // update case details by case id
 
 export const updateCaseDetailsByCaseIdApi = async (caseId, payload) => {
-  const response = await KaxiosInstance.patch(`Cases/${caseId}`, payload);
+  const response = await KaxiosInstance.patch(`cases/${caseId}`, payload);
   return response?.data;
 };
 
@@ -150,33 +157,33 @@ export const getCaseDoumentDetails = async (relatedTo, recordId) => {
 // get case discussion by id
 
 export const getCaseDiscussionDetails = async (caseId) => {
-  const response = await KaxiosInstance.get(`Discussion?caseId=${caseId}`);
+  const response = await KaxiosInstance.get(`discussion?caseId=${caseId}`);
   return response?.data;
 };
 
 // create discussion
 
 export const createDiscussionApi = async (payload) => {
-  const response = await KaxiosInstance.post(`Discussion`, payload);
+  const response = await KaxiosInstance.post(`discussion`, payload);
   return response?.data;
 };
 
 // get case history
 
 export const getCaseHistoryApi = async (caseId) => {
-  const response = await KaxiosInstance.get(`Cases/casehistory/${caseId}`);
+  const response = await KaxiosInstance.get(`cases/casehistory/${caseId}`);
   return response?.data;
 };
 
 // get document type
 
 export const getDocumentsTypeApi=async(relatedTo)=>{
-  const response = await KaxiosInstance.get(`DocumentMasters?relatedTo=${relatedTo}`)
+  const response = await KaxiosInstance.get(`documentmasters?relatedTo=${relatedTo}`)
   return response?.data
 }
 
 export const uploadCaseDocumentApi = async (formData) => {
-  const response = await KaxiosInstance.post("Document/upload", formData, {
+  const response = await KaxiosInstance.post("document/upload", formData, {
     headers: {
       "Content-Type": "multipart/form-data",
     },
@@ -188,14 +195,14 @@ export const uploadCaseDocumentApi = async (formData) => {
 // 
 
 export const uploadimageOnServerApi = async (payload) => {
-  const response = await KaxiosInstance.post(`Document`,payload);
+  const response = await KaxiosInstance.post(`document`,payload);
   return response?.data;
 };
 
 // get meetings 
 
 export const getMeetingsApi=async()=>{
- const response = await KaxiosInstance.get(`Meetings`);
+ const response = await KaxiosInstance.get(`meetings`);
  return response.data;
 }
 
@@ -203,7 +210,7 @@ export const getMeetingsApi=async()=>{
 // create new mettings
 
 export const createNewMeetingsApi=async(payload)=>{
- const response = await KaxiosInstance.post(`Meetings`,payload);
+ const response = await KaxiosInstance.post(`meetings`,payload);
  return response.data;
 }
 
@@ -217,21 +224,21 @@ export const updateMeetingApi = async (id, payload) => {
 // get active user by role name 
 
 export const getActiveUserByRoleNameApi=async(roleName)=>{
-  const response = await KaxiosInstance.get(`Users/active?roleName=${roleName}`);
+  const response = await KaxiosInstance.get(`users/active?roleName=${roleName}`);
   return response.data;
 } 
 
 // add attedance 
 
 export const addAttedanceApi=async(payload)=>{
-  const response = await KaxiosInstance.post(`Timesheets/addAttendance`,payload);
+  const response = await KaxiosInstance.post(`timesheets/addAttendance`,payload);
   return response.data;
 }
 
 // logout 
 
 export const userLogoutApi=async(attandanceId)=>{
-  const response = await KaxiosInstance.get(`Timesheets/logout_work_session?attandanceId=${attandanceId}`);
+  const response = await KaxiosInstance.get(`timesheets/logout_work_session?attandanceId=${attandanceId}`);
   return response.data;
 }
 
@@ -239,7 +246,7 @@ export const userLogoutApi=async(attandanceId)=>{
 // get expansions
 
 export const getExpensionsApi=async()=>{
-  const response = await KaxiosInstance.get(`OriginationExpensions`);
+  const response = await KaxiosInstance.get(`originationExpensions`);
   return response.data;
 }
 
@@ -247,7 +254,7 @@ export const getExpensionsApi=async()=>{
 // create new expension 
 
 export const createNewExpensionApi=async(payload)=>{
-  const response = await KaxiosInstance.post(`OriginationExpensions`,payload);
+  const response = await KaxiosInstance.post(`originationExpensions`,payload);
   return response.data;
 }
 
@@ -255,35 +262,35 @@ export const createNewExpensionApi=async(payload)=>{
 // categaory orgnazation
 
 export const getOrgCategoryApi = async () => {
-  const response = await KaxiosInstance.get(`OriginationExpensions/category`);
+  const response = await KaxiosInstance.get(`originationExpensions/category`);
   return response.data;
 };
 
 // subcategory information
 
 export const getOrgSubCategoryApi = async (categoryId) => {
-  const response = await KaxiosInstance.get(`OriginationExpensions/subcategory/${categoryId}`);
+  const response = await KaxiosInstance.get(`originationExpensions/subcategory/${categoryId}`);
   return response.data;
 };
 
 // add category
 
 export const addCategoryApi = async (payload) => {
-  const response = await KaxiosInstance.post(`OriginationExpensions/category`,payload);
+  const response = await KaxiosInstance.post(`originationExpensions/category`,payload);
   return response.data;
 };
 
 // add sub category
 
 export const addSubCategoryApi = async (payload) => {
-  const response = await KaxiosInstance.post(`OriginationExpensions/subcategory`,payload);
+  const response = await KaxiosInstance.post(`originationExpensions/subcategory`,payload);
   return response.data;
 };
 
 // get aatendance
 
 export const getAttendanceApi=async(fromDate,toDate)=>{
- const response = await KaxiosInstance.get(`Timesheets/get_employee_attandance?fromDate=${fromDate}&toDate=${toDate}`);
+ const response = await KaxiosInstance.get(`timesheets/get_employee_attandance?fromDate=${fromDate}&toDate=${toDate}`);
  return response.data;
 }
 
@@ -291,13 +298,154 @@ export const getAttendanceApi=async(fromDate,toDate)=>{
 // get notifications 
 
 export const getNotifications=async(isUnredOnly)=>{
- const response = await KaxiosInstance.get(`Notifications?isUnredOnly=${isUnredOnly}`);
+ const response = await KaxiosInstance.get(`notifications?isUnredOnly=${isUnredOnly}`);
  return response.data;
 }
 
 // read notification
 
 export const readNotificationsApi=async(caseId)=>{
-  const response = await KaxiosInstance.post(`Notifications/${caseId}`);
+  const response = await KaxiosInstance.post(`notifications/${caseId}`);
   return response.data;
 }
+
+
+// get route path
+export const getRoutePathApi=async(userId)=>{
+  const response = await KaxiosInstance.get(`routeMaster?userId=${userId}`)
+  return response.data
+}
+
+// get data admin dashboard client details
+
+export const getTotalClientForAdminDashboard=async()=>{
+  const response = await KaxiosInstance.get(`dashboards/getclientCountwithtype`);
+  return response.data;
+}
+
+// client overview
+
+export const getClientOverviewApi=async()=>{
+  const response= await KaxiosInstance.get(`dashboards/clientOverView`)
+  return response.data;
+}
+
+// view all lis,his,ris client info
+export const getAlldetailsAllClients=async(type)=>{
+  const response = await KaxiosInstance.get(`dashboards?type=${type}`) 
+  return response.data
+}
+
+// admin get employee attendance 
+
+export const getEmployeeAttendanceApi=async(fromDate,toDate)=>{
+  const response = await KaxiosInstance.get(`timesheets/get_employee_status?fromDate=${fromDate}&toDate=${toDate}`)
+  return response.data
+}
+
+// get all client for admin 
+
+export const getAllClientForAdminApi=async(userId=0,isAll=0)=>{
+  const response = await KaxiosInstance.get(`account/allClient?userId=${userId}&isAll=${isAll}`);
+  return response.data;
+}
+
+
+// get all branch master 
+ export const getAllBranchMasterApi=async()=>{
+  const response = await KaxiosInstance.get(`branchMasters`);
+  return response.data;
+}
+
+// get locations 
+
+export const  getAllLocationApi=async()=>{
+  const response = await KaxiosInstance.get(`locations`);
+  return response.data;
+}
+
+export const getFullLocationApi = async (id) => {
+  // console.log("getFullLocationApi ID:", id);
+  const response = await KaxiosInstance.get(`locations/${id}`);
+  // console.log("Full Location Response:", response.data);
+  return response.data;
+};
+
+// create new client 
+
+export const createNewClientApi=async(payload)=>{
+  const response = await KaxiosInstance.post(`account`,payload);
+  return response.data;
+}
+
+
+// get roles 
+
+export const getAllRolesApi=async()=>{
+  const response=await KaxiosInstance.get(`roles`);
+  return response.data;
+}
+
+
+export const getAllProfilesApi = async () => {
+    const response = await KaxiosInstance.get(`profiles`);
+    return response.data;
+} 
+
+
+// create new user 
+
+export const createNewUserApi=async(payload)=>{
+  const response=await KaxiosInstance.post(`users`,payload);
+  return response.data;
+}
+
+// get projects for admin 
+export const getAllProjectApi = async (accountId) => {
+  const url = accountId
+    ? `projects?accountId=${accountId}`
+    : `projects`;
+
+  const response = await KaxiosInstance.get(url);
+  return response.data;
+};
+
+
+// get project document 
+
+export const getProjectDocumentApi=async(relatedTo,recordId)=>{
+  const response = await KaxiosInstance.get(`document?relatedTo=${relatedTo}&recordId=${recordId}`)
+  return response.data
+}
+
+// get project purchase order details
+
+export const getProjectPurchaseOrderApi=async(projectId,accountId)=>{
+  const url = accountId
+    ? `purchaseOrders?projectId=${projectId}&accountId=${accountId}`
+    : `purchaseOrders?projectId=${projectId}`;
+  const response = await KaxiosInstance.get(url)
+  return response.data
+}
+
+// get project case
+
+export const getCasesApi = async (
+  accountId,
+  closedDate,
+  projectId,
+  caseId,
+  assignTo,
+  client,
+  project,
+  type,
+  status,
+  fromDate,
+  toDate
+) => {
+  const url = `cases?accountId=${accountId}&closedDate=${closedDate}&projectId=${projectId}&caseId=${caseId}&assignTo=${assignTo}&client=${client}&project=${project}&type=${type}&status=${status}&fromDate=${fromDate}&toDate=${toDate}`;
+
+  const response = await KaxiosInstance.get(url);
+
+  return response.data;
+};
