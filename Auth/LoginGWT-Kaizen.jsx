@@ -11,8 +11,8 @@ function LoginGWTKaizen() {
   const navigate = useNavigate();
   const { login } = useKAuth();
   const [formData, setFormData] = useState({
-    email: 'subham.sharma@gravitywebtechnologies.com',
-    password: '123456',
+    email: '',
+    password: '',
     rememberMe: false      // Added rememberMe
   });
 
