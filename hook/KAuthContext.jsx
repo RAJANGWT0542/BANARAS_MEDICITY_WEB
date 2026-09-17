@@ -126,6 +126,7 @@ export const KAuthProvider = ({ children }) => {
   const [globalSearch,setGlobalSearch] = useState(null)
   const [adminAllow,setAdminAllow] = useState(false)
   const [searchFields, setSearchFields] = useState([]);
+  const [pathData,setPathData] = useState([])
   const [dateRange, setDateRange] = useState(
     getTodayDateRange()
   );
@@ -287,6 +288,7 @@ export const KAuthProvider = ({ children }) => {
     adminAllow,setAdminAllow,
      searchFields,
     setSearchFields,
+    pathData,setPathData
   };
 
   return (

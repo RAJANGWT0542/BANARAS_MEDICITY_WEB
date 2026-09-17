@@ -42,9 +42,9 @@ function Router() {
         <Route path="/all-upcomming-holidays" element={<AllUpcommingHolidays />} />
 
         {/* Redirect Kaizen paths to admin dashboard if logged in via HRMS */}
-        <Route path="/kaizen/*" element={<Navigate to="/admin-dashboard" replace />} />
+        <Route path="/kaizen/*" element={<Navigate to="/dashboard" replace />} />
 
-        <Route path="*" element={<Navigate to="/admin-dashboard" replace />} />
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </div>
   );

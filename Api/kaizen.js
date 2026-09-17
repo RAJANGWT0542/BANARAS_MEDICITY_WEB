@@ -449,3 +449,82 @@ export const getCasesApi = async (
 
   return response.data;
 };
+
+// case alert 
+
+export const getCaseAlertApi=async()=>{
+  const response = await KaxiosInstance.get(`caseCrticalAlert/pending`);
+  return response.data;
+}
+
+// get new casemaste dashoard
+
+export const getCaseDashobardApi=async(fromDate,toDate)=>{
+  const response = await KaxiosInstance.get(`caseCrticalAlert/dashboard-summary?fromDate=${fromDate}&toDate=${toDate}`);
+  return response.data
+}
+
+// get data by dashboard case
+
+export const getDashoardCasesByTypeApi=async(caseType,fromDate,toDate)=>{
+  const response = await KaxiosInstance.get(`caseCrticalAlert/dashboard-cases?caseType=${caseType}&fromDate=${fromDate}&toDate=${toDate}`);
+  return response.data
+}
+
+
+// get route and tab 
+
+export const getRoutesAndTabsApi=async()=>{
+  const response = await KaxiosInstance.get(`routeMaster/by-user`);
+  return response.data
+}
+
+// get machine integration data
+export const getMachineIntegrationdataApi=async()=>{
+const response = await KaxiosInstance.get(`machine`)
+return response.data
+}
+
+
+// craete machine integration data
+export const craeteMachineIntegrationdataApi=async(payload)=>{
+const response = await KaxiosInstance.post(`machine`,payload)
+return response.data
+}
+
+
+// get latest client case
+export const  getLatestClientCasesApi=async()=>{
+const response = await KaxiosInstance.get(`cases/latest`)
+return response?.data;
+}
+
+export const getTopComplaintCategoriesApi = async (fromDate, toDate) => {
+  const params = new URLSearchParams();
+  if (fromDate) {
+    params.append("fromDate", fromDate);
+  }
+  if (toDate) {
+    params.append("toDate", toDate);
+  }
+  params.append("onlyActive", "true");
+  const response = await KaxiosInstance.get(
+    `cases/top-complaint-categories?${params.toString()}`
+  );
+
+  return response.data;
+};
+
+export const getComplaintsTrendApi = async (fromDate, toDate) => {
+  const params = new URLSearchParams();
+  if (fromDate) params.append('fromDate', fromDate);
+  if (toDate) params.append('toDate', toDate);
+  const query = params.toString();
+  const url = query
+    ? `cases/complaint-trend?${query}`
+    : `cases/complaint-trend`;
+  const response = await KaxiosInstance.get(url);
+  return response.data;
+};
+  
+

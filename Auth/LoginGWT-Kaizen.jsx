@@ -86,7 +86,7 @@ function LoginGWTKaizen() {
           const { token } = response;
           login(token);  
           toast.success("Login success");
-          navigate('/kaizen/user-dashboard', { replace: true });
+          navigate('/kaizen/dashboard', { replace: true });
         } else {
           toast.error('Login failed');
         }

@@ -131,9 +131,7 @@ function CaseDetails() {
   const navigate = useNavigate();
   const caseData = state?.caseData;
   const [activeTab, setActiveTab] = useState('info');
-
   console.log('case details data:', caseData);
-
   // Local copy so the UI updates after an edit without refetching
   const [caseDetails, setCaseDetails] = useState(caseData || null);
   const caseId = caseDetails?.id ?? caseDetails?.caseId;
@@ -667,7 +665,7 @@ function CaseDetails() {
         </div>
       )}
 
-      <Modal isOpen={isEditOpen} onClose={closeEditModal} title={`Edit Case — ${caseId ?? ''}`}>
+      <Modal isOpen={isEditOpen} onClose={closeEditModal} maxWidth='w-7-xl' title={`Edit Case — ${caseId ?? ''}`}>
         <CreateCase
           editCase={caseDetails}
           onClose={closeEditModal}

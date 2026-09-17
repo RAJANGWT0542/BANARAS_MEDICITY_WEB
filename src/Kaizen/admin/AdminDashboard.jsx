@@ -177,7 +177,7 @@ function AdminDashboard() {
       </div>}
       <AdminClientDashboard/>
       <AdminHISClientOverview/>
-      <AdminGetEmployeeAttendance/>
+      {/* <AdminGetEmployeeAttendance/> */}
       {/* <UserPerformanceRecentActivity /> */}
     </div>
   );

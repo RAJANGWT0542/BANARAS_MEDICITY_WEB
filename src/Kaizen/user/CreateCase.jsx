@@ -1,6 +1,6 @@
 // CreateCase.jsx
 import React, { useEffect, useState } from 'react';
-import { Upload, FileText, Calendar, Paperclip, Trash2 } from 'lucide-react';
+import { Upload, FileText, Calendar, Paperclip, Trash2, ArrowLeft, Download } from 'lucide-react';
 import Select from 'react-select';
 import {
   craeteCaseApi,
@@ -20,6 +20,46 @@ const toDateInputValue = (value) => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
   return date.toISOString().slice(0, 10);
+};
+
+// Custom styles for react-select to match the clean UI
+const selectStyles = {
+  control: (provided, state) => ({
+    ...provided,
+    minHeight: '42px',
+    borderRadius: '0.5rem',
+    borderColor: state.isFocused ? '#042E41' : '#d1d5db',
+    boxShadow: state.isFocused ? '0 0 0 2px rgba(4, 46, 65, 0.1)' : 'none',
+    fontSize: '0.875rem',
+    '&:hover': {
+      borderColor: state.isFocused ? '#042E41' : '#9ca3af',
+    },
+  }),
+  option: (provided, state) => ({
+    ...provided,
+    fontSize: '0.875rem',
+    backgroundColor: state.isSelected ? '#042E41' : state.isFocused ? '#f3f4f6' : 'white',
+    color: state.isSelected ? 'white' : '#1f2937',
+    '&:active': {
+      backgroundColor: '#042E41',
+    },
+  }),
+  placeholder: (provided) => ({
+    ...provided,
+    color: '#9ca3af',
+    fontSize: '0.875rem',
+  }),
+  singleValue: (provided) => ({
+    ...provided,
+    color: '#1f2937',
+    fontSize: '0.875rem',
+  }),
+  menu: (provided) => ({
+    ...provided,
+    borderRadius: '0.5rem',
+    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+    zIndex: 50,
+  }),
 };
 
 function CreateCase({ onClose, onUpdated, editCase = null }) {
@@ -76,6 +116,8 @@ function CreateCase({ onClose, onUpdated, editCase = null }) {
     reporterEmail: editCase?.reporterEmail ?? '',
     reporterPhone: editCase?.reporterPhone ?? '',
     seniorMentorId: editCase?.seniorMentorId ?? 0,
+    pageLink: editCase?.pageLink ?? editCase?.pageUrl ?? '',
+    pageUrl: editCase?.pageLink ?? editCase?.pageUrl ?? '',
   }));
 
   // Sync form state whenever editCase prop changes
@@ -110,6 +152,8 @@ function CreateCase({ onClose, onUpdated, editCase = null }) {
         reporterEmail: editCase.reporterEmail ?? '',
         reporterPhone: editCase.reporterPhone ?? '',
         seniorMentorId: editCase.seniorMentorId ?? editCase.seniorMentorUserId ?? 0,
+        pageLink: editCase.pageLink ?? editCase.pageUrl ?? '',
+        pageUrl: editCase.pageLink ?? editCase.pageUrl ?? '',
       });
     }
   }, [editCase]);
@@ -131,8 +175,6 @@ function CreateCase({ onClose, onUpdated, editCase = null }) {
     }
   };
 
-  // Fetch projects when selectedClient changes (project field hidden from UI,
-  // but projectId/projectName still sent in payload)
   useEffect(() => {
     if (selectedClient) {
       getclientProjects(selectedClient.value);
@@ -145,7 +187,6 @@ function CreateCase({ onClose, onUpdated, editCase = null }) {
   const getAllClient = async () => {
     try {
       const response = await getAllClientApi();
-      console.log('client list:', response);
       const clients = Array.isArray(response) ? response : response?.data || [];
       const options = clients.map((client) => ({
         value: client.id ?? client.accountId,
@@ -166,12 +207,10 @@ function CreateCase({ onClose, onUpdated, editCase = null }) {
     }
   };
 
-  // Fetch all active users and format for react-select
   const getAllactiveUsers = async () => {
     setLoadingUsers(true);
     try {
       const response = await getAllActiveUsresApi();
-      console.log('all active users list:', response);
       const users = Array.isArray(response) ? response : response?.data || [];
       const options = users.map((user) => ({
         value: user.id ?? user.userId,
@@ -221,7 +260,6 @@ function CreateCase({ onClose, onUpdated, editCase = null }) {
     setLoadingProjects(true);
     try {
       const response = await getclientsProject(clientId);
-      console.log('client project list:', response);
       const projects = Array.isArray(response) ? response : response?.data || [];
       const options = projects.map((project) => ({
         value: project.id ?? project.projectId,
@@ -260,7 +298,6 @@ function CreateCase({ onClose, onUpdated, editCase = null }) {
     }
   };
 
-  // Static options for other dropdowns
   const typeOptions = [
     { value: 'Change Request', label: 'Change Request' },
     { value: 'Training', label: 'Training' },
@@ -300,7 +337,6 @@ function CreateCase({ onClose, onUpdated, editCase = null }) {
     label: documentType.documentName,
   }));
 
-  // ---------- Custom format for user options (shows image + name) ----------
   const formatUserOption = ({ label, image }) => (
     <div style={{ display: 'flex', alignItems: 'center' }}>
       <img
@@ -322,7 +358,6 @@ function CreateCase({ onClose, onUpdated, editCase = null }) {
     </div>
   );
 
-  // ---------- Handlers ----------
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
@@ -377,7 +412,6 @@ function CreateCase({ onClose, onUpdated, editCase = null }) {
     }));
   };
 
-  // Handle file upload – Document Type is optional
   const handleFileUpload = async (e) => {
     const files = Array.from(e.target.files);
     if (files.length === 0) return;
@@ -387,7 +421,6 @@ function CreateCase({ onClose, onUpdated, editCase = null }) {
         const formData = new FormData();
         formData.append('file', file);
         const response = await uploadCaseDocumentApi(formData);
-        console.log('upload 1 response:', response);
         const returnedPath =
           response?.data?.filePath ??
           (typeof response?.data === 'string' ? response.data : null) ??
@@ -441,7 +474,6 @@ function CreateCase({ onClose, onUpdated, editCase = null }) {
           relatedToId: attachment.documentTypeId ?? 0,
           relatedToRecordId: caseId,
         };
-        console.log('upload 2 attachment payload:', payload);
         return uploadimageOnServerApi(payload);
       })
     );
@@ -468,6 +500,8 @@ function CreateCase({ onClose, onUpdated, editCase = null }) {
         reporterEmail: editCase?.reporterEmail ?? '',
         reporterPhone: editCase?.reporterPhone ?? '',
         seniorMentorId: editCase?.seniorMentorId ?? 0,
+        pageLink: editCase?.pageLink ?? editCase?.pageUrl ?? '',
+        pageUrl: editCase?.pageLink ?? editCase?.pageUrl ?? '',
       });
       setSelectedClient({
         value: editCase?.accountId ?? editCase?.accountID ?? 0,
@@ -495,6 +529,8 @@ function CreateCase({ onClose, onUpdated, editCase = null }) {
       reporterEmail: '',
       reporterPhone: '',
       seniorMentorId: 0,
+      pageLink: '',
+      pageUrl: '',
     });
     setIsSameDate(true);
     clearAttachments();
@@ -507,7 +543,6 @@ function CreateCase({ onClose, onUpdated, editCase = null }) {
     e.preventDefault();
     setLoading(true);
 
-    // projectId/projectName are still sent in payload even though the field is hidden from UI
     const payload = {
       projectId: Number(formData.projectId) || 0,
       accountId: Number(formData.accountId) || 0,
@@ -527,6 +562,8 @@ function CreateCase({ onClose, onUpdated, editCase = null }) {
       reporterEmail: formData.reporterEmail || '',
       reporterPhone: formData.reporterPhone || '',
       seniorMentorId: Number(formData.seniorMentorId) || 0,
+      pageLink: formData.pageLink || formData.pageUrl || '',
+      pageUrl: formData.pageLink || formData.pageUrl || '',
     };
 
     try {
@@ -534,12 +571,8 @@ function CreateCase({ onClose, onUpdated, editCase = null }) {
         ? await updateCaseDetailsByCaseIdApi(editCase.id ?? editCase.caseId, payload)
         : await craeteCaseApi(payload);
 
-      console.log(isEditMode ? 'Case updated:' : 'Case created:', response);
-
       if (response?.isSuccess) {
         const caseId = isEditMode ? Number(editCase.id ?? editCase.caseId) : Number(response?.data);
-
-        console.log('CASE ID:', caseId);
 
         if (attachments.length > 0 && !caseId) {
           throw new Error('The case id was not returned, so attachments could not be uploaded.');
@@ -575,7 +608,6 @@ function CreateCase({ onClose, onUpdated, editCase = null }) {
       }
     } catch (error) {
       console.error(isEditMode ? 'Error updating case:' : 'Error creating case:', error);
-
       toast.error(isEditMode ? 'Failed to update case.' : 'Failed to create case.');
     } finally {
       setLoading(false);
@@ -587,76 +619,106 @@ function CreateCase({ onClose, onUpdated, editCase = null }) {
   };
 
   return (
-    <div className="min-h-screen ">
-      <form onSubmit={handleSubmit} className="mx-auto ">
-        <div className=" space-y-6">
-          {/* ===== CASE INFORMATION ===== */}
-          <div>
-            <h2 className="text-lg font-semibold text-[#042E41] border-b border-gray-200 pb-2 mb-5">
-              Case Information
+    <div className="min-h-screen  ">
+      <form onSubmit={handleSubmit} className="">
+        {/* ===== HEADER ===== */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-2 gap-4">
+          <div className="flex items-center gap-4">
+            <h1 className="text-md md:text-md font-bold text-gray-900">
+              {isEditMode ? 'Edit Case' : 'Create Case'}
+            </h1>
+            {/* <button
+              type="button"
+              onClick={onClose}
+              className="text-sm font-medium textColor hover:text-blue-800 flex items-center gap-1 transition-colors"
+             >
+              <ArrowLeft size={16} />
+              Back to Case List
+            </button> */}
+          </div>
+          <div className="flex items-center gap-3 w-full sm:w-auto">
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex-1 sm:flex-none px-3 py-2.5 addButton"
+            >
+              {loading ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                'Save Case'
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 sm:flex-none px-3 py-2.5 cancelButton text-white"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+
+        {/* ===== TOP GRID (3 Columns) ===== */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-2">
+          {/* Card 1: Case Details */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex flex-col gap-5">
+            <h2 className="text-sm textColor font-semibold">
+              Case Details
             </h2>
+            
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                Client Name <span className="text-red-500">*</span>
+              </label>
+              <Select
+                options={clientOptions}
+                name="clientName"
+                value={selectedClient}
+                onChange={handleClientChange}
+                placeholder="Select client"
+                isClearable
+                required
+                styles={selectStyles}
+              />
+            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
-              {/* Client Name */}
-              <div className="flex flex-col gap-1">
-                <label className="text-sm font-medium text-gray-700">
-                  Client Name <span className="text-red-500">*</span>
-                </label>
-                <Select
-                  options={clientOptions}
-                  name="clientName"
-                  value={selectedClient}
-                  onChange={handleClientChange}
-                  placeholder="Select client"
-                  isClearable
-                  required
-                  className="react-select"
-                  classNamePrefix="react-select"
-                />
-              </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                Subject <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                name="subject"
+                value={formData.subject}
+                onChange={handleChange}
+                placeholder="Enter case subject"
+                className="w-full px-3 py-2.5 inputBox text-sm"
+                required
+              />
+            </div>
 
-              {/* Project Name field intentionally hidden from UI.
-                                projectId/projectName are still computed and sent in payload. */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                Type <span className="text-red-500">*</span>
+              </label>
+              <Select
+                options={typeOptions}
+                name="type"
+                value={getSelectedOption(typeOptions, formData.type)}
+                onChange={handleSelectChange}
+                placeholder="Select type"
+                isClearable
+                required
+                styles={selectStyles}
+              />
+            </div>
 
-              {/* Type */}
-              <div className="flex flex-col gap-1">
-                <label className="text-sm font-medium text-gray-700">
-                  Type <span className="text-red-500">*</span>
-                </label>
-                <Select
-                  options={typeOptions}
-                  name="type"
-                  value={getSelectedOption(typeOptions, formData.type)}
-                  onChange={handleSelectChange}
-                  placeholder="Select type"
-                  isClearable
-                  required
-                  className="react-select"
-                  classNamePrefix="react-select"
-                />
-              </div>
-
-              {/* Status */}
-              <div className="flex flex-col gap-1">
-                <label className="text-sm font-medium text-gray-700">
-                  Status <span className="text-red-500">*</span>
-                </label>
-                <Select
-                  options={statusOptions}
-                  name="status"
-                  value={getSelectedOption(statusOptions, formData.status)}
-                  onChange={handleSelectChange}
-                  placeholder="Select status"
-                  isClearable
-                  required
-                  className="react-select"
-                  classNamePrefix="react-select"
-                />
-              </div>
-
-              {/* Priority */}
-              <div className="flex flex-col gap-1">
-                <label className="text-sm font-medium text-gray-700">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">
                   Priority <span className="text-red-500">*</span>
                 </label>
                 <Select
@@ -664,17 +726,14 @@ function CreateCase({ onClose, onUpdated, editCase = null }) {
                   name="priority"
                   value={getSelectedOption(priorityOptions, formData.priority)}
                   onChange={handlePriorityChange}
-                  placeholder="Select priority"
+                  placeholder="Select"
                   isClearable
                   required
-                  className="react-select"
-                  classNamePrefix="react-select"
+                  styles={selectStyles}
                 />
               </div>
-
-              {/* Severity */}
-              <div className="flex flex-col gap-1">
-                <label className="text-sm font-medium text-gray-700">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">
                   Severity <span className="text-red-500">*</span>
                 </label>
                 <Select
@@ -682,276 +741,340 @@ function CreateCase({ onClose, onUpdated, editCase = null }) {
                   name="severity"
                   value={getSelectedOption(severityOptions, formData.severity)}
                   onChange={handleSelectChange}
-                  placeholder="Select severity"
+                  placeholder="Select"
                   isClearable
                   required
-                  className="react-select"
-                  classNamePrefix="react-select"
+                  styles={selectStyles}
                 />
               </div>
+            </div>
 
-              {/* Case Owner (read-only, from loginUserData) */}
-              <div className="flex flex-col gap-1">
-                <label className="text-sm font-medium text-gray-700">
-                  Case Owner <span className="text-red-500">*</span>
+            <div className="flex flex-col gap-1.5 flex-1">
+              <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                Description <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                name="details"
+                value={formData.details}
+                onChange={handleChange}
+                placeholder="Describe the case in detail..."
+                className="w-full px-3 py-2.5 inputBox text-sm resize-y flex-1"
+                required
+              />
+            </div>
+          </div>
+
+          {/* Card 2: Assignment & Timeline */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex flex-col gap-5">
+            <h2 className="text-sm textColor font-semibold">
+              Assignment & Timeline
+            </h2>
+
+            {/* <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                Case Owner
+              </label>
+              <input 
+                value={loginUserData?.firstName || ''} 
+                readOnly 
+                className="w-full px-3 py-2.5 inputBox text-sm bg-gray-50 text-gray-500 cursor-not-allowed" 
+              />
+            </div> */}
+
+            <div className='flex flex-col  justify-between items-center gap-2'>
+              <div className="flex flex-col gap-1.5 w-full">
+              <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                Assign To <span className="text-red-500">*</span>
+              </label>
+              <Select
+                options={activeUserOptions}
+                name="assignToId"
+                value={getSelectedOption(activeUserOptions, formData.assignToId)}
+                onChange={handleSelectChangeNumber}
+                placeholder="Select assignee"
+                isClearable
+                required
+                isLoading={loadingUsers}
+                styles={selectStyles}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5 w-full">
+              <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                Senior Mentor <span className="text-red-500">*</span>
+              </label>
+              <Select
+                options={activeUserOptions}
+                name="seniorMentorId"
+                value={getSelectedOption(activeUserOptions, formData.seniorMentorId)}
+                onChange={handleSelectChangeNumber}
+                placeholder="Select senior mentor"
+                isClearable
+                required
+                isLoading={loadingUsers}
+                formatOptionLabel={formatUserOption}
+                styles={selectStyles}
+              />
+            </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  Est. Closed Date <span className="text-gray-400 text-[10px] font-normal lowercase">(Optional)</span>
                 </label>
-                <input value={loginUserData?.firstName || ''} readOnly className="px-4 inputBox" />
+                <label className="flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={isSameDate}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setIsSameDate(checked);
+                      if (checked) {
+                        setFormData((prev) => ({
+                          ...prev,
+                          actualClosedDate: prev.estimatedClosedDate,
+                        }));
+                      }
+                    }}
+                    className="rounded border-gray-300 text-[#042E41] focus:ring-[#042E41]"
+                  />
+                  Same Date
+                </label>
               </div>
-
-              {/* Assign To - dynamic from API */}
-              <div className="flex flex-col gap-1">
-                <label className="text-sm font-medium text-gray-700">
-                  Assign To <span className="text-red-500">*</span>
-                </label>
-                <Select
-                  options={activeUserOptions}
-                  name="assignToId"
-                  value={getSelectedOption(activeUserOptions, formData.assignToId)}
-                  onChange={handleSelectChangeNumber}
-                  placeholder="Select assignee"
-                  isClearable
-                  required
-                  isLoading={loadingUsers}
-                  className="react-select"
-                  classNamePrefix="react-select"
+              <div className="relative">
+                <input
+                  type="date"
+                  name="estimatedClosedDate"
+                  value={formData.estimatedClosedDate}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setFormData((prev) => ({
+                      ...prev,
+                      estimatedClosedDate: val,
+                      ...(isSameDate ? { actualClosedDate: val } : {}),
+                    }));
+                  }}
+                  className="w-full px-3 py-2.5 pr-10 inputBox text-sm"
                 />
+                <Calendar size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
               </div>
+            </div>
 
-              {/* Senior Mentor - dynamic from API */}
-              <div className="flex flex-col gap-1">
-                <label className="text-sm font-medium text-gray-700">
-                  Senior Mentor <span className="text-red-500">*</span>
+            {!isSameDate && (
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  Actual Closed Date <span className="text-gray-400 text-[10px] font-normal lowercase">(Optional)</span>
                 </label>
-                <Select
-                  options={activeUserOptions}
-                  name="seniorMentorId"
-                  value={getSelectedOption(activeUserOptions, formData.seniorMentorId)}
-                  onChange={handleSelectChangeNumber}
-                  placeholder="Select senior mentor"
-                  isClearable
-                  required
-                  isLoading={loadingUsers}
-                  formatOptionLabel={formatUserOption}
-                  className="react-select"
-                  classNamePrefix="react-select"
-                />
-              </div>
-
-              {/* Est. Closed Date + "Same Date" checkbox */}
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center justify-between">
-                  <label className="text-sm font-medium text-gray-700">
-                    Est. Closed Date{' '}
-                    <span className="text-gray-400 text-xs font-normal">(Optional)</span>
-                  </label>
-                  <label className="flex items-center gap-1 text-xs text-gray-600 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={isSameDate}
-                      onChange={(e) => {
-                        const checked = e.target.checked;
-                        setIsSameDate(checked);
-                        if (checked) {
-                          setFormData((prev) => ({
-                            ...prev,
-                            actualClosedDate: prev.estimatedClosedDate,
-                          }));
-                        }
-                      }}
-                      className="rounded border-gray-300 text-[#042E41] focus:ring-[#042E41]"
-                    />
-                    Same Date
-                  </label>
-                </div>
                 <div className="relative">
                   <input
                     type="date"
-                    name="estimatedClosedDate"
-                    value={formData.estimatedClosedDate}
+                    name="actualClosedDate"
+                    value={formData.actualClosedDate}
                     onChange={(e) => {
-                      const val = e.target.value;
                       setFormData((prev) => ({
                         ...prev,
-                        estimatedClosedDate: val,
-                        ...(isSameDate ? { actualClosedDate: val } : {}),
+                        actualClosedDate: e.target.value,
                       }));
                     }}
-                    className="w-full px-3 py-2.5 pr-10 inputBox"
+                    className="w-full px-3 py-2.5 pr-10 inputBox text-sm"
                   />
-                  <Calendar
-                    size={16}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-                  />
+                  <Calendar size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                 </div>
               </div>
-
-              {/* Actual Closed Date – only shown when "Same Date" is unchecked.
-                                Payload behaviour remains unchanged. */}
-              {!isSameDate && (
-                <div className="flex flex-col gap-1">
-                  <label className="text-sm font-medium text-gray-700">
-                    Actual Closed Date{' '}
-                    <span className="text-gray-400 text-xs font-normal">(Optional)</span>
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="date"
-                      name="actualClosedDate"
-                      value={formData.actualClosedDate}
-                      onChange={(e) => {
-                        setFormData((prev) => ({
-                          ...prev,
-                          actualClosedDate: e.target.value,
-                        }));
-                      }}
-                      className="w-full px-3 py-2.5 pr-10 inputBox"
-                    />
-                    <Calendar
-                      size={16}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Subject */}
-              <div className="md:col-span-2 flex flex-col gap-1">
-                <label className="text-sm font-medium text-gray-700">
-                  Subject <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="subject"
-                  value={formData.subject}
-                  onChange={handleChange}
-                  placeholder="Enter case subject"
-                  className="w-full px-3 py-2.5 inputBox"
-                  required
-                />
-              </div>
-
-              {/* Details */}
-              <div className="md:col-span-2 flex flex-col gap-1">
-                <label className="text-sm font-medium text-gray-700">
-                  Details <span className="text-red-500">*</span>
-                </label>
-                <textarea
-                  name="details"
-                  value={formData.details}
-                  onChange={handleChange}
-                  placeholder="Describe the case in detail..."
-                  rows={5}
-                  className="w-full px-3 py-2.5 inputBox resize-y"
-                  required
-                />
-              </div>
+            )}
+            <div className="flex flex-col gap-1.5 w-full">
+              <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                Page Url 
+              </label>
+              <input
+                type="text"
+                name="pageLink"
+                value={formData.pageLink || formData.pageUrl || ''}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFormData((prev) => ({
+                    ...prev,
+                    pageLink: val,
+                    pageUrl: val,
+                  }));
+                }}
+                placeholder="Enter Page URL"
+                className="w-full px-3 py-2.5 inputBox text-sm"
+              />
             </div>
           </div>
 
-          {/* ===== ATTACHMENTS ===== */}
-          <div>
-            <h2 className="text-lg font-semibold text-[#042E41] border-b border-gray-200 pb-2 mb-5 flex items-center">
-              <Paperclip size={18} className="mr-2" />
-              Attachments <span className="text-gray-400 text-sm font-normal ml-2">(Optional)</span>
+          {/* Card 3: Status & Tracking */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex flex-col gap-5">
+            <h2 className="text-sm textColor font-semibold">
+              Status & Tracking
             </h2>
 
-            <div className="border border-gray-200 rounded-xl overflow-hidden">
-              <div className="p-4 border-b border-gray-200">
-                <label className="text-sm font-medium text-gray-700">Document Type</label>
-                <Select
-                  options={documentTypeOptions}
-                  value={selectedDocumentType}
-                  onChange={(selected) => {
-                    setSelectedDocumentType(selected);
-                  }}
-                  placeholder="Select document type (optional)"
-                  isClearable
-                  className="react-select mt-1"
-                  classNamePrefix="react-select"
-                />
-              </div>
-              <div className="p-4">
-                <div className="border-2 border-dashed rounded-lg p-8 text-center relative transition-colors border-gray-300 hover:border-[#042E41]">
-                  <Upload size={32} className="text-gray-400 mx-auto mb-2" />
-                  <p className="text-sm text-gray-500">
-                    {selectedDocumentType
-                      ? 'Drop files here or click to browse'
-                      : 'Select a document type to choose a file'}
-                  </p>
-                  <input
-                    type="file"
-                    multiple
-                    onChange={handleFileUpload}
-                    accept="image/*"
-                    className="absolute inset-0 opacity-0 cursor-pointer"
-                  />
-                </div>
-              </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                Current Status <span className="text-red-500">*</span>
+              </label>
+              <Select
+                options={statusOptions}
+                name="status"
+                value={getSelectedOption(statusOptions, formData.status)}
+                onChange={handleSelectChange}
+                placeholder="Select status"
+                isClearable
+                required
+                styles={selectStyles}
+              />
+            </div>
 
-              {attachments.length > 0 && (
-                <div className="border-t border-gray-200 p-4 space-y-2">
-                  {attachments.map((att) => (
-                    <div
-                      key={att.id}
-                      className="flex items-center gap-3 p-2.5 bg-gray-50 rounded-lg border border-gray-200 hover:border-[#042E41]/30 transition-colors"
-                    >
-                      <div className="w-8 h-8 rounded bg-[#042E41]/10 flex items-center justify-center shrink-0">
-                        <FileText size={16} className="text-[#042E41]" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-gray-700 truncate">{att.name}</p>
-                        <p className="text-xs text-gray-400">
-                          {att.documentType ? `${att.documentType} · ` : ''}
-                          {(att.size / 1024).toFixed(1)} KB
-                        </p>
-                      </div>
-                      {att.previewUrl && (
-                        <img
-                          src={att.previewUrl}
-                          alt={att.name}
-                          className="w-12 h-12 object-cover rounded border border-gray-200"
-                        />
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => removeAttachment(att.id)}
-                        className="p-1 text-red-500 hover:bg-red-50 rounded transition-colors"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  ))}
+            {/* Static placeholders to visually match the layout without breaking flow */}
+            <div className="grid grid-cols-2 gap-4 mt-2">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">% Completed</label>
+                <div className="w-full bg-gray-200 rounded-full h-2.5 mt-3">
+                  <div className="bg-[#042E41] h-2.5 rounded-full" style={{ width: '40%' }}></div>
                 </div>
-              )}
+                <span className="text-xs text-gray-500 text-right">40%</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 mt-2">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">Source</label>
+                <input type="text" placeholder="Internal" className="w-full px-3 py-2 inputBox text-sm bg-gray-50" disabled />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">Reported By</label>
+                <input type="text" value={formData.reportedBy || formData.clientName} readOnly className="w-full px-3 py-2 inputBox text-sm bg-gray-50" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">Reported On</label>
+                <input type="text" value={new Date().toLocaleDateString()} readOnly className="w-full px-3 py-2 inputBox text-sm bg-gray-50" />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">Last Updated By</label>
+                <input type="text" value={loginUserData?.firstName || ''} readOnly className="w-full px-3 py-2 inputBox text-sm bg-gray-50" />
+              </div>
             </div>
           </div>
+        </div>
 
-          {/* ===== FORM ACTIONS ===== */}
-          <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-4 border-t border-gray-200">
-            <button
-              type="button"
-              onClick={handleReset}
-              className="w-full sm:w-auto px-6 py-2.5 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors font-medium"
-            >
-              Reset
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full sm:w-auto px-8 py-2.5 bg-linear-to-r from-[#042E41] to-[#063a4f] text-white rounded-lg font-semibold hover:shadow-lg hover:shadow-[#042E41]/25 transition-all disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              {loading ? (
-                <div>
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  {isEditMode ? 'Updating...' : 'Creating...'}
-                </div>
-              ) : isEditMode ? (
-                'Update Case'
-              ) : (
-                'Create Case'
-              )}
-            </button>
+        {/* ===== BOTTOM GRID (2 Columns) ===== */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Card 4: Documents */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex flex-col gap-4">
+            <h2 className="text-sm textColor font-semibold">
+              Documents
+            </h2>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">Document Type</label>
+              <Select
+                options={documentTypeOptions}
+                value={selectedDocumentType}
+                onChange={(selected) => setSelectedDocumentType(selected)}
+                placeholder="Select document type (optional)"
+                isClearable
+                styles={selectStyles}
+              />
+            </div>
+
+            <div className="border-2 border-dashed rounded-lg p-6 text-center relative transition-colors border-gray-300 hover:border-blue-500 bg-gray-50/50">
+              <Upload size={28} className="text-gray-400 mx-auto mb-2" />
+              <p className="text-sm text-gray-500 font-medium">
+                {selectedDocumentType ? 'Drop files here or click to browse' : 'Select a document type to choose a file'}
+              </p>
+              <p className="text-xs text-gray-400 mt-1">Max 10MB per file</p>
+              <input
+                type="file"
+                multiple
+                onChange={handleFileUpload}
+                accept="image/*"
+                className="absolute inset-0 opacity-0 cursor-pointer"
+              />
+            </div>
+
+            {attachments.length > 0 && (
+              <div className="space-y-2 mt-2">
+                {attachments.map((att) => (
+                  <div key={att.id} className="flex items-center gap-3 p-2.5 bg-gray-50 rounded-lg border border-gray-200 hover:border-blue-300 transition-colors">
+                    <div className="w-8 h-8 rounded bg-blue-100 flex items-center justify-center shrink-0">
+                      <FileText size={16} className="text-blue-600" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-700 truncate">{att.name}</p>
+                      <p className="text-xs text-gray-400">
+                        {att.documentType ? `${att.documentType} · ` : ''}
+                        {(att.size / 1024).toFixed(1)} KB
+                      </p>
+                    </div>
+                    {att.previewUrl && (
+                      <img src={att.previewUrl} alt={att.name} className="w-10 h-10 object-cover rounded border border-gray-200" />
+                    )}
+                    <button type="button" onClick={() => removeAttachment(att.id)} className="p-1.5 text-red-500 hover:bg-red-50 rounded transition-colors">
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
+
+          {/* Card 5: Reassignment / Escalation (Placeholder to match layout) */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex flex-col gap-4">
+            <h2 className="text-sm textColor font-semibold">
+              Reassignment / Escalation
+            </h2>
+            
+            <div className="flex flex-col gap-1.5 flex-1">
+              <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">Reason / Remarks</label>
+              <textarea
+                placeholder="Enter reason for reassignment or escalation..."
+                className="w-full px-3 py-2.5 inputBox text-sm resize-y flex-1 bg-gray-50"
+                disabled
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">Reassign To</label>
+                <input type="text" placeholder="Select user" className="w-full px-3 py-2 inputBox text-sm bg-gray-50" disabled />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">Reassign Date</label>
+                <input type="text" placeholder="Select date" className="w-full px-3 py-2 inputBox text-sm bg-gray-50" disabled />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ===== FORM ACTIONS (Mobile Only) ===== */}
+        <div className="flex sm:hidden items-center justify-end gap-3 pt-6 mt-6 border-t border-gray-200">
+          <button
+            type="button"
+            onClick={handleReset}
+            className="flex-1 px-6 py-2.5 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors font-medium text-sm"
+          >
+            Reset
+          </button>
+          <button
+            type="submit"
+            disabled={loading}
+            className="flex-1 px-8 py-2.5 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-all disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm"
+          >
+            {loading ? (
+              <>
+                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                {isEditMode ? 'Updating...' : 'Creating...'}
+              </>
+            ) : isEditMode ? (
+              'Update Case'
+            ) : (
+              'Create Case'
+            )}
+          </button>
         </div>
       </form>
     </div>

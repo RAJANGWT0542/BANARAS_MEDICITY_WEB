@@ -111,7 +111,7 @@ function DashboardHeader() {
           </div>
 
           {/* Working Time */}
-          {!attendance?.logoutAt ? (
+          {/* {!attendance?.logoutAt ? (
       <div className="dashboard-header-time mt-2">
         <div className="dashboard-header-time-display">
           
@@ -137,7 +137,7 @@ function DashboardHeader() {
         You've completed your work for today. See you tomorrow!
       </p>
     </div>
-    )}
+    )} */}
         </div>
 
         {/* Action Buttons */}
