@@ -21,6 +21,7 @@ import {
   FiUserCheck, // for Client Side Employee
 } from 'react-icons/fi';
 import { useAuth } from '../../../hook/AuthContext.jsx';
+import { MarsStroke, Workflow } from 'lucide-react';
 
 // ============================================================
 // CONSTANTS
@@ -108,20 +109,17 @@ const MENU_ITEMS = [
    {
     id: 'Duty Roaster',
     name: 'Duty Roaster',
-    icon: FiUserCheck, // ✅ client employee
+    icon: Workflow, // ✅ client employee
     path: '/duty-roaster',
   },
   {
     id: 'Master',
     name: 'Master',
-    icon: FiUserCheck, // ✅ client employee
+    icon: MarsStroke, // ✅ client employee
     path: '/master',
   },
 ];
 
-// ============================================================
-// SIDEBAR COMPONENT
-// ============================================================
 
 function SideBar({ isCollapsed, setIsCollapsed }) {
   const { logout, user, profileData } = useAuth();

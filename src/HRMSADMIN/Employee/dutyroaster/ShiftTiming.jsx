@@ -42,7 +42,7 @@ const ShiftTiming = () => {
   return (
     <div className="h-full border-b border-slate-300 lg:border-b-0 lg:border-r">
       <div className="bg-[#063b67] px-3 py-2">
-        <h3 className="text-xs font-bold text-white sm:text-sm">
+        <h3 className="text-[10px] font-semibold !text-white sm:text-sm ">
           Shift Timing & Codes
         </h3>
       </div>

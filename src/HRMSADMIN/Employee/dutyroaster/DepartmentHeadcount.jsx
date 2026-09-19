@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
-
-const API_URL =
-  "http://192.168.1.39:5006/api/duty-roster/department-employee-head-count";
+import { getTotalHeadCount } from "../../../../Api/hrms";
+import { useAuth } from "../../../../hook/AuthContext";
 
 const DepartmentHeadcount = () => {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const { user } = useAuth();
+
+  const companyId = user?.CompanyId || 5;
+  const branchId = user?.BranchId || 1;
 
   useEffect(() => {
     const fetchDepartmentHeadcount = async () => {
@@ -15,32 +17,20 @@ const DepartmentHeadcount = () => {
         setLoading(true);
         setError("");
 
-        const response = await axios.get(API_URL, {
-          params: {
-            companyId: 5,
-            branchId: 1,
-          },
-        });
+        const response = await getTotalHeadCount(companyId, branchId);
+        console.log("Department Headcount API Response:", response?.data);
 
-        console.log("Department Headcount API Response:", response.data);
-
-        if (response.data?.status !== 1) {
-          throw new Error(
-            response.data?.message ||
-              "Failed to fetch department headcount."
-          );
-        }
-
-        const departments = Array.isArray(response.data?.data)
-          ? response.data.data
+        // ✅ response.data IS already the array
+        const departments = Array.isArray(response?.data)
+          ? response.data
           : [];
-          const activeDepartments = departments.filter(
-  (department) => Number(department.EmployeeCount) > 0
-);
 
-setData(activeDepartments);
+        // Hide departments with 0 employees
+        const activeDepartments = departments.filter(
+          (department) => Number(department.EmployeeCount) > 0
+        );
 
-      
+        setData(activeDepartments);
       } catch (err) {
         console.error(
           "Department Headcount API Error:",
@@ -60,9 +50,9 @@ setData(activeDepartments);
     };
 
     fetchDepartmentHeadcount();
-  }, []);
+  }, [companyId, branchId]);
 
-  // Calculate the total from API employee counts.
+  // Calculate total from API employee counts
   const totalEmployees = data.reduce(
     (total, department) =>
       total + (Number(department.EmployeeCount) || 0),
@@ -72,7 +62,7 @@ setData(activeDepartments);
   return (
     <div className="h-full border-b border-slate-300 lg:border-b-0 lg:border-r">
       <div className="bg-[#063b67] px-3 py-2 text-center">
-        <h3 className="text-xs font-bold text-white sm:text-sm">
+        <h3 className="text-[10px] font-semibold !text-white sm:text-sm">
           Department Wise Headcount
         </h3>
       </div>

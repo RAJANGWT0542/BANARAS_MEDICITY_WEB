@@ -34,6 +34,8 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
   const [wfhRead, setWfhRead] = useState(null);
   const location = useLocation();
   const isAttendanceReportPage = location?.pathname?.includes('attendance-report');
+  const isDutyRoasterPage = location?.pathname?.includes('duty-roaster');
+  const showReportControls = isAttendanceReportPage || isDutyRoasterPage;
   const { data } = useSelector((state) => state.leaveApplications);
   const [departmentModal,setDepartMentModal] = useState(false)
 
@@ -105,7 +107,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
     <div className="h-full bg-white border-b border-gray-200 px-4 flex items-center justify-end shadow-sm transition-all duration-300">
       {/* Right */}
       <div className="flex items-center gap-4">
-        {isAttendanceReportPage && (
+        {showReportControls && (
           <div className="flex items-center gap-2">
             <select
               value={attendanceMonth}
@@ -148,7 +150,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
                   <span>Downloading...</span>
                 </>
               ) : (
-                <span>Download Attendance Report</span>
+                <span>{isDutyRoasterPage ? 'Download Duty Roster' : 'Download Attendance Report'}</span>
               )}
             </button>
           </div>

@@ -1,191 +1,233 @@
 import { useEffect, useRef, useState } from "react";
-import axios from "axios";
 import html2canvas from "html2canvas-pro";
 import jsPDF from "jspdf";
 
 import RosterHeader from "./RosterHeader";
 import RosterTable from "./RosterTable";
 import RosterFooter from "./RosterFooter";
-
-const API_URL =
-  "http://192.168.1.39:5006/api/duty-roster/duty-roster";
+import { useAuth } from "../../../../hook/AuthContext";
+import { getDutyRoasterApi } from "../../../../Api/hrms";
 
 const DutyRoaster = () => {
+  const {
+    user,
+    attendanceMonth,
+    attendanceYear,
+    selectedDepartment,
+    download,
+    setDownload,
+    setIsDownloading: setIsDownloadingContext,
+  } = useAuth();
+
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [downloading, setDownloading] = useState(false);
-
   const rosterRef = useRef(null);
+  const companyId = user?.CompanyId || 5;
+  const branchId = user?.BranchId || 1;
+  const year = attendanceYear || 2026;
+  const month = attendanceMonth || 9;
+  const departmentId = selectedDepartment?.DepartmentId || null;
 
-  const companyId = 5;
-  const branchId = 1;
-  const year = 2026;
-  const month = 9;
+  console.log("all departmwnt ",selectedDepartment)
 
-  // ================= FETCH DUTY ROSTER =================
+  const MONTH_NAMES = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+  ];
+  const monthName = MONTH_NAMES[(Number(month) || 9) - 1] || "September";
+  const locationName = user?.BranchName || user?.LocationName || user?.Location || "Head Office";
+
+  const updateDownloadingState = (val) => {
+    setDownloading(val);
+    if (typeof setIsDownloadingContext === 'function') {
+      setIsDownloadingContext(val);
+    }
+  };
+
   useEffect(() => {
     const fetchDutyRoster = async () => {
-      try {
+    try {
         setLoading(true);
         setError("");
-
-        const response = await axios.get(API_URL, {
-          params: {
+        const response = await getDutyRoasterApi({
             companyId,
             branchId,
-            year,
             month,
-          },
+            year,
+            departmentId ,
         });
 
-        console.log("FULL DUTY ROSTER RESPONSE:", response.data);
+        console.log("FULL DUTY ROSTER RESPONSE:", response);
 
-        const responseData = response.data?.data;
+        // ---- Normalize the response into a plain array ----
+        let employeeList = [];
 
-        const employeeList = Array.isArray(responseData)
-          ? responseData
-          : Array.isArray(responseData?.employees)
-            ? responseData.employees
-            : [];
+        if (Array.isArray(response)) {
+            employeeList = response;
+        } else if (Array.isArray(response?.data)) {
+            employeeList = response.data;
+        } else if (Array.isArray(response?.data?.employees)) {
+            employeeList = response.data.employees;
+        } else if (Array.isArray(response?.employees)) {
+            employeeList = response.employees;
+        }
+
+        // Optionally check API-level failure
+        if (response?.status === 0) {
+            setError(response?.message || "Failed to load duty roster.");
+            setEmployees([]);
+            return;
+        }
 
         console.log("EMPLOYEE RECORDS:", employeeList);
         console.log("TOTAL EMPLOYEES:", employeeList.length);
 
         setEmployees(employeeList);
-      } catch (err) {
+    } catch (err) {
         console.error(
-          "Failed to fetch duty roster:",
-          err.response?.data || err.message
+            "Failed to fetch duty roster:",
+            err?.response?.data || err?.message
         );
-
-        setError("Unable to load duty roster. Please try again.");
+        setError(
+            err?.response?.data?.message ||
+            "Unable to load duty roster. Please try again."
+        );
         setEmployees([]);
-      } finally {
+    } finally {
         setLoading(false);
-      }
-    };
+    }
+};
 
     fetchDutyRoster();
-  }, []);
+  }, [attendanceMonth, attendanceYear, selectedDepartment, user]);
+
+  // ================= LISTEN FOR TOPNAV DOWNLOAD TRIGGER =================
+  useEffect(() => {
+    if (download) {
+      setDownload(false);
+      if (employees.length > 0 && !downloading) {
+        handleDownloadPDF();
+      }
+    }
+  }, [download, employees.length, downloading]);
 
   // ================= DOWNLOAD PDF =================
- const handleDownloadPDF = async () => {
-  if (!rosterRef.current || loading || employees.length === 0) {
-    return;
-  }
+  const handleDownloadPDF = async () => {
+    if (!rosterRef.current || loading || employees.length === 0) {
+      return;
+    }
 
-  try {
-    setDownloading(true);
+    try {
+      updateDownloadingState(true);
 
-    const element = rosterRef.current;
+      const element = rosterRef.current;
 
-    // Wait for images to load before capturing.
-    const images = Array.from(element.querySelectorAll("img"));
+      // Wait for images to load before capturing.
+      const images = Array.from(element.querySelectorAll("img"));
 
-    await Promise.all(
-      images.map((image) => {
-        if (image.complete) {
-          return Promise.resolve();
-        }
+      await Promise.all(
+        images.map((image) => {
+          if (image.complete) {
+            return Promise.resolve();
+          }
 
-        return new Promise((resolve) => {
-          image.onload = resolve;
-          image.onerror = resolve;
-        });
-      })
-    );
+          return new Promise((resolve) => {
+            image.onload = resolve;
+            image.onerror = resolve;
+          });
+        })
+      );
 
-    const contentWidth = element.scrollWidth;
-    const contentHeight = element.scrollHeight;
+      const contentWidth = element.scrollWidth;
+      const contentHeight = element.scrollHeight;
 
-    // Capture complete roster content.
-    const canvas = await html2canvas(element, {
-      scale: 2,
-      useCORS: true,
-      allowTaint: false,
-      backgroundColor: "#ffffff",
-      logging: false,
-      width: contentWidth,
-      height: contentHeight,
+      // Capture complete roster content.
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: "#ffffff",
+        logging: false,
+        width: contentWidth,
+        height: contentHeight,
 
-      windowWidth: Math.max(
-        document.documentElement.clientWidth,
-        contentWidth
-      ),
+        windowWidth: Math.max(
+          document.documentElement.clientWidth,
+          contentWidth
+        ),
 
-      windowHeight: Math.max(
-        document.documentElement.clientHeight,
-        contentHeight
-      ),
+        windowHeight: Math.max(
+          document.documentElement.clientHeight,
+          contentHeight
+        ),
 
-      onclone: (clonedDocument) => {
-        const clonedElement = clonedDocument.querySelector(
-          "[data-roster-capture]"
-        );
+        onclone: (clonedDocument) => {
+          const clonedElement = clonedDocument.querySelector(
+            "[data-roster-capture]"
+          );
 
-        if (clonedElement) {
-          clonedElement.style.width = `${contentWidth}px`;
-          clonedElement.style.maxWidth = "none";
-          clonedElement.style.height = "auto";
-          clonedElement.style.overflow = "visible";
-        }
-      },
-    });
+          if (clonedElement) {
+            clonedElement.style.width = `${contentWidth}px`;
+            clonedElement.style.maxWidth = "none";
+            clonedElement.style.height = "auto";
+            clonedElement.style.overflow = "visible";
+          }
+        },
+      });
 
-    const imageData = canvas.toDataURL("image/png");
+      const imageData = canvas.toDataURL("image/png");
 
-    // Create a single landscape A4 PDF page.
-    const pdf = new jsPDF({
-      orientation: "landscape",
-      unit: "mm",
-      format: "a4",
-      compress: true,
-    });
+      // Create a single landscape A4 PDF page.
+      const pdf = new jsPDF({
+        orientation: "landscape",
+        unit: "mm",
+        format: "a4",
+        compress: true,
+      });
 
-    const pageWidth = pdf.internal.pageSize.getWidth();
-    const pageHeight = pdf.internal.pageSize.getHeight();
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
 
-    // Calculate scale to fit the complete roster on ONE page.
-    const scale = Math.min(
-      pageWidth / canvas.width,
-      pageHeight / canvas.height
-    );
+      // Calculate scale to fit the complete roster on ONE page.
+      const scale = Math.min(
+        pageWidth / canvas.width,
+        pageHeight / canvas.height
+      );
 
-    const imageWidth = canvas.width * scale;
-    const imageHeight = canvas.height * scale;
+      const imageWidth = canvas.width * scale;
+      const imageHeight = canvas.height * scale;
 
-    // Center the roster horizontally and vertically.
-    const x = (pageWidth - imageWidth) / 2;
-    const y = (pageHeight - imageHeight) / 2;
+      // Center the roster horizontally and vertically.
+      const x = (pageWidth - imageWidth) / 2;
+      const y = (pageHeight - imageHeight) / 2;
 
-    pdf.addImage(
-      imageData,
-      "PNG",
-      x,
-      y,
-      imageWidth,
-      imageHeight,
-      undefined,
-      "FAST"
-    );
+      pdf.addImage(
+        imageData,
+        "PNG",
+        x,
+        y,
+        imageWidth,
+        imageHeight,
+        undefined,
+        "FAST"
+      );
 
-    // Download single-page PDF.
-    const fileName = `Employee_Duty_Roster_${year}_${String(
-      month
-    ).padStart(2, "0")}.pdf`;
+      // Download single-page PDF.
+      const fileName = `Employee_Duty_Roster_${monthName}_${year}.pdf`;
 
-    pdf.save(fileName);
+      pdf.save(fileName);
 
-  } catch (err) {
-    console.error("PDF download failed:", err);
+    } catch (err) {
+      console.error("PDF download failed:", err);
 
-    alert("Unable to download PDF. Please try again.");
+      alert("Unable to download PDF. Please try again.");
 
-  } finally {
-    setDownloading(false);
-  }
-};
+    } finally {
+      updateDownloadingState(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#f1f5f9]">
@@ -201,54 +243,9 @@ const DutyRoaster = () => {
               employees.length === 0 ||
               downloading
             }
-            className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className=""
           >
-            {downloading ? (
-              <>
-                <svg
-                  className="h-4 w-4 animate-spin"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  />
-
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-                  />
-                </svg>
-
-                Generating PDF...
-              </>
-            ) : (
-              <>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
-                  <path d="M7 10l5 5 5-5M12 15V3" />
-                </svg>
-
-                Download PDF
-              </>
-            )}
+            
           </button>
         </div>
 
@@ -259,7 +256,11 @@ const DutyRoaster = () => {
           className="bg-white"
         >
           {/* ================= HEADER ================= */}
-          <RosterHeader />
+          <RosterHeader
+            month={`${monthName} - ${year}`}
+            location={locationName}
+            departmentName={selectedDepartment?.DepartmentName}
+          />
 
           {/* ================= MAIN CONTENT ================= */}
           <main className="px-2 pb-4 sm:px-3 lg:px-4">

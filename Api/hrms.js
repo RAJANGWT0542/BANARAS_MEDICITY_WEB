@@ -573,15 +573,11 @@ export const getMonthlyAttendanceReportApi = async (payload) => {
 };
 
 // get duty roaster
+// duty-roster/duty-roster?companyId=5&branchId=1&year=2026&month=9
 
-export const getDutyRoasterApi=async(companyId,branchId,year,month)=>{
-const response = await axiosInstance.get('Common/monthly-all', {
-  params: {
-    companyId: companyId,
-    branchId: branchId,
-    year: year,
-    month: month,
-  },
+export const getDutyRoasterApi=async(payload)=>{
+const response = await axiosInstance.get('duty-roster/duty-roster', {
+  params: payload,
 });
 return response?.data; // full axios response with .data, .status, etc.
 
@@ -607,3 +603,12 @@ export const addNewBranchApi=async(payload)=>{
   const response=await axiosInstance.post(`Company/AddBranch`,payload)
   return response.data;
 }
+
+
+// get totalhead count 
+
+export const getTotalHeadCount=async( companyId,branchId)=>{
+  const response=await axiosInstance.get(`duty-roster/department-employee-head-count?companyId=${companyId}&branchId=${branchId}`)
+  return response.data;
+}
+
