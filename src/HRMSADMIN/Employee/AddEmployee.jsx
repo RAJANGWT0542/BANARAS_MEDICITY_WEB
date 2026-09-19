@@ -26,6 +26,7 @@ import {
   addemployeeApi,
   getAllBranchbyconpanyId,
   getAllRoles,
+  getAllShifts,
 } from '../../../Api/hrms';
 import { useAuth } from '../../../hook/AuthContext';
 
@@ -54,6 +55,7 @@ const AddEmployee = () => {
   const [designationSearch, setDesignationSearch] = useState('');
   const [genderSearch, setGenderSearch] = useState('');
   const [roleSearch, setRoleSearch] = useState('');
+  const [shiftSearch, setShiftSearch] = useState('');
 
   // Modal states
   const [showGenderModal, setShowGenderModal] = useState(false);
@@ -61,6 +63,7 @@ const AddEmployee = () => {
   const [showDepartmentModal, setShowDepartmentModal] = useState(false);
   const [showDesignationModal, setShowDesignationModal] = useState(false);
   const [showRoleModal, setShowRoleModal] = useState(false);
+  const [showShiftModal, setShowShiftModal] = useState(false);
 
   // Selected values
   const [selectedGender, setSelectedGender] = useState('Male');
@@ -68,6 +71,9 @@ const AddEmployee = () => {
   const [selectedDepartment, setSelectedDepartment] = useState(null);
   const [selectedDesignation, setSelectedDesignation] = useState(null);
   const [selectedRole, setSelectedRole] = useState(null);
+  const [selectedShift, setSelectedShift] = useState(null);
+
+  const [shiftData, setShiftData] = useState([]);
 
   // Refs for search inputs
   const branchSearchRef = useRef(null);
@@ -75,6 +81,7 @@ const AddEmployee = () => {
   const designationSearchRef = useRef(null);
   const genderSearchRef = useRef(null);
   const roleSearchRef = useRef(null);
+  const shiftSearchRef = useRef(null);
 
   const [formData, setFormData] = useState({
     userName: '',
@@ -118,6 +125,7 @@ const AddEmployee = () => {
 
   // Fetch branch data
   useEffect(() => {
+    fetchAllShift();
     if (companyId) {
       fetchBranchData();
       fetchDepartmentData();
@@ -132,8 +140,24 @@ const AddEmployee = () => {
     } else {
       setDesignationData([]);
       setSelectedDesignation(null);
+   
     }
   }, [selectedDepartment]);
+
+  const fetchAllShift = async () => {
+    try {
+      const response = await getAllShifts();
+      console.log('shifts', response);
+      if (Array.isArray(response)) {
+        setShiftData(response);
+      } else if (response?.status === 1 || response?.status === '1') {
+        setShiftData(response?.data || []);
+      }
+    } catch (error) {
+      console.error('Error fetching shifts:', error);
+      toast.error(error?.response?.data?.Message || 'Failed to fetch shifts');
+    }
+  };
 
   const fetchBranchData = async () => {
     const payload = {
@@ -154,7 +178,9 @@ const AddEmployee = () => {
     try {
       const response = await getAllRoles();
       console.log('roles', response);
-      if (response?.status === 1 || response?.status === '1') {
+      if (Array.isArray(response)) {
+        setRoleData(response);
+      } else if (response?.status === 1 || response?.status === '1') {
         setRoleData(response?.data || []);
       }
     } catch (error) {
@@ -229,6 +255,15 @@ const AddEmployee = () => {
     );
   };
 
+  const getFilteredShifts = () => {
+    if (!shiftSearch.trim()) return shiftData;
+    return shiftData.filter(
+      (shift) =>
+        shift.ShiftName?.toLowerCase().includes(shiftSearch.toLowerCase()) ||
+        shift.ShiftCode?.toLowerCase().includes(shiftSearch.toLowerCase())
+    );
+  };
+
   useEffect(() => {
     if (selectedBranch?.BranchId) {
       setFormData((prev) => ({
@@ -300,6 +335,7 @@ const AddEmployee = () => {
       case 0:
         if (
           !formData.roleId ||
+          !formData.shiftId ||
           !formData.firstName ||
           !formData.lastName ||
           !formData.email ||
@@ -347,7 +383,7 @@ const AddEmployee = () => {
         branchId: parseInt(formData.branchId),
         departmentId: parseInt(formData.departmentId),
         designationId: parseInt(formData.designationId),
-        shiftId: 1,
+        shiftId: parseInt(formData.shiftId) || selectedShift?.ShiftId || 1,
         reportingManagerId: null,
         firstName: formData.firstName,
         middleName: formData.middleName || null,
@@ -405,13 +441,24 @@ const AddEmployee = () => {
         <p className="text-xs text-gray-500 mt-1">Enter the employee's personal details</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
         <SelectTrigger
           label="Role"
           required
           value={selectedRole?.RoleName}
           placeholder="Select Role"
           onClick={() => setShowRoleModal(true)}
+        />
+        <SelectTrigger
+          label="Shift"
+          required
+          value={
+            selectedShift
+              ? `${selectedShift.ShiftName} (${selectedShift.StartTime} - ${selectedShift.EndTime})`
+              : ''
+          }
+          placeholder="Select Shift"
+          onClick={() => setShowShiftModal(true)}
         />
       </div>
 
@@ -772,6 +819,15 @@ const AddEmployee = () => {
               label="Name"
               value={`${formData.firstName} ${formData.middleName || ''} ${formData.lastName}`}
             />
+            <ReviewRow label="Role" value={selectedRole?.RoleName} />
+            <ReviewRow
+              label="Shift"
+              value={
+                selectedShift
+                  ? `${selectedShift.ShiftName} (${selectedShift.StartTime} - ${selectedShift.EndTime})`
+                  : 'N/A'
+              }
+            />
             <ReviewRow label="Email" value={formData.email} />
             <ReviewRow label="Mobile" value={formData.mobileNo} />
             <ReviewRow label="Gender" value={formData.gender} />
@@ -940,6 +996,25 @@ const AddEmployee = () => {
       />
 
       <SearchableSelect
+        isOpen={showShiftModal}
+        onClose={() => setShowShiftModal(false)}
+        title="Select Shift"
+        searchValue={shiftSearch}
+        onSearchChange={setShiftSearch}
+        items={getFilteredShifts()}
+        onSelect={(shift) => {
+          setSelectedShift(shift);
+          handleInputChange('shiftId', shift.ShiftId);
+          setShowShiftModal(false);
+          setShiftSearch('');
+        }}
+        searchRef={shiftSearchRef}
+        getDisplayLabel={(shift) =>
+          `${shift.ShiftName} (${shift.StartTime} - ${shift.EndTime})`
+        }
+      />
+
+      <SearchableSelect
         isOpen={showGenderModal}
         onClose={() => setShowGenderModal(false)}
         title="Select Gender"
@@ -1020,6 +1095,7 @@ const SearchableSelect = ({
   onSelect,
   searchRef,
   displayKey,
+  getDisplayLabel,
   loading: itemsLoading,
 }) => {
   if (!isOpen) return null;
@@ -1074,14 +1150,18 @@ const SearchableSelect = ({
             </div>
           ) : (
             <div className="space-y-1">
-              {items.map((item) => (
+              {items.map((item, idx) => (
                 <button
-                  key={item.id || item.DepartmentId || item.DesignationId || item}
+                  key={item.id || item.ShiftId || item.RoleId || item.DepartmentId || item.DesignationId || idx}
                   onClick={() => onSelect(item)}
                   className="w-full text-left px-4 py-2.5 hover:bg-[#4189d181] hover:text-white rounded-lg transition flex items-center gap-3 group"
                 >
                   <span className="text-sm text-gray-700 group-hover:text-[#083a6d]">
-                    {typeof item === 'string' ? item : item[displayKey]}
+                    {typeof item === 'string'
+                      ? item
+                      : getDisplayLabel
+                      ? getDisplayLabel(item)
+                      : item[displayKey]}
                   </span>
                 </button>
               ))}

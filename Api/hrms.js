@@ -554,3 +554,56 @@ export const updateEmployeeByEmployeeId=async(payload)=>{
   return response.data;
 }
 
+
+// get all shifts 
+
+export const getAllShifts=async()=>{
+const response=await axiosInstance.get(`Company/get-all-shift`)
+return response.data;
+}
+
+
+// get monthly attendance report 
+
+export const getMonthlyAttendanceReportApi = async (payload) => {
+  const response = await axiosInstance.get('Common/monthly-all', {
+    params: payload,
+  });
+  return response?.data; // full axios response with .data, .status, etc.
+};
+
+// get duty roaster
+
+export const getDutyRoasterApi=async(companyId,branchId,year,month)=>{
+const response = await axiosInstance.get('Common/monthly-all', {
+  params: {
+    companyId: companyId,
+    branchId: branchId,
+    year: year,
+    month: month,
+  },
+});
+return response?.data; // full axios response with .data, .status, etc.
+
+}
+
+
+// get all company
+
+export const getAllCompanyApi=async()=>{
+const response=await axiosInstance.get(`Company/get-all-company`)
+return response.data;
+}
+
+// add company 
+
+export const addCompanyApi=async(payload)=>{
+const response=await axiosInstance.post(`Company/AddCompany`,payload)
+return response.data;
+}
+
+// add branch 
+export const addNewBranchApi=async(payload)=>{
+  const response=await axiosInstance.post(`Company/AddBranch`,payload)
+  return response.data;
+}

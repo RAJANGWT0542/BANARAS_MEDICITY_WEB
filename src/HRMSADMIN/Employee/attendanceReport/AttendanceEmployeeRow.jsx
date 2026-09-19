@@ -45,25 +45,25 @@ const AttendanceEmployeeRow = ({
   };
 
   return (
-    <tr className="h-[25px] bg-white">
+    <tr className="bg-white hover:bg-slate-50 border-b border-[#cfd6da]">
 
       {/* ================= S.NO. ================= */}
-      <td className="h-[25px] w-[40px] min-w-[40px] border border-[#cfd6da] bg-white px-1 text-center align-middle text-[9px] font-medium text-slate-700">
+      <td className="sticky left-0 z-10 w-[45px] min-w-[45px] border border-[#cfd6da] bg-white px-1 py-1.5 text-center align-middle text-[10px] font-medium text-slate-800 shadow-[1px_0_0_0_#cfd6da]">
         {employee?.SNo ?? employee?.EmployeeId ?? "-"}
       </td>
 
       {/* ================= EMPLOYEE NAME ================= */}
-      <td className="h-[25px] w-[125px] min-w-[125px] border border-[#cfd6da] bg-white px-2 text-left align-middle text-[9px] font-medium text-slate-700">
+      <td className="sticky left-[45px] z-10 w-[140px] min-w-[140px] border border-[#cfd6da] bg-white px-2 py-1.5 text-left align-middle text-[10px] font-medium text-slate-800 truncate shadow-[1px_0_0_0_#cfd6da]">
         {employee?.EmployeeName || "-"}
       </td>
 
       {/* ================= EMPLOYEE ID ================= */}
-      <td className="h-[25px] w-[95px] min-w-[95px] border border-[#cfd6da] bg-white px-1 text-center align-middle text-[9px] font-medium text-slate-700">
+      <td className="sticky left-[185px] z-10 w-[90px] min-w-[90px] border border-[#cfd6da] bg-white px-1 py-1.5 text-center align-middle text-[10px] font-medium text-slate-800 shadow-[1px_0_0_0_#cfd6da]">
         {employee?.EmployeeCode || employee?.EmployeeId || "-"}
       </td>
 
       {/* ================= DESIGNATION ================= */}
-      <td className="h-[25px] w-[112px] min-w-[112px] border border-[#cfd6da] bg-white px-1 text-left align-middle text-[9px] font-medium text-slate-700">
+      <td className="sticky left-[275px] z-10 w-[120px] min-w-[120px] border border-[#cfd6da] bg-white px-1.5 py-1.5 text-left align-middle text-[9px] font-medium text-slate-800 leading-tight shadow-[1px_0_0_0_#cfd6da]">
         {employee?.DesignationName || "-"}
       </td>
 
@@ -87,27 +87,27 @@ const AttendanceEmployeeRow = ({
       })}
 
       {/* ================= PRESENT ================= */}
-      <td className="h-[25px] w-[45px] min-w-[45px] border border-[#cfd6da] bg-white text-center align-middle text-[9px] font-medium text-slate-700">
+      <td className="w-[48px] min-w-[48px] border border-[#cfd6da] bg-white px-1 py-1.5 text-center align-middle text-[10px] font-semibold text-slate-800">
         {employee?.PresentDays ?? 0}
       </td>
 
       {/* ================= ABSENT ================= */}
-      <td className="h-[25px] w-[45px] min-w-[45px] border border-[#cfd6da] bg-white text-center align-middle text-[9px] font-medium text-slate-700">
+      <td className="w-[48px] min-w-[48px] border border-[#cfd6da] bg-white px-1 py-1.5 text-center align-middle text-[10px] font-semibold text-slate-800">
         {employee?.AbsentDays ?? 0}
       </td>
 
       {/* ================= LEAVE ================= */}
-      <td className="h-[25px] w-[42px] min-w-[42px] border border-[#cfd6da] bg-white text-center align-middle text-[9px] font-medium text-slate-700">
+      <td className="w-[48px] min-w-[48px] border border-[#cfd6da] bg-white px-1 py-1.5 text-center align-middle text-[10px] font-semibold text-slate-800">
         {employee?.LeaveDays ?? 0}
       </td>
 
       {/* ================= HALF DAY ================= */}
-      <td className="h-[25px] w-[52px] min-w-[52px] border border-[#cfd6da] bg-white text-center align-middle text-[9px] font-medium text-slate-700">
+      <td className="w-[52px] min-w-[52px] border border-[#cfd6da] bg-white px-1 py-1.5 text-center align-middle text-[10px] font-semibold text-slate-800">
         {employee?.HalfDays ?? 0}
       </td>
 
       {/* ================= TOTAL DAYS ================= */}
-      <td className="sticky right-0 z-20 h-[25px] w-[52px] min-w-[52px] border border-[#cfd6da] bg-white text-center align-middle text-[9px] font-medium text-slate-700">
+      <td className="w-[55px] min-w-[55px] border border-[#cfd6da] bg-white px-1 py-1.5 text-center align-middle text-[10px] font-semibold text-slate-800">
         {employee?.TotalDays ?? attendanceDays.length}
       </td>
 

@@ -3,18 +3,41 @@ import { Menu, Bell, User } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getEmployeeLeaveApplications } from '../../app/features/LeaveRequest/leaveApplicationsSlice';
 import { useAuth } from '../../../hook/AuthContext';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { FcLeave } from 'react-icons/fc';
 import { FaLaptop } from 'react-icons/fa';
-import { getEmployeeDeatilsByEmployeeId, getEmployeeWorkFromHomeApplication } from '../../../Api/hrms';
+import { getDepartments, getEmployeeDeatilsByEmployeeId, getEmployeeWorkFromHomeApplication } from '../../../Api/hrms';
+import Modal from '../../components/Modal';
+import AllDepartment from './AllDepartment';
 
 function TopNav({ isCollapsed, setIsCollapsed }) {
   const dispatch = useDispatch();
-  const { fromDate, toDate, refreshKey, profileData, setProfileData, user } = useAuth();
+  const {
+    fromDate,
+    toDate,
+    refreshKey,
+    profileData,
+    setProfileData,
+    user,
+    setDownload,
+    isDownloading,
+    attendanceMonth,
+    setAttendanceMonth,
+    attendanceYear,
+    setAttendanceYear,
+    selectedDepartment,
+    setSelectedDepartment,
+  } = useAuth();
   const employeeId = user?.EmployeeId;
+  const companyId= user?.CompanyId
+  const brachId= user?.BranchId
   const [wfhRead, setWfhRead] = useState(null);
-
+  const location = useLocation();
+  const isAttendanceReportPage = location?.pathname?.includes('attendance-report');
   const { data } = useSelector((state) => state.leaveApplications);
+  const [departmentModal,setDepartMentModal] = useState(false)
+
+
 
   // Fetch leave applications
   useEffect(() => {
@@ -31,6 +54,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
       getAllWFHApplication();
     }
   }, [dispatch, refreshKey, employeeId]);
+
 
   const getAllWFHApplication = async () => {
     const paylod = {
@@ -59,15 +83,76 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
     }
   };
 
+  const months = [
+    { value: 1, label: 'January' },
+    { value: 2, label: 'February' },
+    { value: 3, label: 'March' },
+    { value: 4, label: 'April' },
+    { value: 5, label: 'May' },
+    { value: 6, label: 'June' },
+    { value: 7, label: 'July' },
+    { value: 8, label: 'August' },
+    { value: 9, label: 'September' },
+    { value: 10, label: 'October' },
+    { value: 11, label: 'November' },
+    { value: 12, label: 'December' },
+  ];
+
+  const years = [2024, 2025, 2026, 2027, 2028];
+
   const unreadLeaveCount = data?.records?.filter((item) => item.IsRead === false).length || 0;
   return (
     <div className="h-full bg-white border-b border-gray-200 px-4 flex items-center justify-end shadow-sm transition-all duration-300">
       {/* Right */}
       <div className="flex items-center gap-4">
+        {isAttendanceReportPage && (
+          <div className="flex items-center gap-2">
+            <select
+              value={attendanceMonth}
+              onChange={(e) => setAttendanceMonth(Number(e.target.value))}
+              className="px-2.5 py-1.5 border border-gray-300 rounded-md text-xs font-semibold text-gray-700 bg-white focus:outline-none focus:ring-1 focus:ring-[#063b67]"
+            >
+              {months.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
 
-        <button className='addButton px-4 py-2'>
-          download Attendance report
-        </button>
+            <select
+              value={attendanceYear}
+              onChange={(e) => setAttendanceYear(Number(e.target.value))}
+              className="px-2.5 py-1.5 border border-gray-300 rounded-md text-xs font-semibold text-gray-700 bg-white focus:outline-none focus:ring-1 focus:ring-[#063b67]"
+             >
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select> 
+            <button
+              onClick={() => setDepartMentModal(true)}
+              className="addButton px-3 py-2 text-xs font-semibold flex items-center gap-1"
+            >
+              <span>{selectedDepartment?.DepartmentName || '-- Select Department--'}</span>
+            </button>
+
+            <button
+              onClick={() => setDownload(true)}
+              disabled={isDownloading}
+              className="addButton px-4 py-2 text-xs font-semibold text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+            >
+              {isDownloading ? (
+                <>
+                  <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <span>Downloading...</span>
+                </>
+              ) : (
+                <span>Download Attendance Report</span>
+              )}
+            </button>
+          </div>
+        )}
         <Link
           to="/work-from-home-applications"
           className="relative p-2 rounded-full bgColor text-gray-600 transition-colors pointer"
@@ -112,6 +197,20 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
           )}
         </div>
       </div>
+      <Modal
+        isOpen={departmentModal}
+        onClose={() => setDepartMentModal(false)}
+        title="All Departments"
+        maxWidth="max-w-4xl"
+      >
+        <AllDepartment
+          selectedDepartment={selectedDepartment}
+          onSelect={(dept) => {
+            setSelectedDepartment(dept);
+            setDepartMentModal(false);
+          }}
+        />
+      </Modal>
     </div>
   );
 }

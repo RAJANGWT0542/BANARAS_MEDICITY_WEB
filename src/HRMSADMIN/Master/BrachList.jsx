@@ -1,0 +1,182 @@
+import React, { useEffect, useState } from 'react';
+import { useAuth } from '../../../hook/AuthContext';
+import { getAllBranchbyconpanyId } from '../../../Api/hrms';
+import Modal from '../../components/Modal';
+import AddBranch from './AddBranch';
+
+function BrachList() {
+    const { user } = useAuth();
+    const companyId = user?.CompanyId;
+
+    const [branchList, setBranchList] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [isModalOpen, setIsModalOpen] = useState(false);
+
+    const getBranchList = async () => {
+        const payload = { companyId };
+        try {
+            setLoading(true);
+            const response = await getAllBranchbyconpanyId(payload);
+            if (response.status === 1) {
+                setBranchList(response.data || []);
+            }
+        } catch (error) {
+            console.log(error, 'error');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        getBranchList();
+    }, []);
+
+
+
+    return (
+        <div className="w-full">
+            {/* ============ HEADER ============ */}
+            <div className="flex items-center justify-between mb-4">
+                <div>
+                    <h1 className="text-lg font-bold text-[#042E41]">
+                        Branch List
+                    </h1>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                        Total: {branchList.length} branch
+                        {branchList.length !== 1 ? 'es' : ''}
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    onClick={() => setIsModalOpen(true)}
+                    className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white addButton"
+                >
+                    <span className="text-base leading-none">+</span>
+                    Add Branch
+                </button>
+            </div>
+
+            {/* ============ TABLE ============ */}
+            {loading ? (
+                <div className="flex items-center justify-center h-40 text-slate-500 text-sm">
+                    Loading branches...
+                </div>
+            ) : (
+                <div className="overflow-x-auto border border-slate-200 rounded-md">
+                    <table className="min-w-full text-sm">
+                        <thead className="bg-slate-50 text-slate-600">
+                            <tr>
+                                <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">#</th>
+                                <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Branch Name</th>
+                                <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Code</th>
+                                <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Type</th>
+                                <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Manager</th>
+                                <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Email</th>
+                                <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Phone</th>
+                                <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">City</th>
+                                <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">State</th>
+                                <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Country</th>
+                                <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Head Office</th>
+                                <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                            {branchList.length === 0 ? (
+                                <tr>
+                                    <td
+                                        colSpan={12}
+                                        className="px-4 py-8 text-center text-slate-400"
+                                    >
+                                        No branches found.
+                                    </td>
+                                </tr>
+                            ) : (
+                                branchList.map((branch, index) => (
+                                    <tr
+                                        key={branch.BranchId}
+                                        className="hover:bg-slate-50 transition"
+                                    >
+                                        <td className="px-4 py-3 text-slate-500">
+                                            {index + 1}
+                                        </td>
+                                        <td className="px-4 py-3 font-semibold text-[#042E41]">
+                                            {branch.BranchName || '-'}
+                                            {branch.BranchShortName && (
+                                                <span className="ml-2 text-xs text-slate-400">
+                                                    ({branch.BranchShortName})
+                                                </span>
+                                            )}
+                                        </td>
+                                        <td className="px-4 py-3 text-slate-700">
+                                            {branch.BranchCode || '-'}
+                                        </td>
+                                        <td className="px-4 py-3 text-slate-700">
+                                            <span className="inline-block px-2 py-0.5 text-xs font-medium rounded bg-slate-100 text-slate-700">
+                                                {branch.BranchType || '-'}
+                                            </span>
+                                        </td>
+                                        <td className="px-4 py-3 text-slate-700">
+                                            {branch.ManagerName || '-'}
+                                        </td>
+                                        <td className="px-4 py-3 text-slate-700">
+                                            {branch.Email || '-'}
+                                        </td>
+                                        <td className="px-4 py-3 text-slate-700 whitespace-nowrap">
+                                            {branch.PhoneNo || '-'}
+                                        </td>
+                                        <td className="px-4 py-3 text-slate-700">
+                                            {branch.City || '-'}
+                                        </td>
+                                        <td className="px-4 py-3 text-slate-700">
+                                            {branch.State || '-'}
+                                        </td>
+                                        <td className="px-4 py-3 text-slate-700">
+                                            {branch.Country || '-'}
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            {branch.IsHeadOffice ? (
+                                                <span className="inline-block px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-700">
+                                                    Yes
+                                                </span>
+                                            ) : (
+                                                <span className="text-xs text-slate-400">
+                                                    No
+                                                </span>
+                                            )}
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <span
+                                                className={`inline-block px-2 py-0.5 text-xs font-semibold rounded-full ${
+                                                    branch.IsActive
+                                                        ? 'bg-green-100 text-green-700'
+                                                        : 'bg-red-100 text-red-700'
+                                                }`}
+                                            >
+                                                {branch.IsActive ? 'Active' : 'Inactive'}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+
+         
+
+            <Modal
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                title="Add New Branch"
+            
+            >
+                <AddBranch onClose={()=>{getBranchList(),setIsModalOpen(false)}}/>
+
+            </Modal>
+        </div>
+    );
+}
+
+export default BrachList;

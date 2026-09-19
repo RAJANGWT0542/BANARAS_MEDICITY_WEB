@@ -13,10 +13,12 @@ import EmployeeManageSalary from '../../Employee/EmployeeManageSalary';
 import EmployeeSalaryStructureList from '../../Employee/EmployeeSalaryStructureList';
 import EmployeeAllocateLeave from '../../Employee/EmployeeAllocateLeave';
 import EmployeeAllowPermission from '../../Employee/EmployeeAllowPermission';
-import EmployeeAttendanceReport from '../../Employee/EmployeeAttendanceReport';
+import EmployeeAttendanceReport from '../../Employee/attendanceReport/EmployeeAttendanceReport';
 import EmployeeWFHApplication from '../../Employee/EmployeeWFHApplication';
 import EmployeeClientSide from '../../Employee/EmployeeClientSide';
 import AllUpcommingHolidays from '../../Dashboard/AllUpcommingHolidays';
+import DutyRoaster from '../../Employee/dutyroaster/DutyRoaster';
+import Master from '../../Master/Master';
 
 function Router() {
   return (
@@ -40,6 +42,9 @@ function Router() {
         <Route path="/work-from-home-applications" element={<EmployeeWFHApplication />} />
         <Route path="/client-side-employee" element={<EmployeeClientSide />} />
         <Route path="/all-upcomming-holidays" element={<AllUpcommingHolidays />} />
+        <Route path="/duty-roaster" element={<DutyRoaster />} />
+        <Route path="/master" element={<Master />} />
+
 
         {/* Redirect Kaizen paths to admin dashboard if logged in via HRMS */}
         <Route path="/kaizen/*" element={<Navigate to="/dashboard" replace />} />

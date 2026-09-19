@@ -11,7 +11,7 @@ const AttendanceCell = ({ status, isWeekend = false }) => {
 
   return (
     <td
-      className={`h-[25px] w-[19px] min-w-[19px] border border-[#d0d7dc] p-0 text-center align-middle ${
+      className={`h-[26px] w-[28px] min-w-[28px] border border-[#d0d7dc] p-0 text-center align-middle ${
         isWeekend ? "bg-[#e5e5e5]" : style
       }`}
     >

@@ -62,6 +62,11 @@ export const AuthProvider = ({ children }) => {
     const [refreshKey, setRefreshKey] = useState(0);
     const [profileData, setProfileData] = useState(null)
     const [allEmployees, setAllEmployees] = useState([])
+    const [download, setDownload] = useState(false);
+    const [isDownloading, setIsDownloading] = useState(false);
+    const [attendanceMonth, setAttendanceMonth] = useState(9);
+    const [attendanceYear, setAttendanceYear] = useState(2026);
+    const [selectedDepartment, setSelectedDepartment] = useState(null);
 
 
     const refreshApp = () => {
@@ -277,7 +282,12 @@ export const AuthProvider = ({ children }) => {
                 refreshKey,
                 refreshApp,
                 profileData, setProfileData,
-                allEmployees, setAllEmployees
+                allEmployees, setAllEmployees,
+                download, setDownload,
+                isDownloading, setIsDownloading,
+                attendanceMonth, setAttendanceMonth,
+                attendanceYear, setAttendanceYear,
+                selectedDepartment, setSelectedDepartment,
             }}
         >
             {children}

@@ -46,19 +46,17 @@ function MainHome() {
       <main
         className={`flex-1 ${
           isCollapsed ? 'ml-20' : 'ml-70'
-        } min-h-screen transition-all duration-300`}
+        } min-h-screen transition-all duration-300 flex flex-col min-w-0`}
       >
         {/* Top Navigation */}
-        <header className="h-16 sticky top-0 z-40">
+        <header className="h-16 sticky top-0 z-40 w-full bg-white">
           <TopNav isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />
         </header>
 
         {/* Navigation Screen */}
-        <section className="">
+        <section className="flex-1 p-2 overflow-x-auto min-h-[calc(100vh-64px)] shadow-sm">
           {/* Your navigation pages/components will render here */}
-          <div className="  p-2 min-h-[calc(108vh-112px)] shadow-sm overflow-x-auto">
-            <Router />
-          </div>
+          <Router />
         </section>
       </main>
     </div>

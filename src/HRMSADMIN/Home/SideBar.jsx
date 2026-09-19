@@ -105,6 +105,18 @@ const MENU_ITEMS = [
     icon: FiUserCheck, // ✅ client employee
     path: '/client-side-employee',
   },
+   {
+    id: 'Duty Roaster',
+    name: 'Duty Roaster',
+    icon: FiUserCheck, // ✅ client employee
+    path: '/duty-roaster',
+  },
+  {
+    id: 'Master',
+    name: 'Master',
+    icon: FiUserCheck, // ✅ client employee
+    path: '/master',
+  },
 ];
 
 // ============================================================

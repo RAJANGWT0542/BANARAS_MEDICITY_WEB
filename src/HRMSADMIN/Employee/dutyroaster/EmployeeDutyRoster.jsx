@@ -1,0 +1,301 @@
+import { useEffect, useRef, useState } from "react";
+import axios from "axios";
+import html2canvas from "html2canvas-pro";
+import jsPDF from "jspdf";
+
+import RosterHeader from "./RosterHeader";
+import RosterTable from "./RosterTable";
+import RosterFooter from "./RosterFooter";
+
+const API_URL =
+  "http://192.168.1.39:5006/api/duty-roster/duty-roster";
+
+const EmployeeDutyRoster = () => {
+  const [employees, setEmployees] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [downloading, setDownloading] = useState(false);
+
+  const rosterRef = useRef(null);
+
+  const companyId = 5;
+  const branchId = 1;
+  const year = 2026;
+  const month = 9;
+
+  // ================= FETCH DUTY ROSTER =================
+  useEffect(() => {
+    const fetchDutyRoster = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await axios.get(API_URL, {
+          params: {
+            companyId,
+            branchId,
+            year,
+            month,
+          },
+        });
+
+        console.log("FULL DUTY ROSTER RESPONSE:", response.data);
+
+        const responseData = response.data?.data;
+
+        const employeeList = Array.isArray(responseData)
+          ? responseData
+          : Array.isArray(responseData?.employees)
+            ? responseData.employees
+            : [];
+
+        console.log("EMPLOYEE RECORDS:", employeeList);
+        console.log("TOTAL EMPLOYEES:", employeeList.length);
+
+        setEmployees(employeeList);
+      } catch (err) {
+        console.error(
+          "Failed to fetch duty roster:",
+          err.response?.data || err.message
+        );
+
+        setError("Unable to load duty roster. Please try again.");
+        setEmployees([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDutyRoster();
+  }, []);
+
+  // ================= DOWNLOAD PDF =================
+ const handleDownloadPDF = async () => {
+  if (!rosterRef.current || loading || employees.length === 0) {
+    return;
+  }
+
+  try {
+    setDownloading(true);
+
+    const element = rosterRef.current;
+
+    // Wait for images to load before capturing.
+    const images = Array.from(element.querySelectorAll("img"));
+
+    await Promise.all(
+      images.map((image) => {
+        if (image.complete) {
+          return Promise.resolve();
+        }
+
+        return new Promise((resolve) => {
+          image.onload = resolve;
+          image.onerror = resolve;
+        });
+      })
+    );
+
+    const contentWidth = element.scrollWidth;
+    const contentHeight = element.scrollHeight;
+
+    // Capture complete roster content.
+    const canvas = await html2canvas(element, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: "#ffffff",
+      logging: false,
+      width: contentWidth,
+      height: contentHeight,
+
+      windowWidth: Math.max(
+        document.documentElement.clientWidth,
+        contentWidth
+      ),
+
+      windowHeight: Math.max(
+        document.documentElement.clientHeight,
+        contentHeight
+      ),
+
+      onclone: (clonedDocument) => {
+        const clonedElement = clonedDocument.querySelector(
+          "[data-roster-capture]"
+        );
+
+        if (clonedElement) {
+          clonedElement.style.width = `${contentWidth}px`;
+          clonedElement.style.maxWidth = "none";
+          clonedElement.style.height = "auto";
+          clonedElement.style.overflow = "visible";
+        }
+      },
+    });
+
+    const imageData = canvas.toDataURL("image/png");
+
+    // Create a single landscape A4 PDF page.
+    const pdf = new jsPDF({
+      orientation: "landscape",
+      unit: "mm",
+      format: "a4",
+      compress: true,
+    });
+
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+
+    // Calculate scale to fit the complete roster on ONE page.
+    const scale = Math.min(
+      pageWidth / canvas.width,
+      pageHeight / canvas.height
+    );
+
+    const imageWidth = canvas.width * scale;
+    const imageHeight = canvas.height * scale;
+
+    // Center the roster horizontally and vertically.
+    const x = (pageWidth - imageWidth) / 2;
+    const y = (pageHeight - imageHeight) / 2;
+
+    pdf.addImage(
+      imageData,
+      "PNG",
+      x,
+      y,
+      imageWidth,
+      imageHeight,
+      undefined,
+      "FAST"
+    );
+
+    // Download single-page PDF.
+    const fileName = `Employee_Duty_Roster_${year}_${String(
+      month
+    ).padStart(2, "0")}.pdf`;
+
+    pdf.save(fileName);
+
+  } catch (err) {
+    console.error("PDF download failed:", err);
+
+    alert("Unable to download PDF. Please try again.");
+
+  } finally {
+    setDownloading(false);
+  }
+};
+
+  return (
+    <div className="min-h-screen bg-[#f1f5f9]">
+      <div className="mx-auto w-full max-w-[1800px]">
+
+        {/* ================= DOWNLOAD BUTTON ================= */}
+        <div className="flex justify-end px-2 pt-3 sm:px-3 lg:px-4">
+          <button
+            type="button"
+            onClick={handleDownloadPDF}
+            disabled={
+              loading ||
+              employees.length === 0 ||
+              downloading
+            }
+            className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {downloading ? (
+              <>
+                <svg
+                  className="h-4 w-4 animate-spin"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  />
+
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                  />
+                </svg>
+
+                Generating PDF...
+              </>
+            ) : (
+              <>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                  <path d="M7 10l5 5 5-5M12 15V3" />
+                </svg>
+
+                Download PDF
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* ================= ROSTER CONTENT ================= */}
+        <div
+          ref={rosterRef}
+          data-roster-capture
+          className="bg-white"
+        >
+          {/* ================= HEADER ================= */}
+          <RosterHeader />
+
+          {/* ================= MAIN CONTENT ================= */}
+          <main className="px-2 pb-4 sm:px-3 lg:px-4">
+            {loading ? (
+              <div
+                className="py-8 text-center text-sm text-slate-600"
+                role="status"
+              >
+                Loading duty roster...
+              </div>
+            ) : error ? (
+              <div
+                role="alert"
+                className="py-8 text-center text-sm text-red-600"
+              >
+                {error}
+              </div>
+            ) : employees.length === 0 ? (
+              <div className="py-8 text-center text-sm text-slate-500">
+                No duty roster records found.
+              </div>
+            ) : (
+              <RosterTable
+                employees={employees}
+                month={month}
+                year={year}
+              />
+            )}
+
+            {/* ================= FOOTER ================= */}
+            <RosterFooter />
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default EmployeeDutyRoster;

@@ -61,15 +61,15 @@ const AttendanceDepartment = ({
           <tr>
             <td
               colSpan={totalColumns}
-              className="h-[26px] border border-[#c6d0d6] bg-[#c9efd8] px-2 py-0"
+              className="h-[28px] border border-[#c6d0d6] bg-[#c9efd8] px-2 py-0"
             >
-              <div className="flex h-full items-center">
+              <div className="sticky left-2 flex h-full items-center text-[11px] font-bold text-slate-800 w-max">
 
-                <span className="mr-1 text-[11px] font-bold text-slate-800">
+                <span className="mr-1.5">
                   {departmentIndex + 1}.
                 </span>
 
-                <span className="text-[11px] font-bold text-slate-800">
+                <span>
                   {department.name}
                 </span>
 
