@@ -248,7 +248,7 @@ const EmployeeAllocateLeave = () => {
                     onError={() => setImageError(true)}
                   />
                 ) : (
-                  <span className="font-bold text-xs uppercase text-white">
+                  <span className="font-bold text-xs uppercase !text-white">
                     {employee?.firstName?.charAt(0) || employee?.employeeName?.charAt(0) || 'E'}
                   </span>
                 )}
@@ -496,8 +496,8 @@ const EmployeeAllocateLeave = () => {
               type="button"
               className={`px-3 py-1.5 rounded-full text-xs font-semibold pointer transition-colors ${
                 activeFilter === 'all'
-                  ? 'bgColor text-white'
-                  : 'bg-[#042E41]/10 textColor hover:bg-[#042E41]/30'
+                  ? 'bgColor !text-white'
+                  : 'bg-[#042E41]/10 textColor hover:bg-[#042E41]/30 '
               }`}
               onClick={() => applyFilter('all')}
             >
@@ -612,7 +612,7 @@ const EmployeeAllocateLeave = () => {
                     </th>
 
                     <th className="px-4 py-3 text-left text-xs font-semibold textColor uppercase tracking-wider">
-                      Leave Balance
+                      L Balance
                     </th>
 
                     <th className="px-4 py-3 text-center text-xs font-semibold textColor uppercase tracking-wider">

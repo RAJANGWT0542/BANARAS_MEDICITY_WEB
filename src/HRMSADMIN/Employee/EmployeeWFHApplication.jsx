@@ -5,12 +5,6 @@ import {
   Search,
   X,
   Calendar,
-  User,
-  Mail,
-  Phone,
-  Building2,
-  Briefcase,
-  CalendarDays,
   FileText,
   CheckCircle,
   XCircle,
@@ -216,7 +210,7 @@ function EmployeeWFHApplication() {
       >
         <div className="space-y-4">
           <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-xl">
-            <div className="h-14 w-14 rounded-full bg-gradient-to-r from-[#042E41] to-[#063a52] flex items-center justify-center text-white font-bold text-xl overflow-hidden flex-shrink-0">
+            <div className="h-14 w-14 rounded-full bg-gradient-to-r from-[#042E41] to-[#063a52] flex items-center justify-center !text-white font-bold text-xl overflow-hidden flex-shrink-0">
               {data?.ProfilePhoto ? (
                 <img
                   src={getProfileImage(data.ProfilePhoto)}

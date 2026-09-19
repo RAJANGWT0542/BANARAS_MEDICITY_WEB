@@ -3,13 +3,6 @@ import { useAuth } from '../../../hook/AuthContext';
 import {
   X,
   User,
-  Mail,
-  Briefcase,
-  Building2,
-  Calendar,
-  Phone,
-  ChevronDown,
-  ChevronUp,
   Home,
   CreditCard,
   FileText,
@@ -401,7 +394,9 @@ function EmployeeAllowPermission() {
                     onError={() => setImageError((prev) => ({ ...prev, [employeeId]: true }))}
                   />
                 ) : (
-                  <span className="text-blue-600 font-bold text-sm">{getInitials(employee)}</span>
+                  <span className="text-white font-bold text-sm  h-full w-full flex items-center justify-center">
+                    {employee?.employeeName?.charAt(0)?.toUpperCase() || '?'}
+                  </span>
                 )}
               </div>
               <div>

@@ -273,7 +273,7 @@ function RecentAppliedLeave({ data }) {
   const duplicatedItems = [...leaveData, ...leaveData];
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="md:max-w-6xl w-6xl lg:max-w-7xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-sm md:text-md font-bold text-gray-800 tracking-tight">

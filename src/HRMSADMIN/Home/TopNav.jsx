@@ -6,7 +6,7 @@ import { useAuth } from '../../../hook/AuthContext';
 import { Link } from 'react-router-dom';
 import { FcLeave } from 'react-icons/fc';
 import { FaLaptop } from 'react-icons/fa';
-import { getEmployeeDeatilsWithPhoto, getEmployeeWorkFromHomeApplication } from '../../../Api/hrms';
+import { getEmployeeDeatilsByEmployeeId, getEmployeeWorkFromHomeApplication } from '../../../Api/hrms';
 
 function TopNav({ isCollapsed, setIsCollapsed }) {
   const dispatch = useDispatch();
@@ -49,7 +49,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
 
   const getEmployeeProfileData = async () => {
     try {
-      const response = await getEmployeeDeatilsWithPhoto(employeeId);
+      const response = await getEmployeeDeatilsByEmployeeId(employeeId);
       console.log('profile data:', response);
       if (response.status === 1) {
         setProfileData(response?.data?.employee);
@@ -64,6 +64,10 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
     <div className="h-full bg-white border-b border-gray-200 px-4 flex items-center justify-end shadow-sm transition-all duration-300">
       {/* Right */}
       <div className="flex items-center gap-4">
+
+        <button className='addButton px-4 py-2'>
+          download Attendance report
+        </button>
         <Link
           to="/work-from-home-applications"
           className="relative p-2 rounded-full bgColor text-gray-600 transition-colors pointer"

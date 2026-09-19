@@ -6,13 +6,13 @@ import {
   FiChevronLeft,
   FiChevronRight,
   FiRefreshCw,
-  FiEye,
-  FiEdit,
-  FiTrash2,
   FiX,
   FiUsers,
 } from 'react-icons/fi';
 import GlobalLoader from '../../components/GlobalLoader';
+import Modal from '../../components/Modal'
+import UpdateEmployee from './UpdateEmployee';
+import EmployeeDetails from './EmployeeDetails';
 
 function EmployeeList() {
   const { user } = useAuth();
@@ -27,6 +27,10 @@ function EmployeeList() {
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [selectedDepartment, setSelectedDepartment] = useState('All');
   const [departments, setDepartments] = useState([]);
+  const [editModal,setEditModal] = useState(false)
+  const [selectedEmployee, setSelectedEmployee] = useState(null)
+  const [employeeDetailsModal,setEmployeeDetailsModal] = useState(false)
+  const [selectedEmployeeDetailsId, setSelectedEmployeeDetailsId] = useState(null)
 
   useEffect(() => {
     allEmployeesList();
@@ -56,6 +60,8 @@ function EmployeeList() {
       );
     }
 
+   
+
     // Status filter
     if (selectedStatus !== 'All') {
       filtered = filtered.filter((emp) => emp.EmploymentStatus === selectedStatus);
@@ -69,6 +75,16 @@ function EmployeeList() {
     setFilteredData(filtered);
     setCurrentPage(1); // Reset to first page when filtering
   }, [searchTerm, selectedStatus, selectedDepartment, allemployeeData]);
+
+   const handleEditEmployee=(emp)=>{
+      setEditModal(true)
+      setSelectedEmployee(emp)
+    }
+
+    const handleViewEmployee = (emp)=>{
+      setEmployeeDetailsModal(true)
+      setSelectedEmployeeDetailsId(emp?.EmployeeId)
+    }
 
   const allEmployeesList = async () => {
     setLoading(true);
@@ -113,43 +129,8 @@ function EmployeeList() {
     setSelectedDepartment('All');
   };
 
-  const getStatusColor = (status) => {
-    const colors = {
-      Active: 'bg-green-100 text-green-800 border-green-200',
-      Inactive: 'bg-red-100 text-red-800 border-red-200',
-      Prmanent: 'bg-blue-100 text-blue-800 border-blue-200',
-      Probation: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-      Terminated: 'bg-gray-100 text-gray-800 border-gray-200',
-    };
-    return colors[status] || 'bg-gray-100 text-gray-800 border-gray-200';
-  };
 
-  const getInitials = (name) => {
-    if (!name) return 'U';
-    const words = name.trim().split(' ');
-    if (words.length === 1) return words[0].charAt(0).toUpperCase();
-    return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase();
-  };
 
-  const getAvatarColor = (name) => {
-    const colors = [
-      'bg-blue-500',
-      'bg-indigo-500',
-      'bg-purple-500',
-      'bg-pink-500',
-      'bg-red-500',
-      'bg-orange-500',
-      'bg-yellow-500',
-      'bg-green-500',
-      'bg-teal-500',
-      'bg-cyan-500',
-    ];
-    let hash = 0;
-    for (let i = 0; i < name.length; i++) {
-      hash = name.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    return colors[Math.abs(hash) % colors.length];
-  };
 
   return (
     <div className=" min-h-screen">
@@ -256,6 +237,9 @@ function EmployeeList() {
                     <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider hidden xl:table-cell">
                       Contact
                     </th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider hidden xl:table-cell">
+                      Action
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -276,7 +260,7 @@ function EmployeeList() {
                                 className="w-full h-full object-cover"
                               />
                             ) : (
-                              <span className="text-white text-xs">
+                              <span className="!text-white text-xs">
                                 {emp?.EmployeeName?.charAt(0)?.toUpperCase() || 'U'}
                               </span>
                             )}
@@ -305,6 +289,18 @@ function EmployeeList() {
                           <p>{emp.MobileNo}</p>
                           <p className="text-xs text-gray-400">{emp.BranchName}</p>
                         </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap flex flex-col gap-2 ">
+                        <button
+                        onClick={()=>handleEditEmployee(emp)}
+                        className='addButton p-1 px-4'>
+                          Edit
+                        </button>
+                        <button
+                        onClick={()=>handleViewEmployee(emp)}
+                        className='addButton p-1 px-4'>
+                          view
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -363,6 +359,29 @@ function EmployeeList() {
           )}
         </>
       )}
+
+      <Modal
+      isOpen={editModal}
+      onClose={()=>setEditModal(false)}
+      title="Update Employee Information"
+      maxWidth={"max-w-7xl"}
+      >
+        
+      <UpdateEmployee selectedEmployee={selectedEmployee}  onClose={()=>setEditModal(false)} />
+
+      </Modal>
+
+      <Modal
+      isOpen={employeeDetailsModal}
+      onClose={()=>setEmployeeDetailsModal(false)}
+      title="Employee Details"
+      maxWidth={"max-w-7xl"}
+      >
+        <EmployeeDetails EmployeeId={selectedEmployeeDetailsId} />
+
+      </Modal>
+
+
     </div>
   );
 }

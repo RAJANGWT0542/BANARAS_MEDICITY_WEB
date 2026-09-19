@@ -10,16 +10,7 @@ import { useNavigate } from "react-router-dom";
 const LoginWithOtp = () => {
   const navigate = useNavigate();
 
-  // =====================================================
-  // AUTH CONTEXT
-  // =====================================================
-
-  // Use the shared device information and session persistence.
   const { deviceInfo, persistLoginSession, isAdminUser } = useAuth();
-
-  // =====================================================
-  // STATE
-  // =====================================================
 
   const [step, setStep] = useState("username");
   const [mobileNumber, setMobileNumber] = useState("");
@@ -34,9 +25,6 @@ const LoginWithOtp = () => {
   // Prevent duplicate automatic OTP verification
   const verificationStarted = useRef(false);
 
-  // =====================================================
-  // SEND OTP
-  // =====================================================
 
   const handleSendOtp = async () => {
     if (mobileNumber.length !== 10) {
@@ -51,9 +39,7 @@ const LoginWithOtp = () => {
 
     try {
       console.log("Sending OTP to:", mobileNumber);
-
       const response = await sendOtpAPI(mobileNumber);
-
       console.log("Send OTP response:", response);
 
       if (response?.status === 1) {

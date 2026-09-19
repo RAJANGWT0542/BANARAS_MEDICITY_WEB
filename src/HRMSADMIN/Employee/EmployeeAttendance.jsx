@@ -1,5 +1,6 @@
+// src/pages/.../EmployeeAttendance.jsx
 import React, { useState, useEffect } from 'react';
-import { FiSearch, FiX, FiUser, FiPhone, FiClock } from 'react-icons/fi';
+import { FiSearch, FiX, FiUser, FiPhone, FiClock, FiGrid, FiList } from 'react-icons/fi';
 import { FaBuilding, FaIdBadge, FaFilter, FaTimes } from 'react-icons/fa';
 import { getAllEmployeeListApi } from '../../../Api/hrms';
 import GlobalLoader from '../../components/GlobalLoader';
@@ -8,6 +9,7 @@ import EmployeeAttendaceDetailsCalander from '../Dashboard/EmployeeAttendaceDeta
 
 const EmployeeAttendance = () => {
   const { user } = useAuth();
+
   // STATES
   const [searchText, setSearchText] = useState('');
   const [filteredData, setFilteredData] = useState([]);
@@ -21,6 +23,9 @@ const EmployeeAttendance = () => {
   const [statuses, setStatuses] = useState(['All']);
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
+
+  // 👇 VIEW MODE: 'table' (default) | 'card'
+  const [viewMode, setViewMode] = useState('table');
 
   // FORMAT DATE
   const formatDate = (date) => {
@@ -45,17 +50,13 @@ const EmployeeAttendance = () => {
   // GET ALL EMPLOYEES
   const getAllEmployees = async () => {
     setLoading(true);
-
     const payload = {
       companyId: user?.CompanyId,
       branchIds: String(user?.BranchId),
     };
 
-    console.log('Employee API Payload:', payload);
-
     try {
       const response = await getAllEmployeeListApi(payload);
-      console.log('Employees fetched:', response);
       let employeesData = [];
       if (response && response.data) {
         if (Array.isArray(response.data)) {
@@ -66,8 +67,6 @@ const EmployeeAttendance = () => {
           employeesData = response.data.list;
         } else if (response.data.data && Array.isArray(response.data.data)) {
           employeesData = response.data.data;
-        } else {
-          console.warn('Unexpected response structure:', response.data);
         }
       }
 
@@ -79,7 +78,6 @@ const EmployeeAttendance = () => {
           ...new Set(employeesData.map((item) => item.DepartmentName).filter(Boolean)),
         ];
         const uniqueStatuses = ['All', 'Active', 'Inactive'];
-
         setDepartments(uniqueDepts);
         setStatuses(uniqueStatuses);
       }
@@ -101,42 +99,28 @@ const EmployeeAttendance = () => {
     let filtered = [...allEmployees];
     const getStatusLabel = (item) => (item?.IsActive ? 'Active' : 'Inactive');
 
-    // Search
     if (searchText.trim()) {
       const searchLower = searchText.toLowerCase().trim();
       filtered = filtered.filter(
         (item) =>
-          String(item?.EmployeeName || '')
-            .toLowerCase()
-            .includes(searchLower) ||
-          String(item?.EmployeeCode || '')
-            .toLowerCase()
-            .includes(searchLower) ||
-          String(item?.Email || '')
-            .toLowerCase()
-            .includes(searchLower) ||
+          String(item?.EmployeeName || '').toLowerCase().includes(searchLower) ||
+          String(item?.EmployeeCode || '').toLowerCase().includes(searchLower) ||
+          String(item?.Email || '').toLowerCase().includes(searchLower) ||
           String(item?.MobileNo || '').includes(searchText.trim()) ||
-          String(item?.DepartmentName || '')
-            .toLowerCase()
-            .includes(searchLower) ||
-          String(item?.DesignationName || '')
-            .toLowerCase()
-            .includes(searchLower) ||
+          String(item?.DepartmentName || '').toLowerCase().includes(searchLower) ||
+          String(item?.DesignationName || '').toLowerCase().includes(searchLower) ||
           getStatusLabel(item).toLowerCase().includes(searchLower)
       );
     }
 
-    // Department
     if (selectedDepartment !== 'All') {
       filtered = filtered.filter((item) => item?.DepartmentName === selectedDepartment);
     }
 
-    // Status
     if (selectedStatus !== 'All') {
       filtered = filtered.filter((item) => getStatusLabel(item) === selectedStatus);
     }
 
-    // Sort
     if (sortBy) {
       filtered.sort((a, b) => {
         let fieldA = a?.[sortBy];
@@ -149,7 +133,6 @@ const EmployeeAttendance = () => {
 
         const strA = String(fieldA || '').toLowerCase();
         const strB = String(fieldB || '').toLowerCase();
-
         return strA.localeCompare(strB);
       });
     }
@@ -214,25 +197,27 @@ const EmployeeAttendance = () => {
     return 'Pending';
   };
 
-  // EMPLOYEE CARD
+  const getAttendanceStyle = (attendanceStatus) => {
+    switch (attendanceStatus) {
+      case 'Present':
+        return 'bg-green-100 text-green-700';
+      case 'Absent':
+        return 'bg-red-100 text-red-700';
+      case 'Late':
+        return 'bg-yellow-100 text-yellow-700';
+      case 'On Leave':
+        return 'bg-yellow-100 text-yellow-700';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  /* ----------------------------------------------------------------- */
+  /* CARD VIEW                                                          */
+  /* ----------------------------------------------------------------- */
   const EmployeeCard = ({ item }) => {
     const isActive = item?.IsActive;
     const attendanceStatus = getAttendanceLabel(item);
-
-    const getAttendanceStyle = () => {
-      switch (attendanceStatus) {
-        case 'Present':
-          return 'bg-green-100 text-green-700';
-        case 'Absent':
-          return 'bg-red-100 text-red-700';
-        case 'Late':
-          return 'bg-yellow-100 text-yellow-700';
-        case 'On Leave':
-          return 'bg-yellow-100 text-yellow-700';
-        default:
-          return 'bg-gray-100 text-gray-800';
-      }
-    };
 
     return (
       <div
@@ -242,7 +227,6 @@ const EmployeeAttendance = () => {
         {/* Blue Header */}
         <div className="relative px-7 py-4 text-white bg-gradient-to-r from-[#2868aa] to-[#08447f]">
           <div className="flex items-center gap-5">
-            {/* Profile Image */}
             <div className="relative flex-shrink-0">
               <div className="w-12 h-12 rounded-full p-1 bg-white/20 ring-2 ring-white/20">
                 <div className="w-full h-full rounded-full overflow-hidden bg-gray-200 flex items-center justify-center">
@@ -266,7 +250,6 @@ const EmployeeAttendance = () => {
               />
             </div>
 
-            {/* Employee Information */}
             <div className="min-w-0 flex-1">
               <h3 className="text-sm md:text-md">
                 {item?.EmployeeName || `${item?.FirstName || ''} ${item?.LastName || ''}`}
@@ -279,9 +262,8 @@ const EmployeeAttendance = () => {
 
         {/* Card Body */}
         <div className="px-7 py-2">
-          {/* Status Badges */}
           <div className="flex flex-wrap gap-2 mb-2">
-            <span className={`px-4 py-1 rounded-full text-xs  ${getAttendanceStyle()}`}>
+            <span className={`px-4 py-1 rounded-full text-xs ${getAttendanceStyle(attendanceStatus)}`}>
               {attendanceStatus}
             </span>
             <span className="px-4 py-1 rounded-full text-xs bg-[#c7d0d9]">
@@ -289,7 +271,6 @@ const EmployeeAttendance = () => {
             </span>
           </div>
 
-          {/* Designation */}
           <div className="flex items-center gap-5 mb-6">
             <div className="w-8 flex justify-center flex-shrink-0">
               <FaIdBadge size={10} className="text-[#2265a8]" />
@@ -299,7 +280,6 @@ const EmployeeAttendance = () => {
             </span>
           </div>
 
-          {/* Department */}
           <div className="flex items-center gap-5 mb-6">
             <div className="w-8 flex justify-center flex-shrink-0">
               <FaBuilding size={10} className="text-[#2265a8]" />
@@ -309,7 +289,6 @@ const EmployeeAttendance = () => {
             </span>
           </div>
 
-          {/* Check In Time */}
           <div className="flex items-center gap-5 mb-6">
             <div className="w-8 flex justify-center flex-shrink-0">
               <FiClock size={10} className="text-[#2265a8]" />
@@ -319,7 +298,6 @@ const EmployeeAttendance = () => {
             </span>
           </div>
 
-          {/* Mobile */}
           <div className="flex items-center gap-5">
             <div className="w-8 flex justify-center flex-shrink-0">
               <FiPhone size={10} className="text-[#2265a8]" />
@@ -330,6 +308,135 @@ const EmployeeAttendance = () => {
       </div>
     );
   };
+
+const EmployeeTable = () => (
+  <div className="bg-white rounded-xl border border-blue-200 shadow-sm overflow-hidden">
+    {/* Scrollable wrapper: max height + vertical & horizontal scroll */}
+    <div className="max-h-[calc(100vh-150px)] overflow-y-auto overflow-x-auto">
+      <table className="w-full text-sm border-collapse">
+        {/* Sticky header */}
+        <thead className="sticky top-0 z-10 bg-gray-100">
+          <tr>
+            <th className="text-left px-4 py-3 font-semibold whitespace-nowrap bg-gray-100 border-b border-gray-200">
+              Employee
+            </th>
+            <th className="text-left px-4 py-3 font-semibold whitespace-nowrap bg-gray-100 border-b border-gray-200">
+              Code
+            </th>
+            <th className="text-left px-4 py-3 font-semibold whitespace-nowrap bg-gray-100 border-b border-gray-200">
+              Designation
+            </th>
+            <th className="text-left px-4 py-3 font-semibold whitespace-nowrap bg-gray-100 border-b border-gray-200">
+              Department
+            </th>
+            <th className="text-left px-4 py-3 font-semibold whitespace-nowrap bg-gray-100 border-b border-gray-200">
+              Mobile
+            </th>
+            <th className="text-left px-4 py-3 font-semibold whitespace-nowrap bg-gray-100 border-b border-gray-200">
+              Attendance
+            </th>
+            <th className="text-left px-4 py-3 font-semibold whitespace-nowrap bg-gray-100 border-b border-gray-200">
+              Status
+            </th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {filteredData.map((item, index) => {
+            const attendanceStatus = getAttendanceLabel(item);
+            const isActive = item?.IsActive;
+
+            return (
+              <tr
+                key={item?.EmployeeCode || item?.EmployeeId || index}
+                onClick={() => handleCardClick(item)}
+                className="cursor-pointer border-b border-gray-100 hover:bg-blue-50/50 transition-colors"
+              >
+                {/* Employee */}
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-3 min-w-[220px]">
+                    <div className="relative flex-shrink-0">
+                      <div className="w-9 h-9 rounded-full overflow-hidden bg-gray-200 flex items-center justify-center">
+                        {item?.ProfileImageBase64 ? (
+                          <img
+                            src={`data:${item?.ProfileImageContentType || 'image/jpeg'};base64,${item?.ProfileImageBase64}`}
+                            alt={item?.EmployeeName || 'Employee'}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <span className="text-sm font-bold text-gray-600">
+                            {item?.EmployeeName?.charAt(0)?.toUpperCase() || 'E'}
+                          </span>
+                        )}
+                      </div>
+                      <span
+                        className={`absolute right-0 bottom-0 w-2.5 h-2.5 rounded-full border-2 border-white ${
+                          isActive ? 'bg-green-500' : 'bg-red-500'
+                        }`}
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-gray-800 truncate max-w-[200px]">
+                        {item?.EmployeeName || 'N/A'}
+                      </p>
+                      <p className="text-xs text-gray-500 truncate max-w-[200px]">
+                        {item?.Email || '—'}
+                      </p>
+                    </div>
+                  </div>
+                </td>
+
+                {/* Code */}
+                <td className="px-4 py-3 text-gray-700 whitespace-nowrap">
+                  {item?.EmployeeCode || 'N/A'}
+                </td>
+
+                {/* Designation */}
+                <td className="px-4 py-3 text-gray-700 whitespace-nowrap">
+                  {item?.DesignationName || 'N/A'}
+                </td>
+
+                {/* Department */}
+                <td className="px-4 py-3 text-gray-700 whitespace-nowrap">
+                  {item?.DepartmentName || 'N/A'}
+                </td>
+
+                {/* Mobile */}
+                <td className="px-4 py-3 text-gray-700 whitespace-nowrap">
+                  {item?.MobileNo || 'N/A'}
+                </td>
+
+                {/* Attendance */}
+                <td className="px-4 py-3 whitespace-nowrap">
+                  <span
+                    className={`px-3 py-1 rounded-full text-xs font-medium ${getAttendanceStyle(
+                      attendanceStatus
+                    )}`}
+                  >
+                    {attendanceStatus}
+                  </span>
+                </td>
+
+                {/* Active Status */}
+                <td className="px-4 py-3 whitespace-nowrap">
+                  <span
+                    className={`px-3 py-1 rounded-full text-xs font-medium ${
+                      isActive
+                        ? 'bg-green-100 text-green-700'
+                        : 'bg-red-100 text-red-700'
+                    }`}
+                  >
+                    {isActive ? 'Active' : 'Inactive'}
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </div>
+);
 
   // FILTER OPTION
   const FilterOption = ({ label, options, selected, onSelect }) => (
@@ -360,13 +467,9 @@ const EmployeeAttendance = () => {
 
     return (
       <>
-        {/* Overlay */}
         <div className="fixed inset-0 bg-black/50 z-50" onClick={closeFilterDrawer} />
-
-        {/* Drawer */}
         <div className="fixed top-0 right-0 h-full w-[85%] max-w-md bg-white shadow-2xl z-50 overflow-y-auto">
           <div className="p-4">
-            {/* Header */}
             <div className="flex justify-between items-center mb-6 pb-3 border-b border-gray-200">
               <h2 className="text-xl font-bold text-gray-800">Filter Employees</h2>
               <button
@@ -393,7 +496,6 @@ const EmployeeAttendance = () => {
                 onSelect={setSelectedStatus}
               />
 
-              {/* Sort By */}
               <div className="mb-4">
                 <h4 className="text-sm font-semibold text-gray-700 mb-2">Sort By</h4>
                 <div className="flex flex-wrap gap-2">
@@ -416,7 +518,6 @@ const EmployeeAttendance = () => {
                 </div>
               </div>
 
-              {/* Active Filters */}
               <div className="bg-gray-50 p-3 rounded-xl">
                 <h4 className="text-xs font-semibold text-gray-500 mb-2">Active Filters</h4>
                 <div className="flex flex-wrap gap-2">
@@ -428,7 +529,6 @@ const EmployeeAttendance = () => {
                 </p>
               </div>
 
-              {/* Buttons */}
               <div className="flex gap-3 mt-4">
                 <button
                   type="button"
@@ -459,7 +559,6 @@ const EmployeeAttendance = () => {
     return (
       <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-hidden">
         <div className="bg-white rounded-3xl shadow-2xl w-full max-w-7xl h-[90vh] overflow-hidden flex flex-col">
-          {/* Modal Header */}
           <div className="px-8 py-5 border-b border-gray-200 flex items-center justify-between bg-gradient-to-r from-[#2265a8] to-[#09437c] flex-shrink-0">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center ring-2 ring-white/30">
@@ -504,7 +603,6 @@ const EmployeeAttendance = () => {
             </button>
           </div>
 
-          {/* Modal Body */}
           <div className="flex-1 overflow-y-auto p-6">
             <EmployeeAttendaceDetailsCalander data={selectedEmployee} />
           </div>
@@ -515,11 +613,11 @@ const EmployeeAttendance = () => {
 
   // MAIN UI
   return (
-    <div className="min-h-screen ">
-      <div className=" mx-auto ">
-        {/* Search + Filter */}
-        <div className="flex flex-col  sm:flex-row items-start justify-between sm:items-center gap-3 mb-3">
-          <div className="w-1/2">
+    <div className="min-h-screen">
+      <div className="mx-auto">
+        {/* Search + Filter + View Toggle */}
+        <div className="flex flex-col sm:flex-row items-start justify-between sm:items-center gap-3 mb-3">
+          <div className="w-full sm:w-1/2">
             <div className="relative">
               <FiSearch
                 className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
@@ -544,59 +642,94 @@ const EmployeeAttendance = () => {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={openFilterDrawer}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 bgColor text-white rounded-xl pointer transition min-w-[100px]"
-          >
-            <FaFilter size={18} />
-            <span className="text-sm font-semibold">Filter</span>
-            {(selectedDepartment !== 'All' || selectedStatus !== 'All') && (
-              <span className="bg-red-500 min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center text-white text-[10px] font-bold">
-                {(selectedDepartment !== 'All' ? 1 : 0) + (selectedStatus !== 'All' ? 1 : 0)}
-              </span>
-            )}
-          </button>
+          <div className="flex items-center gap-2">
+            {/* 👇 View Toggle */}
+            <div className="flex items-center bg-white border border-gray-200 rounded-xl overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                title="Table view"
+                className={`flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium transition ${
+                  viewMode === 'table'
+                    ? 'bg-[#032e40] text-white'
+                    : 'text-gray-600 hover:bg-gray-50'
+                }`}
+              >
+                <FiList size={16} />
+                <span className="hidden sm:inline">Table</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('card')}
+                title="Card view"
+                className={`flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium transition ${
+                  viewMode === 'card'
+                    ? 'bg-[#032e40] text-white'
+                    : 'text-gray-600 hover:bg-gray-50'
+                }`}
+              >
+                <FiGrid size={16} />
+                <span className="hidden sm:inline">Card</span>
+              </button>
+            </div>
+
+            {/* Filter */}
+            <button
+              type="button"
+              onClick={openFilterDrawer}
+              className="flex items-center justify-center gap-2 px-4 py-2.5 bgColor text-white rounded-xl pointer transition min-w-[100px]"
+            >
+              <FaFilter size={18} />
+              <span className="text-sm font-semibold">Filter</span>
+              {(selectedDepartment !== 'All' || selectedStatus !== 'All') && (
+                <span className="bg-red-500 min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center text-white text-[10px] font-bold">
+                  {(selectedDepartment !== 'All' ? 1 : 0) + (selectedStatus !== 'All' ? 1 : 0)}
+                </span>
+              )}
+            </button>
+          </div>
         </div>
-        <p className="text-xs text-gray-500 mt-1 ml-1">{filteredData.length} employees found</p>
+
+        <p className="text-xs text-gray-500 mt-1 ml-1">
+          {filteredData.length} employees found
+        </p>
 
         {/* Employee List */}
         {loading ? (
           <GlobalLoader message="Loading..." />
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-            {filteredData.length === 0 ? (
-              <div className="col-span-full text-center py-16">
-                <FiUser size={64} className="text-gray-300 mx-auto" />
-                <h3 className="text-lg font-semibold text-gray-700 mt-4">No employees found</h3>
-                <p className="text-sm text-gray-500 mt-1">
-                  {searchText || selectedDepartment !== 'All' || selectedStatus !== 'All'
-                    ? 'Try adjusting your search or filters'
-                    : 'No employees available'}
-                </p>
-                {(searchText || selectedDepartment !== 'All' || selectedStatus !== 'All') && (
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                    className="mt-4 bgColor pointer px-6 py-2 rounded-lg text-white font-semibold hover:bg-[#032e40]/90 transition"
-                  >
-                    Clear Filters
-                  </button>
-                )}
-              </div>
-            ) : (
-              filteredData.map((item, index) => (
-                <EmployeeCard key={item?.EmployeeCode || item?.EmployeeId || index} item={item} />
-              ))
+        ) : filteredData.length === 0 ? (
+          <div className="text-center py-16">
+            <FiUser size={64} className="text-gray-300 mx-auto" />
+            <h3 className="text-lg font-semibold text-gray-700 mt-4">No employees found</h3>
+            <p className="text-sm text-gray-500 mt-1">
+              {searchText || selectedDepartment !== 'All' || selectedStatus !== 'All'
+                ? 'Try adjusting your search or filters'
+                : 'No employees available'}
+            </p>
+            {(searchText || selectedDepartment !== 'All' || selectedStatus !== 'All') && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-4 bgColor pointer px-6 py-2 rounded-lg text-white font-semibold hover:bg-[#032e40]/90 transition"
+              >
+                Clear Filters
+              </button>
             )}
+          </div>
+        ) : viewMode === 'table' ? (
+          /* ---------- TABLE (default) ---------- */
+          <EmployeeTable />
+        ) : (
+          /* ---------- CARD ---------- */
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            {filteredData.map((item, index) => (
+              <EmployeeCard key={item?.EmployeeCode || item?.EmployeeId || index} item={item} />
+            ))}
           </div>
         )}
       </div>
 
-      {/* Filter Drawer */}
       <FilterDrawer />
-
-      {/* Employee Modal */}
       <EmployeeModal />
     </div>
   );

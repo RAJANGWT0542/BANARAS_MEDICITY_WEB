@@ -1,0 +1,39 @@
+const AttendanceCell = ({ status, isWeekend = false }) => {
+  const statusStyles = {
+    P: "text-[#159447] bg-white",
+    A: "text-[#e53935] bg-white",
+    L: "text-[#174bd1] bg-white",
+    H: "text-[#2196d2] bg-white",
+    R: "text-slate-500 bg-[#e5e5e5]",
+  };
+
+  const style = statusStyles[status] || "text-slate-500 bg-white";
+
+  return (
+    <td
+      className={`h-[25px] w-[19px] min-w-[19px] border border-[#d0d7dc] p-0 text-center align-middle ${
+        isWeekend ? "bg-[#e5e5e5]" : style
+      }`}
+    >
+      <span
+        className={`text-[9px] font-bold leading-none ${
+          isWeekend && status === "R"
+            ? "text-slate-500"
+            : status === "P"
+              ? "text-[#159447]"
+              : status === "A"
+                ? "text-[#e53935]"
+                : status === "L"
+                  ? "text-[#174bd1]"
+                  : status === "H"
+                    ? "text-[#2196d2]"
+                    : "text-slate-500"
+        }`}
+      >
+        {status}
+      </span>
+    </td>
+  );
+};
+
+export default AttendanceCell;

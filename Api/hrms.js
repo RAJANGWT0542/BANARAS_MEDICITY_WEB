@@ -25,7 +25,7 @@ export const logoutApi = async (payload) => {
 
 // get employee details with photo
 
-export const getEmployeeDeatilsWithPhoto = async (employeeId) => {
+export const getEmployeeDeatilsByEmployeeId = async (employeeId) => {
   try {
     const response = await axiosInstance.get(
       `Employee/GetEmployeeDetails?employeeId=${employeeId}`
@@ -527,3 +527,30 @@ export const getHolidays = async (payload) => {
   );
   return response.data;
 };
+
+
+export const allowClientSideEmployeeCheckIn = async payload => {
+  const response = await axiosInstance.post(
+    `AdminHr/client-side-employee-allowed`,
+    payload,
+  );
+  return response.data;
+};
+
+
+// edit clientside employee
+export const updateClientSideEmployeeApi = async payload => {
+  const response = await axiosInstance.post(
+    `AdminHr/update`,
+    payload,
+  );
+  return response.data;
+};
+
+// update employee
+
+export const updateEmployeeByEmployeeId=async(payload)=>{
+  const response = await axiosInstance.post(`Employee/update-employee`,payload)
+  return response.data;
+}
+

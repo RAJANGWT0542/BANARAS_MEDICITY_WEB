@@ -394,25 +394,7 @@ const EmployeeLeaveApplication = () => {
           ))}
         </div>
 
-        {/* DATE RANGE DISPLAY */}
-        <button
-          type="button"
-          onClick={() => setShowDateFilter(true)}
-          className="w-full flex items-center justify-between p-4 bg-white border border-gray-200 rounded-2xl hover:border-blue-300 transition mb-6"
-        >
-          <div className="flex items-center">
-            <FaCalendarAlt size={24} className="text-gray-400" />
-            <div className="ml-3 text-left">
-              <p className="text-xs text-gray-500">Date Range</p>
-              <p className="text-sm font-semibold text-gray-800">
-                {dateRange[0]?.startDate && dateRange[0]?.endDate
-                  ? `${formatDisplayDate(dateRange[0].startDate)} - ${formatDisplayDate(dateRange[0].endDate)}`
-                  : 'Select date range'}
-              </p>
-            </div>
-          </div>
-          <FaChevronRight size={20} className="text-gray-400" />
-        </button>
+        
 
         {/* LOADING STATE */}
         {loading ? (
@@ -443,7 +425,7 @@ const EmployeeLeaveApplication = () => {
             ) : (
               /* TABLE */
               <div className="bg-white rounded-2xl border border-gray-200 shadow-md overflow-hidden">
-                <div className="overflow-x-auto">
+                <div className="max-h-[calc(100vh-200px)] overflow-y-auto overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-gray-200">
                       <tr>

@@ -208,44 +208,14 @@ export const AuthProvider = ({ children }) => {
             },
         });
 
-        // Handle Cancel
-        if (result.isDismissed && result.dismiss === Swal.DismissReason.cancel) {
-            await Swal.fire({
-                title: "Cancelled",
-                text: "Logout process has been cancelled successfully.",
-                icon: "success",
-                confirmButtonColor: "#3085d6",
-                confirmButtonText: "OK",
-                timer: 3000,
-                timerProgressBar: true,
-            });
-            return null;
-        }
-
-        // Handle Yes - Show loading dialog
+       
         if (result.isConfirmed) {
             const payload = { userId: userId };
-            console.log("Payload", payload)
-            // Swal.fire({
-            //     title: "Please wait...",
-            //     text: "Logging you out of your account.",
-            //     allowOutsideClick: false,
-            //     allowEscapeKey: false,
-            //     showConfirmButton: false,
-            //     didOpen: () => {
-            //         Swal.showLoading();
-            //     },
-            // });
-
             try {
 
                 const response = await logoutApi(payload);
-                console.log("Logout Response:", response);
-
-                // Close the loading dialog
+                // console.log("Logout Response:", response);
                 Swal.close();
-
-                // Show success/error dialog
                 await Swal.fire({
                     title: response?.status ? "Logged Out!" : "Logout Failed",
                     text: response?.message || "Logout process completed.",
@@ -254,8 +224,6 @@ export const AuthProvider = ({ children }) => {
                     timerProgressBar: true,
                     showConfirmButton: false,
                 });
-
-                // Only clear everything if logout was successful
                 if (response?.status) {
                     localStorage.removeItem("token");
                     localStorage.removeItem("user");
@@ -267,11 +235,7 @@ export const AuthProvider = ({ children }) => {
 
             } catch (error) {
                 console.error("Logout Error:", error.response?.data || error.message);
-
-                // Close the loading dialog
                 Swal.close();
-
-                // Show error dialog
                 await Swal.fire({
                     title: "Logout Failed",
                     text: error.response?.data?.message || error.message || "Failed to logout. Please try again.",

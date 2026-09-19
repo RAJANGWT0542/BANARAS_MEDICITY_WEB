@@ -4,8 +4,6 @@ import { extendDateClientSideCheckIn, getAllEmployeeClientSide } from '../../../
 import {
   Search,
   X,
-  Calendar,
-  User,
   Building2,
   Briefcase,
   Mail,
@@ -14,11 +12,8 @@ import {
   CheckCircle,
   XCircle,
   AlertCircle,
-  Eye,
-  Edit,
   Save,
   Loader2,
-  Filter,
   ChevronLeft,
   ChevronRight,
   Users,
@@ -28,6 +23,7 @@ import DateRangePicker from '../../utils/DateRangePicker';
 import Modal from '../../components/Modal';
 import SelectEmployeeOnClientSide from './SelectEmployeeOnClientSide';
 import GlobalLoader from '../../components/GlobalLoader';
+import EditEmployeeClientSide from './EditEmployeeClientSide';
 
 function EmployeeClientSide() {
   const { user, fromDate, toDate, setDateRange, refreshApp } = useAuth();
@@ -42,6 +38,7 @@ function EmployeeClientSide() {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
   const [showModal, setShoMadal] = useState(false);
+  const [editModal,setEditModal] = useState(false)
 
   // Fetch data when fromDate or toDate changes
   useEffect(() => {
@@ -143,6 +140,11 @@ function EmployeeClientSide() {
     setModifyDate(employee.ToDate ? new Date(employee.ToDate) : new Date());
     setIsModalOpen(true);
   };
+
+  const handleEditModal = (employee) => {
+    setEditModal(true);
+    setSelectedEmployee(employee);
+  }
 
   const handleSaveDateModify = async () => {
     if (!selectedEmployee) return;
@@ -492,10 +494,10 @@ function EmployeeClientSide() {
                       Status
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-bold textColor uppercase tracking-wider">
-                      From Date
+                      Date
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-bold textColor uppercase tracking-wider">
-                      To Date
+                      Client
                     </th>
                     <th className="px-4 py-3 text-center text-xs font-bold textColor uppercase tracking-wider">
                       Action
@@ -550,15 +552,25 @@ function EmployeeClientSide() {
                           {employee.PermissionStatus || 'N/A'}
                         </span>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">
-                        {formatDate(employee.FromDate)}
+                      <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600 items-center">
+                        <div className="flex flex-col items-center gap-1">
+                          <span className="bg-green-600/10 text-green-700 px-2 py-1 rounded-md text-xs font-medium">
+                            {formatDate(employee.FromDate)}
+                          </span>
+                          <span className="bg-red-600/10 text-red-700 px-2 py-1 rounded-md text-xs font-medium">
+                            {formatDate(employee.ToDate)}
+                          </span>
+                        </div>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">
-                        {formatDate(employee.ToDate)}
+                        {employee?.HospitalName}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-center">
-                        <div onClick={() => handleViewDetails(employee)} className="addButton py-1">
-                          <span className="text-xs">Extend Date</span>
+                      <td className="px-4 py-3 whitespace-nowrap text-center flex flex-row justify-between items-center gap-1">
+                        <div onClick={() => handleViewDetails(employee)} className="addButton py-1 px-2">
+                          <span className="text-xs !text-white">Extend Date</span>
+                        </div>
+                         <div onClick={() => handleEditModal(employee)} className="addButton py-1 px-2">
+                          <span className="text-xs !text-white">Edit</span>
                         </div>
                       </td>
                     </tr>
@@ -619,8 +631,18 @@ function EmployeeClientSide() {
         title="Select Employee"
         subtitle="Select Employee"
         maxWidth="max-w-6xl"
+       >
+        <SelectEmployeeOnClientSide onClose={()=>setShoMadal(false)} />
+      </Modal>
+
+      <Modal
+      isOpen={editModal}
+      onClose={() => setEditModal(false)}
+      title="Edit Employee"
+      subtitle="Edit Employee"
+      maxWidth="max-w-3xl"
       >
-        <SelectEmployeeOnClientSide />
+        <EditEmployeeClientSide selectedEmployee={selectedEmployee} onClose={()=>setEditModal(false)} />
       </Modal>
     </div>
   );
