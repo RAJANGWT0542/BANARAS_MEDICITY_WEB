@@ -19,13 +19,17 @@ import EmployeeClientSide from '../../Employee/EmployeeClientSide';
 import AllUpcommingHolidays from '../../Dashboard/AllUpcommingHolidays';
 import DutyRoaster from '../../Employee/dutyroaster/DutyRoaster';
 import Master from '../../Master/Master';
+import EmployeResignationApplication from '../../Employee/EmployeeResign/EmployeResignationApplication';
+import NEWAdminHrDashBoard from '../../HRDashboard/NEWAdminHrDashBoard.jsx'
+import SalaryStructure from '../../salaryStructure/SalaryStructure.jsx';
 
 function Router() {
   return (
     <div>
       <Routes>
-        <Route index element={<Navigate to="/admin-dashboard" replace />} />
+        <Route index element={<Navigate to="/new-admin-dashboard" replace />} />
         <Route path="/admin-dashboard" element={<AdminDashboard />} />
+        <Route path='/new-admin-dashboard' element={<NEWAdminHrDashBoard />} />
         <Route path="/today-all-employee" element={<TodayAllEmployee />} />
         <Route path="/today-absent-employee" element={<TodayAbsentEmployee />} />
         <Route path="/today-present-employee" element={<TodayPresentEmployee />} />
@@ -34,7 +38,8 @@ function Router() {
         <Route path="/add-employee" element={<AddEmployee />} />
         <Route path="/employee-attendance" element={<EmployeeAttendance />} />
         <Route path="/employee-leave-application" element={<EmployeeLeaveApplication />} />
-        <Route path="/create-salary-structure" element={<EmployeeManageSalary />} />
+        {/* <Route path="/create-salary-structure" element={<EmployeeManageSalary />} /> */}
+        <Route path="/create-salary-structure" element={<SalaryStructure />} />
         <Route path="/employee-salary-structure" element={<EmployeeSalaryStructureList />} />
         <Route path="/allocate-leave" element={<EmployeeAllocateLeave />} />
         <Route path="/allow-permission" element={<EmployeeAllowPermission />} />
@@ -44,12 +49,11 @@ function Router() {
         <Route path="/all-upcomming-holidays" element={<AllUpcommingHolidays />} />
         <Route path="/duty-roaster" element={<DutyRoaster />} />
         <Route path="/master" element={<Master />} />
+        <Route path="/employee-resignation-application" element={<EmployeResignationApplication />} />
 
 
-        {/* Redirect Kaizen paths to admin dashboard if logged in via HRMS */}
-        <Route path="/kaizen/*" element={<Navigate to="/dashboard" replace />} />
-
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        {/* Redirect Kaizen paths and any unauthorized or undefined routes to HRMS new admin dashboard */}
+        <Route path="*" element={<Navigate to="/new-admin-dashboard" replace />} />
       </Routes>
     </div>
   );

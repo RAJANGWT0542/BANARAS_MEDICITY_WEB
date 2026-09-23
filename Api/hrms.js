@@ -183,10 +183,16 @@ export const getDepartments = async (companyId, branchId) => {
 
 export const getDesignations = async (departmentId) => {
   try {
-    const response = await axiosInstance.get(
-      `AdminHr/GetDesignations?DepartmentId=${departmentId}`
-    );
+    let url = `AdminHr/GetDesignations`;
 
+    if (
+      departmentId !== null &&
+      departmentId !== undefined &&
+      departmentId !== ''
+    ) {
+      url += `?DepartmentId=${departmentId}`;
+    }
+    const response = await axiosInstance.get(url);
     return response.data;
   } catch (error) {
     console.error(
@@ -562,6 +568,13 @@ const response=await axiosInstance.get(`Company/get-all-shift`)
 return response.data;
 }
 
+// update shift 
+
+export const updateShiftByshiftId=async(payload)=>{
+  const response=await axiosInstance.post(`Company/UpdateShift`,payload)
+  return response.data;
+}
+
 
 // get monthly attendance report 
 
@@ -604,6 +617,12 @@ export const addNewBranchApi=async(payload)=>{
   return response.data;
 }
 
+// update branch
+export const updateBranchApi = async (payload) => {
+  const response = await axiosInstance.post(`Company/UpdateBranch`, payload);
+  return response.data;
+};
+
 
 // get totalhead count 
 
@@ -611,4 +630,172 @@ export const getTotalHeadCount=async( companyId,branchId)=>{
   const response=await axiosInstance.get(`duty-roster/department-employee-head-count?companyId=${companyId}&branchId=${branchId}`)
   return response.data;
 }
+
+// add department
+export const addDepartmentApi = async (payload) => {
+  const response = await axiosInstance.post(`Company/AddDepartment`, payload);
+  return response.data;
+};
+
+
+
+// update department
+export const updateDepartmentApi = async (payload) => {
+  const response = await axiosInstance.post(`Company/UpdateDepartment`, payload);
+  return response.data;
+};
+
+// add designation
+export const addDesignationApi = async (payload) => {
+  const response = await axiosInstance.post(`Company/AddDesignation`, payload);
+  return response.data;
+};
+
+// add role
+export const addRoleApi=async(payload)=>{
+  const response = await axiosInstance.post(`Company/AddRole`,payload)
+  return response.data;
+}
+
+// upadte role by roleID
+
+export const updateRoleByRoleId=async(payload)=>{
+const response=await axiosInstance.post(`Common/UpdateRole`,payload)
+return response.data;
+}
+
+
+// update role
+export const updateRoleApi = async (payload) => {
+  const response = await axiosInstance.post(`Company/UpdateRole`, payload);
+  return response.data;
+};
+
+
+// add shift
+export const addShiftApi = async (payload) => {
+  const response = await axiosInstance.post(`Company/AddShift`, payload);
+  return response.data;
+};
+
+// update shift
+export const updateShiftApi = async (payload) => {
+  const response = await axiosInstance.post(`Company/UpdateShift`, payload);
+  return response.data;
+};
+
+// update designation
+export const updateDesignationApi = async (payload) => {
+  const response = await axiosInstance.post(`Company/UpdateDesignation`, payload);
+  return response.data;
+};
+
+// get gender and eployeetype stats
+
+export const getGenderEmployeeTypeApi=async(companyId,branchId)=>{
+  const response = await axiosInstance.get(`Employee/gender-employment-summary?companyId=${companyId}&branchId=${branchId}`)
+  return response.data;
+}
+
+
+// get employee stats
+
+export const getEmployeeStatsApi = async (companyId, branchId, fromDate, toDate) => {
+    const response = await axiosInstance.get(
+        `AdminHr/employee-status-summary?companyId=${companyId}&branchId=${branchId}&fromDate=${fromDate}&toDate=${toDate}`
+    );
+    return response.data;
+};
+
+
+// get recent jioning 
+
+
+export const getRecetJionlast30DaysApi=async(companyId,branchId)=>{
+const resposne = await axiosInstance.get(`AdminHr/GetEmployeesJoinedLast30Days?CompanyId=${companyId}&BranchId=${branchId}`)
+return resposne.data;
+}
+
+// get resignation last 30 days
+
+export const getResinationLast30daysApi = async (companyId, branchId, fromDate, toDate) => {
+  const params = new URLSearchParams({
+    companyId,
+    branchId,
+  });
+  if (fromDate) params.append("fromDate", fromDate);
+  if (toDate) params.append("toDate", toDate);
+  const response = await axiosInstance.get(
+    `AdminHr/resignations?${params.toString()}`
+  );
+  return response.data;
+};
+
+
+// get monthly salary distribution
+
+export const getMonthlySalaryDistributionApi=async(payload)=>{
+  const response = await axiosInstance.post(`AdminHr/generate-monthly-payroll`,payload)
+  return response.data;
+}
+
+// get Salary Distribution by (CTC) 
+
+export const getSalaryDistributionByCtcApi=async(companyId,branchId)=>{
+  const response = await axiosInstance.get(`AdminHr/salary-distribution-ctc?companyId=${companyId}&branchId=${branchId}`)
+  return response.data;
+}
+
+
+// get leave summay overall
+
+export const getLeaveTotalSummaryApi=async(companyId,branchId,fromDate,toDate)=>{
+ const response=await axiosInstance.get(`AdminHr/leave-summary?companyId=${companyId}&branchId=${branchId}&fromDate=${fromDate}&toDate=${toDate}`)
+ return response.data;
+}
+
+// get top eraner in admin dashboard
+
+export const getTopErnerApi=async(companyId,branchId,fromDate,toDate)=>{
+  const response = await axiosInstance.get(`AdminHr/top-earners?companyId=${companyId}&branchId=${branchId}&fromDate=${fromDate}&toDate=${toDate}`)
+  return response.data;
+}
+
+// get unread resign application 
+
+export const getUnreadResignApplicationApi=async(companyId,branchId)=>{
+  const response=await axiosInstance.get(`AdminHr/unread-resignations?companyId=${companyId}&branchId=${branchId}`)
+  return response.data;
+}
+
+
+// read resignation appliaction 
+
+export const readResignationApplicationApi=async(resignationId)=>{
+  const response = await axiosInstance.post(`AdminHr/mark-resignation-as-read/${resignationId}`)
+  return response.data;
+}
+
+// admin check-in api
+export const adminCheckInApi = async (payload) => {
+  const response = await axiosInstance.post(`Employee/CheckInAttendance`, payload);
+  return response.data;
+};
+
+// get today attenddance 
+export const getTodayAttendanceDetailsApi = async (EmployeeId, CompanyId, BranchId) => {
+  const response = await axiosInstance.get(
+    `EmployeeAttednece/GetTodayAttendance?EmployeeId=${EmployeeId}&CompanyId=${CompanyId}&BranchId=${BranchId}`
+  );
+  return response.data;
+};
+
+// admin check-out api
+export const adminCheckOutApi = async (payload) => {
+  const response = await axiosInstance.post(`Employee/CheckOutAttendance`, payload);
+  return response.data;
+};
+
+
+
 

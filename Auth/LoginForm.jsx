@@ -31,6 +31,7 @@ function LoginForm() {
   const [password, setPassword] = useState(savedCredentials?.password || '');
   const { login, logout, isAdminUser } = useAuth();
   const [logoutUserId, setLogoutUserId] = useState(null);
+  const [loading,setLoading] = useState(false)
 
   useEffect(() => {
     if (rememberMe) {
@@ -59,6 +60,7 @@ function LoginForm() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      setLoading(true)
       const response = await login(payload);
       console.log("Login Response:", response);
       console.log("Response message=====:", response?.data?.Message);
@@ -73,7 +75,7 @@ function LoginForm() {
         toast.success(
           response?.message || "Login Successfully"
         );
-        navigate('/admin-dashboard', { replace: true });
+        navigate('/new-admin-dashboard', { replace: true });
       }
       else {
         toast.error(
@@ -86,6 +88,9 @@ function LoginForm() {
       toast.error(
         error?.message || "Something went wrong!"
       );
+    }
+    finally{
+      setLoading(false)
     }
   };
 
@@ -239,9 +244,10 @@ function LoginForm() {
         ) : (
           <button
             type="submit"
+            disabled={loading}
             className="submitButton group w-full flex flex-row justify-center gap-4 items-center px-5 py-3 rounded-xl"
           >
-            <span>LOG IN</span>
+            <span>{loading ? "Logging In..." : "LOG IN"}</span>
 
             <ArrowRight
               size={20}

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { addNewBranchApi, getAllCompanyApi } from '../../../Api/hrms';
+import { addNewBranchApi, updateBranchApi, getAllCompanyApi } from '../../../Api/hrms';
 import { countryList, indiaStateList } from '../../dataList/companyMasterData';
 import { toast } from 'react-toastify';
+import { useAuth } from '../../../hook/AuthContext';
 
 const INITIAL_FORM = {
     companyId: '',
@@ -30,23 +31,50 @@ const INITIAL_FORM = {
 
 /* ============ VALIDATORS ============ */
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-
-// Indian mobile: 10 digits, starts with 6/7/8/9
-// Also allows optional +91 prefix
 const MOBILE_REGEX = /^(\+91[- ]?)?[6-9]\d{9}$/;
-
-// Landline / general phone (optional fallback for other countries)
 const GENERAL_PHONE_REGEX = /^[+]?[\d\s\-()]{7,15}$/;
-
 const GST_REGEX = /^\d{2}[A-Z]{5}\d{4}[A-Z]{1}[A-Z\d]{1}[Z]{1}[A-Z\d]{1}$/;
 
-function AddBranch({ onClose }) {
+function AddBranch({ onClose, editData = null, onSuccess }) {
+    const { user } = useAuth();
     const [companies, setCompanies] = useState([]);
     const [companiesLoading, setCompaniesLoading] = useState(true);
     const [companiesError, setCompaniesError] = useState(null);
     const [form, setForm] = useState(INITIAL_FORM);
     const [errors, setErrors] = useState({});
     const [submitting, setSubmitting] = useState(false);
+
+    // ============ POPULATE FORM IN EDIT MODE ============
+    useEffect(() => {
+        if (editData) {
+            setForm({
+                companyId: editData.CompanyId ? String(editData.CompanyId) : (editData.companyId ? String(editData.companyId) : ''),
+                branchName: editData.BranchName || editData.branchName || '',
+                branchShortName: editData.BranchShortName || editData.branchShortName || '',
+                email: editData.Email || editData.email || '',
+                phoneNo: editData.PhoneNo || editData.phoneNo || '',
+                alternatePhoneNo: editData.AlternatePhoneNo || editData.alternatePhoneNo || '',
+                gstNo: editData.GstNo || editData.gstNo || '',
+                addressLine1: editData.AddressLine1 || editData.addressLine1 || '',
+                addressLine2: editData.AddressLine2 || editData.addressLine2 || '',
+                city: editData.City || editData.city || '',
+                state: editData.State || editData.state || '',
+                country: editData.Country || editData.country || 'India',
+                pinCode: editData.PinCode || editData.pinCode || '',
+                managerName: editData.ManagerName || editData.managerName || '',
+                isHeadOffice: editData.IsHeadOffice !== undefined ? Boolean(editData.IsHeadOffice) : (editData.isHeadOffice !== undefined ? Boolean(editData.isHeadOffice) : false),
+                isActive: editData.IsActive !== undefined ? Boolean(editData.IsActive) : (editData.isActive !== undefined ? Boolean(editData.isActive) : true),
+                createdBy: editData.CreatedBy || editData.createdBy || 0,
+                branchType: editData.BranchType || editData.branchType || 'Branch',
+                branchLatitude: editData.BranchLatitude !== undefined && editData.BranchLatitude !== null ? editData.BranchLatitude : (editData.branchLatitude !== undefined && editData.branchLatitude !== null ? editData.branchLatitude : ''),
+                branchLongitude: editData.BranchLongitude !== undefined && editData.BranchLongitude !== null ? editData.BranchLongitude : (editData.branchLongitude !== undefined && editData.branchLongitude !== null ? editData.branchLongitude : ''),
+                branchAddress: editData.BranchAddress || editData.branchAddress || '',
+                attendanceRadiusMeters: editData.AttendanceRadiusMeters !== undefined && editData.AttendanceRadiusMeters !== null ? editData.AttendanceRadiusMeters : (editData.attendanceRadiusMeters !== undefined && editData.attendanceRadiusMeters !== null ? editData.attendanceRadiusMeters : ''),
+            });
+        } else {
+            setForm(INITIAL_FORM);
+        }
+    }, [editData]);
 
     // ============ FETCH COMPANIES ============
     useEffect(() => {
@@ -79,7 +107,7 @@ function AddBranch({ onClose }) {
         if (name === 'phoneNo' || name === 'alternatePhoneNo') {
             newValue = newValue.replace(/[^\d+]/g, '');
             if (newValue.indexOf('+') > 0) {
-                newValue = newValue.replace(/\+/g, ''); // only allow leading +
+                newValue = newValue.replace(/\+/g, '');
             }
         }
 
@@ -96,7 +124,6 @@ function AddBranch({ onClose }) {
         setForm((prev) => {
             const updated = { ...prev, [name]: newValue };
 
-            // Auto-fill India dial code if user selects India
             if (name === 'country') {
                 updated.state = '';
             }
@@ -104,7 +131,6 @@ function AddBranch({ onClose }) {
             return updated;
         });
 
-        // Live validation for specific fields
         if (errors[name]) {
             setErrors((prev) => ({ ...prev, [name]: '' }));
         }
@@ -114,8 +140,8 @@ function AddBranch({ onClose }) {
     const validate = () => {
         const newErrors = {};
 
-        // Company
-        if (!form.companyId) {
+        // Company (required only for Add mode)
+        if (!editData && !form.companyId) {
             newErrors.companyId = 'Please select a company';
         }
 
@@ -203,82 +229,139 @@ function AddBranch({ onClose }) {
 
     // ============ SUBMIT ============
     const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!validate()) {
-        toast.error('Please fix the highlighted errors');
-        return;
-    }
-
-    const payload = {
-        companyId: Number(form.companyId),
-        branchName: form.branchName.trim(),
-        branchShortName: form.branchShortName.trim(),
-        email: form.email.trim(),
-        phoneNo: form.phoneNo.trim(),
-        alternatePhoneNo: form.alternatePhoneNo.trim(),
-        gstNo: form.gstNo.trim(),
-        addressLine1: form.addressLine1.trim(),
-        addressLine2: form.addressLine2.trim(),
-        city: form.city.trim(),
-        state: form.state,
-        country: form.country,
-        pinCode: form.pinCode.trim(),
-        managerName: form.managerName.trim(),
-        isHeadOffice: form.isHeadOffice === true || form.isHeadOffice === 'true',
-        isActive: form.isActive === true || form.isActive === 'true',
-        createdBy: Number(form.createdBy) || 0,
-        branchType: form.branchType,
-        branchLatitude: form.branchLatitude !== '' ? Number(form.branchLatitude) : 0,
-        branchLongitude: form.branchLongitude !== '' ? Number(form.branchLongitude) : 0,
-        branchAddress: form.branchAddress.trim(),
-        attendanceRadiusMeters:
-            form.attendanceRadiusMeters !== ''
-                ? Number(form.attendanceRadiusMeters)
-                : 0,
-    };
-
-    try {
-        setSubmitting(true);
-        const response = await addNewBranchApi(payload);
-        console.log('add branch:', response);
-
-        if (response?.status === 1) {
-            toast.success(response?.message || 'Branch added successfully');
-            handleReset();
-            onClose?.();
+        e.preventDefault();
+        if (!validate()) {
+            toast.error('Please fix the highlighted errors');
             return;
         }
 
-        // ================= ERROR HANDLING =================
-        const serverMessage =
-            response?.message || 'Failed to add branch';
+        const isEdit = Boolean(editData);
+        const payload = isEdit
+            ? {
+                branchId: Number(editData.BranchId || editData.branchId),
+                branchName: form.branchName.trim(),
+                branchShortName: form.branchShortName.trim(),
+                branchType: form.branchType,
+                email: form.email.trim(),
+                phoneNo: form.phoneNo.trim(),
+                alternatePhoneNo: form.alternatePhoneNo.trim(),
+                gstNo: form.gstNo.trim(),
+                addressLine1: form.addressLine1.trim(),
+                addressLine2: form.addressLine2.trim(),
+                city: form.city.trim(),
+                state: form.state,
+                country: form.country,
+                pinCode: form.pinCode.trim(),
+                managerName: form.managerName.trim(),
+                isHeadOffice: form.isHeadOffice === true || form.isHeadOffice === 'true',
+                isActive: form.isActive === true || form.isActive === 'true',
+                branchLatitude: form.branchLatitude !== '' ? Number(form.branchLatitude) : 0,
+                branchLongitude: form.branchLongitude !== '' ? Number(form.branchLongitude) : 0,
+                branchAddress: form.branchAddress.trim(),
+                attendanceRadiusMeters:
+                    form.attendanceRadiusMeters !== ''
+                        ? Number(form.attendanceRadiusMeters)
+                        : 0,
+                modifiedBy: Number(user?.UserId) || 1,
+            }
+            : {
+                companyId: Number(form.companyId),
+                branchName: form.branchName.trim(),
+                branchShortName: form.branchShortName.trim(),
+                email: form.email.trim(),
+                phoneNo: form.phoneNo.trim(),
+                alternatePhoneNo: form.alternatePhoneNo.trim(),
+                gstNo: form.gstNo.trim(),
+                addressLine1: form.addressLine1.trim(),
+                addressLine2: form.addressLine2.trim(),
+                city: form.city.trim(),
+                state: form.state,
+                country: form.country,
+                pinCode: form.pinCode.trim(),
+                managerName: form.managerName.trim(),
+                isHeadOffice: form.isHeadOffice === true || form.isHeadOffice === 'true',
+                isActive: form.isActive === true || form.isActive === 'true',
+                createdBy: Number(user?.UserId) || Number(form.createdBy) || 0,
+                branchType: form.branchType,
+                branchLatitude: form.branchLatitude !== '' ? Number(form.branchLatitude) : 0,
+                branchLongitude: form.branchLongitude !== '' ? Number(form.branchLongitude) : 0,
+                branchAddress: form.branchAddress.trim(),
+                attendanceRadiusMeters:
+                    form.attendanceRadiusMeters !== ''
+                        ? Number(form.attendanceRadiusMeters)
+                        : 0,
+            };
 
-        toast.error(serverMessage);
+        try {
+            setSubmitting(true);
+            console.log(isEdit ? 'Update Branch payload:' : 'Add Branch payload:', payload);
+            const response = isEdit
+                ? await updateBranchApi(payload)
+                : await addNewBranchApi(payload);
+            console.log(isEdit ? 'Update Branch response:' : 'Add Branch response:', response);
 
-        // Try to attach the server error to the relevant field
-        const lowerMsg = serverMessage.toLowerCase();
+            if (response?.status === 1) {
+                toast.success(response?.message || (isEdit ? 'Branch updated successfully' : 'Branch added successfully'));
+                handleReset();
+                onSuccess?.();
+                onClose?.();
+                return;
+            }
 
-        if (lowerMsg.includes('branch name') || lowerMsg.includes('already exists')) {
-            setErrors((prev) => ({ ...prev, branchName: serverMessage }));
-        } else if (lowerMsg.includes('email')) {
-            setErrors((prev) => ({ ...prev, email: serverMessage }));
-        } else if (lowerMsg.includes('phone')) {
-            setErrors((prev) => ({ ...prev, phoneNo: serverMessage }));
-        } else if (lowerMsg.includes('gst')) {
-            setErrors((prev) => ({ ...prev, gstNo: serverMessage }));
-        } else if (lowerMsg.includes('company')) {
-            setErrors((prev) => ({ ...prev, companyId: serverMessage }));
+            const serverMessage =
+                response?.message || (isEdit ? 'Failed to update branch' : 'Failed to add branch');
+
+            toast.error(serverMessage);
+
+            const lowerMsg = serverMessage.toLowerCase();
+            if (lowerMsg.includes('branch name') || lowerMsg.includes('already exists')) {
+                setErrors((prev) => ({ ...prev, branchName: serverMessage }));
+            } else if (lowerMsg.includes('email')) {
+                setErrors((prev) => ({ ...prev, email: serverMessage }));
+            } else if (lowerMsg.includes('phone')) {
+                setErrors((prev) => ({ ...prev, phoneNo: serverMessage }));
+            } else if (lowerMsg.includes('gst')) {
+                setErrors((prev) => ({ ...prev, gstNo: serverMessage }));
+            } else if (lowerMsg.includes('company')) {
+                setErrors((prev) => ({ ...prev, companyId: serverMessage }));
+            }
+        } catch (err) {
+            console.log(err, 'error');
+            toast.error(err?.response?.data?.message || 'Something went wrong');
+        } finally {
+            setSubmitting(false);
         }
-    } catch (err) {
-        console.log(err, 'error');
-        toast.error(err?.response?.data?.message || 'Something went wrong');
-    } finally {
-        setSubmitting(false);
-    }
-};
+    };
 
     const handleReset = () => {
-        setForm(INITIAL_FORM);
+        if (editData) {
+            setForm({
+                companyId: editData.CompanyId ? String(editData.CompanyId) : (editData.companyId ? String(editData.companyId) : ''),
+                branchName: editData.BranchName || editData.branchName || '',
+                branchShortName: editData.BranchShortName || editData.branchShortName || '',
+                email: editData.Email || editData.email || '',
+                phoneNo: editData.PhoneNo || editData.phoneNo || '',
+                alternatePhoneNo: editData.AlternatePhoneNo || editData.alternatePhoneNo || '',
+                gstNo: editData.GstNo || editData.gstNo || '',
+                addressLine1: editData.AddressLine1 || editData.addressLine1 || '',
+                addressLine2: editData.AddressLine2 || editData.addressLine2 || '',
+                city: editData.City || editData.city || '',
+                state: editData.State || editData.state || '',
+                country: editData.Country || editData.country || 'India',
+                pinCode: editData.PinCode || editData.pinCode || '',
+                managerName: editData.ManagerName || editData.managerName || '',
+                isHeadOffice: editData.IsHeadOffice !== undefined ? Boolean(editData.IsHeadOffice) : (editData.isHeadOffice !== undefined ? Boolean(editData.isHeadOffice) : false),
+                isActive: editData.IsActive !== undefined ? Boolean(editData.IsActive) : (editData.isActive !== undefined ? Boolean(editData.isActive) : true),
+                createdBy: editData.CreatedBy || editData.createdBy || 0,
+                branchType: editData.BranchType || editData.branchType || 'Branch',
+                branchLatitude: editData.BranchLatitude !== undefined && editData.BranchLatitude !== null ? editData.BranchLatitude : (editData.branchLatitude !== undefined && editData.branchLatitude !== null ? editData.branchLatitude : ''),
+                branchLongitude: editData.BranchLongitude !== undefined && editData.BranchLongitude !== null ? editData.BranchLongitude : (editData.branchLongitude !== undefined && editData.branchLongitude !== null ? editData.branchLongitude : ''),
+                branchAddress: editData.BranchAddress || editData.branchAddress || '',
+                attendanceRadiusMeters: editData.AttendanceRadiusMeters !== undefined && editData.AttendanceRadiusMeters !== null ? editData.AttendanceRadiusMeters : (editData.attendanceRadiusMeters !== undefined && editData.attendanceRadiusMeters !== null ? editData.attendanceRadiusMeters : ''),
+            });
+        } else {
+            setForm(INITIAL_FORM);
+        }
         setErrors({});
     };
 
@@ -306,38 +389,39 @@ function AddBranch({ onClose }) {
             {/* HEADER */}
             <div className="flex items-center justify-between mb-6">
                 <div>
-                    <h1 className="text-lg font-bold text-[#042E41]">Add Branch</h1>
                     <p className="text-xs text-slate-500 mt-0.5">
-                        Select a company and fill in the branch details below.
+                        {editData ? 'Update branch details below.' : 'Select a company and fill in the branch details below.'}
                     </p>
                 </div>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-                {/* COMPANY */}
-                <Section title="Select Company">
-                    <Field label="Company" required error={errors.companyId} className="md:col-span-2">
-                        <select
-                            name="companyId"
-                            value={form.companyId}
-                            onChange={handleChange}
-                            className={inputClass(errors.companyId)}
-                        >
-                            <option value="">-- Select a company --</option>
-                            {companies.map((c) => (
-                                <option key={c.CompanyId} value={c.CompanyId}>
-                                    {c.CompanyName}
-                                    {c.CompanyShortName ? ` (${c.CompanyShortName})` : ''}
-                                </option>
-                            ))}
-                        </select>
-                        {companies.length === 0 && (
-                            <p className="text-xs text-amber-600 mt-1">
-                                No companies found. Please add a company first.
-                            </p>
-                        )}
-                    </Field>
-                </Section>
+                {/* COMPANY (Only in Add mode) */}
+                {!editData && (
+                    <Section title="Select Company">
+                        <Field label="Company" required error={errors.companyId} className="md:col-span-2">
+                            <select
+                                name="companyId"
+                                value={form.companyId}
+                                onChange={handleChange}
+                                className={inputClass(errors.companyId)}
+                            >
+                                <option value="">-- Select a company --</option>
+                                {companies.map((c) => (
+                                    <option key={c.CompanyId} value={c.CompanyId}>
+                                        {c.CompanyName}
+                                        {c.CompanyShortName ? ` (${c.CompanyShortName})` : ''}
+                                    </option>
+                                ))}
+                            </select>
+                            {companies.length === 0 && (
+                                <p className="text-xs text-amber-600 mt-1">
+                                    No companies found. Please add a company first.
+                                </p>
+                            )}
+                        </Field>
+                    </Section>
+                )}
 
                 {/* BASIC INFO */}
                 <Section title="Branch Information">
@@ -647,10 +731,10 @@ function AddBranch({ onClose }) {
                     </button>
                     <button
                         type="submit"
-                        disabled={submitting || companies.length === 0}
-                        className="px-5 py-2 text-sm font-semibold text-white bg-[#0A5878] hover:bg-[#042E41] rounded-md transition disabled:opacity-60 disabled:cursor-not-allowed"
+                        disabled={submitting || (!editData && companies.length === 0)}
+                        className="px-5 py-2 text-sm font-semibold text-white addButton disabled:cursor-not-allowed"
                     >
-                        {submitting ? 'Saving...' : 'Save Branch'}
+                        {submitting ? (editData ? 'Updating...' : 'Saving...') : (editData ? 'Update Branch' : 'Save Branch')}
                     </button>
                 </div>
             </form>

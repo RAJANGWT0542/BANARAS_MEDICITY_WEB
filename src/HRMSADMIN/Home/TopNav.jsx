@@ -1,14 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { Menu, Bell, User } from 'lucide-react';
+import { Menu, Bell, User, Leaf } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getEmployeeLeaveApplications } from '../../app/features/LeaveRequest/leaveApplicationsSlice';
 import { useAuth } from '../../../hook/AuthContext';
 import { Link, useLocation } from 'react-router-dom';
 import { FcLeave } from 'react-icons/fc';
-import { FaLaptop } from 'react-icons/fa';
-import { getDepartments, getEmployeeDeatilsByEmployeeId, getEmployeeWorkFromHomeApplication } from '../../../Api/hrms';
+import { FaLaptop, FaCheckCircle, FaSignOutAlt } from 'react-icons/fa';
+import {
+  getDepartments,
+  getEmployeeDeatilsByEmployeeId,
+  getEmployeeWorkFromHomeApplication,
+  getUnreadResignApplicationApi,
+  getTodayAttendanceDetailsApi,
+} from '../../../Api/hrms';
 import Modal from '../../components/Modal';
 import AllDepartment from './AllDepartment';
+import AdminCheckedIn from './AdminCheckedIn';
+import { FaPersonRunning } from "react-icons/fa6";
+
 
 function TopNav({ isCollapsed, setIsCollapsed }) {
   const dispatch = useDispatch();
@@ -16,6 +25,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
     fromDate,
     toDate,
     refreshKey,
+    refreshApp,
     profileData,
     setProfileData,
     user,
@@ -38,13 +48,17 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
   const showReportControls = isAttendanceReportPage || isDutyRoasterPage;
   const { data } = useSelector((state) => state.leaveApplications);
   const [departmentModal,setDepartMentModal] = useState(false)
+  const [unreadResignApplication, setUnreadResignApplication] = useState(null);
+  const [checkInModalOpen, setCheckInModalOpen] = useState(false);
+  const [hasCheckedIn, setHasCheckedIn] = useState(false);
+  const [hasCheckedOut, setHasCheckedOut] = useState(false);
 
-
-
-  // Fetch leave applications
+  // Fetch leave applications & attendance
   useEffect(() => {
     if (employeeId) {
       getEmployeeProfileData();
+      handlegetunreadresignapplication();
+      fetchTodayAttendance();
       dispatch(
         getEmployeeLeaveApplications({
           fromDate: fromDate,
@@ -56,6 +70,33 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
       getAllWFHApplication();
     }
   }, [dispatch, refreshKey, employeeId]);
+
+  const fetchTodayAttendance = async () => {
+    if (!employeeId) return;
+    try {
+      const response = await getTodayAttendanceDetailsApi(employeeId, companyId, brachId);
+      console.log('today attendance:', response);
+      const attData = response?.data || response;
+      const checkIn = attData?.CheckInTime || attData?.checkInTime;
+      const checkOut = attData?.CheckOutTime || attData?.checkOutTime;
+      setHasCheckedIn(!!checkIn);
+      setHasCheckedOut(!!checkOut);
+    } catch (error) {
+      console.log('today attendance error:', error);
+      setHasCheckedIn(false);
+      setHasCheckedOut(false);
+    }
+  };
+
+
+  const handlegetunreadresignapplication = async () => {
+    try {
+      const response = await getUnreadResignApplicationApi(companyId, brachId);
+      setUnreadResignApplication(response?.data);
+    } catch (error) {
+      console.log('unread resign application error:', error);
+    }
+  }
 
 
   const getAllWFHApplication = async () => {
@@ -107,6 +148,29 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
     <div className="h-full bg-white border-b border-gray-200 px-4 flex items-center justify-end shadow-sm transition-all duration-300">
       {/* Right */}
       <div className="flex items-center gap-4">
+        {/* Check In / Check Out Button Logic */}
+        {!hasCheckedIn && (
+          <button
+            type="button"
+            onClick={() => setCheckInModalOpen(true)}
+            className="px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 rounded-md transition shadow-sm flex items-center gap-1.5 cursor-pointer"
+          >
+            <FaCheckCircle className="text-white text-xs" />
+            <span>Check In</span>
+          </button>
+        )}
+
+        {hasCheckedIn && !hasCheckedOut && (
+          <button
+            type="button"
+            onClick={() => setCheckInModalOpen(true)}
+            className="px-3.5 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-800 rounded-md transition shadow-sm flex items-center gap-1.5 cursor-pointer"
+          >
+            <FaSignOutAlt className="text-white text-xs" />
+            <span>Check Out</span>
+          </button>
+        )}
+
         {showReportControls && (
           <div className="flex items-center gap-2">
             <select
@@ -155,10 +219,26 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
             </button>
           </div>
         )}
+
+        <Link
+            to="/employee-resignation-application"
+            state={{ data: unreadResignApplication }}
+            className="relative p-2 rounded-full bgColor text-gray-600 transition-colors pointer"
+          >
+            <FaPersonRunning className="text-white" />
+
+            {unreadResignApplication?.length > 0 && (
+              <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold leading-none text-white ring-2 ring-white">
+                {unreadResignApplication?.length > 99
+                  ? "99+"
+                  : unreadResignApplication?.length}
+              </span>
+            )}
+          </Link>
         <Link
           to="/work-from-home-applications"
           className="relative p-2 rounded-full bgColor text-gray-600 transition-colors pointer"
-        >
+         >
           <FaLaptop size={20} color="white" />
 
           {wfhRead > 0 && (
@@ -213,6 +293,17 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
           }}
         />
       </Modal>
+
+      {/* Admin Check In / Out Modal */}
+      <AdminCheckedIn
+        isOpen={checkInModalOpen}
+        onClose={() => setCheckInModalOpen(false)}
+        isCheckOut={hasCheckedIn && !hasCheckedOut}
+        onSuccess={() => {
+          if (typeof refreshApp === 'function') refreshApp();
+          fetchTodayAttendance();
+        }}
+      />
     </div>
   );
 }

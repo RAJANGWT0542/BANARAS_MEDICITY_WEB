@@ -27,12 +27,13 @@ import { MarsStroke, Workflow } from 'lucide-react';
 // CONSTANTS
 // ============================================================
 
-const MENU_ITEMS = [
+export const MENU_ITEMS = [
   {
     id: 'dashboard',
     name: 'Dashboard',
     icon: FiHome,
-    path: '/admin-dashboard',
+    // path: '/admin-dashboard',
+    path: '/new-admin-dashboard',
   },
   {
     id: 'Employees',

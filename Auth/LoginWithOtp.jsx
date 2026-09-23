@@ -119,7 +119,7 @@ const LoginWithOtp = () => {
     response?.message || "Login successful!"
   );
 
-  navigate("/admin-dashboard", { replace: true });
+  navigate("/new-admin-dashboard", { replace: true });
 
 } else {
   toast.warning("You are not authorized to login");

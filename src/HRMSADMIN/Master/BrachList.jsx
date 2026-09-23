@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../../hook/AuthContext';
 import { getAllBranchbyconpanyId } from '../../../Api/hrms';
 import Modal from '../../components/Modal';
 import AddBranch from './AddBranch';
+import { FiSearch, FiX, FiEdit } from 'react-icons/fi';
 
 function BrachList() {
     const { user } = useAuth();
@@ -11,6 +12,8 @@ function BrachList() {
     const [branchList, setBranchList] = useState([]);
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [editBranchData, setEditBranchData] = useState(null);
+    const [search, setSearch] = useState('');
 
     const getBranchList = async () => {
         const payload = { companyId };
@@ -31,30 +34,79 @@ function BrachList() {
         getBranchList();
     }, []);
 
+    const handleOpenAddModal = () => {
+        setEditBranchData(null);
+        setIsModalOpen(true);
+    };
 
+    const handleEditBranch = (branch) => {
+        setEditBranchData(branch);
+        setIsModalOpen(true);
+    };
+
+    const filteredBranches = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        if (!q) return branchList;
+
+        return branchList.filter(
+            (b) =>
+                b.BranchName?.toLowerCase().includes(q) ||
+                b.BranchShortName?.toLowerCase().includes(q) ||
+                b.BranchCode?.toLowerCase().includes(q) ||
+                b.BranchType?.toLowerCase().includes(q) ||
+                b.ManagerName?.toLowerCase().includes(q) ||
+                b.Email?.toLowerCase().includes(q) ||
+                b.PhoneNo?.toLowerCase().includes(q) ||
+                b.City?.toLowerCase().includes(q) ||
+                b.State?.toLowerCase().includes(q) ||
+                b.Country?.toLowerCase().includes(q)
+        );
+    }, [branchList, search]);
 
     return (
         <div className="w-full">
             {/* ============ HEADER ============ */}
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
                 <div>
                     <h1 className="text-lg font-bold text-[#042E41]">
                         Branch List
                     </h1>
                     <p className="text-xs text-slate-500 mt-0.5">
-                        Total: {branchList.length} branch
+                        Total: {filteredBranches.length} of {branchList.length} branch
                         {branchList.length !== 1 ? 'es' : ''}
                     </p>
                 </div>
 
-                <button
-                    type="button"
-                    onClick={() => setIsModalOpen(true)}
-                    className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white addButton"
-                >
-                    <span className="text-base leading-none">+</span>
-                    Add Branch
-                </button>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    {/* Search Bar */}
+                    <div className="relative min-w-[240px]">
+                        <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
+                        <input
+                            type="text"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search branch..."
+                            className="w-full h-9 pl-9 pr-8 text-xs bg-gray-50 border border-slate-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#042E41] focus:bg-white transition"
+                        />
+                        {search && (
+                            <button
+                                onClick={() => setSearch('')}
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                            >
+                                <FiX className="text-xs" />
+                            </button>
+                        )}
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={handleOpenAddModal}
+                        className="px-3 py-2 text-xs font-semibold text-white addButton rounded-md transition whitespace-nowrap"
+                    >
+                        <span className="text-base leading-none mr-1">+</span>
+                        Add Branch
+                    </button>
+                </div>
             </div>
 
             {/* ============ TABLE ============ */}
@@ -79,20 +131,21 @@ function BrachList() {
                                 <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Country</th>
                                 <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Head Office</th>
                                 <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Status</th>
+                                <th className="px-4 py-3 text-center font-semibold whitespace-nowrap">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                            {branchList.length === 0 ? (
+                            {filteredBranches.length === 0 ? (
                                 <tr>
                                     <td
-                                        colSpan={12}
+                                        colSpan={13}
                                         className="px-4 py-8 text-center text-slate-400"
                                     >
                                         No branches found.
                                     </td>
                                 </tr>
                             ) : (
-                                branchList.map((branch, index) => (
+                                filteredBranches.map((branch, index) => (
                                     <tr
                                         key={branch.BranchId}
                                         className="hover:bg-slate-50 transition"
@@ -156,6 +209,16 @@ function BrachList() {
                                                 {branch.IsActive ? 'Active' : 'Inactive'}
                                             </span>
                                         </td>
+                                        <td className="px-4 py-3 text-center">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleEditBranch(branch)}
+                                                className="p-1.5 textColor pointer hover:bg-blue-50 rounded-md transition"
+                                                title="Edit Branch"
+                                            >
+                                                <FiEdit className="text-sm" />
+                                            </button>
+                                        </td>
                                     </tr>
                                 ))
                             )}
@@ -164,16 +227,22 @@ function BrachList() {
                 </div>
             )}
 
-         
-
             <Modal
                 isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                title="Add New Branch"
-            
+                onClose={() => {
+                    setIsModalOpen(false);
+                    setEditBranchData(null);
+                }}
+                title={editBranchData ? 'Edit Branch' : 'Add New Branch'}
             >
-                <AddBranch onClose={()=>{getBranchList(),setIsModalOpen(false)}}/>
-
+                <AddBranch
+                    editData={editBranchData}
+                    onClose={() => {
+                        getBranchList();
+                        setIsModalOpen(false);
+                        setEditBranchData(null);
+                    }}
+                />
             </Modal>
         </div>
     );
