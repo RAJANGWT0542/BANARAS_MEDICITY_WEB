@@ -22,6 +22,8 @@ import Master from '../../Master/Master';
 import EmployeResignationApplication from '../../Employee/EmployeeResign/EmployeResignationApplication';
 import NEWAdminHrDashBoard from '../../HRDashboard/NEWAdminHrDashBoard.jsx'
 import SalaryStructure from '../../salaryStructure/SalaryStructure.jsx';
+import InterviewMaster from '../../InterviewMaster/Interview/InterviewMaster.jsx';
+import NewInterview from '../../InterviewMaster/NewInterview.jsx';
 
 function Router() {
   return (
@@ -49,6 +51,8 @@ function Router() {
         <Route path="/all-upcomming-holidays" element={<AllUpcommingHolidays />} />
         <Route path="/duty-roaster" element={<DutyRoaster />} />
         <Route path="/master" element={<Master />} />
+        <Route path="/interview-master" element={<NewInterview />} />
+        <Route path="/interview" element={<InterviewMaster />} />
         <Route path="/employee-resignation-application" element={<EmployeResignationApplication />} />
 
 

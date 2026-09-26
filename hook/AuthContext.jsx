@@ -67,6 +67,7 @@ export const AuthProvider = ({ children }) => {
     const [attendanceMonth, setAttendanceMonth] = useState(9);
     const [attendanceYear, setAttendanceYear] = useState(2026);
     const [selectedDepartment, setSelectedDepartment] = useState(null);
+    const [globalSearch,setGlobalSearch] = useState(null)
 
 
     const refreshApp = () => {
@@ -288,6 +289,7 @@ export const AuthProvider = ({ children }) => {
                 attendanceMonth, setAttendanceMonth,
                 attendanceYear, setAttendanceYear,
                 selectedDepartment, setSelectedDepartment,
+                globalSearch,setGlobalSearch
             }}
         >
             {children}

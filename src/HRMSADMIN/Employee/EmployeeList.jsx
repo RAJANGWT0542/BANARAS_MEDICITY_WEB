@@ -8,14 +8,19 @@ import {
   FiRefreshCw,
   FiX,
   FiUsers,
+  FiEdit2,
+  FiEye,
+  FiUserX,
+  FiUserCheck,
 } from 'react-icons/fi';
 import GlobalLoader from '../../components/GlobalLoader';
 import Modal from '../../components/Modal'
 import UpdateEmployee from './UpdateEmployee';
 import EmployeeDetails from './EmployeeDetails';
+import ActiveDeactiveEmployee from './ActiveDeactiveEmployee';
 
 function EmployeeList() {
-  const { user } = useAuth();
+  const { user,globalSearch } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
   const [allemployeeData, setEmployeeData] = useState([]);
@@ -31,6 +36,7 @@ function EmployeeList() {
   const [selectedEmployee, setSelectedEmployee] = useState(null)
   const [employeeDetailsModal,setEmployeeDetailsModal] = useState(false)
   const [selectedEmployeeDetailsId, setSelectedEmployeeDetailsId] = useState(null)
+  const [deactiveModal,setDeactiveModal] = useState(false)
 
   useEffect(() => {
     allEmployeesList();
@@ -47,8 +53,8 @@ function EmployeeList() {
     let filtered = allemployeeData;
 
     // Search filter
-    if (searchTerm.trim()) {
-      const term = searchTerm.toLowerCase().trim();
+    if (globalSearch?.trim()) {
+      const term = globalSearch.toLowerCase().trim();
       filtered = filtered.filter(
         (emp) =>
           emp.EmployeeName?.toLowerCase().includes(term) ||
@@ -74,7 +80,7 @@ function EmployeeList() {
 
     setFilteredData(filtered);
     setCurrentPage(1); // Reset to first page when filtering
-  }, [searchTerm, selectedStatus, selectedDepartment, allemployeeData]);
+  }, [globalSearch, selectedStatus, selectedDepartment, allemployeeData]);
 
    const handleEditEmployee=(emp)=>{
       setEditModal(true)
@@ -84,6 +90,16 @@ function EmployeeList() {
     const handleViewEmployee = (emp)=>{
       setEmployeeDetailsModal(true)
       setSelectedEmployeeDetailsId(emp?.EmployeeId)
+    }
+
+    const handleEnableDisableEmployee=(emp)=>{
+      if(emp?.EmploymentStatus==="Active"){
+        setDeactiveModal(true)
+        setSelectedEmployee(emp)
+      }else{
+        setDeactiveModal(true)
+        setSelectedEmployee(emp)
+      }
     }
 
   const allEmployeesList = async () => {
@@ -146,30 +162,10 @@ function EmployeeList() {
             <span className="font-semibold text-gray-700 xs">{filteredData.length}</span>
           </p>
         </div>
-        <button
-          onClick={allEmployeesList}
-          className="flex items-center gap-2 px-4 py-2 addButton text-white"
-        >
-          <FiRefreshCw className={`${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
-      </div>
 
-      {/* Filters */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-6">
-        <div className="flex flex-col md:flex-row gap-4">
-          {/* Search */}
-          <div className="flex-1 relative">
-            <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search by name, email, code, department..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 inputBox text-sm"
-            />
-          </div>
+        <div className=' flex flex-col md:flex-row gap-2'>
 
+          <div className="flex flex-col md:flex-row gap-4">
           {/* Department Filter */}
           <select
             value={selectedDepartment}
@@ -207,9 +203,15 @@ function EmployeeList() {
             </button>
           )}
         </div>
+        <button
+          onClick={allEmployeesList}
+          className="flex items-center gap-2 px-4 py-2 addButton text-white"
+        >
+          <FiRefreshCw className={`${loading ? 'animate-spin' : ''}`} />
+          Refresh
+        </button>
+        </div>
       </div>
-
-      {/* Table */}
 
       {loading ? (
         <GlobalLoader message="Loading employees..." />
@@ -290,17 +292,40 @@ function EmployeeList() {
                           <p className="text-xs text-gray-400">{emp.BranchName}</p>
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap flex flex-col gap-2 ">
-                        <button
-                        onClick={()=>handleEditEmployee(emp)}
-                        className='addButton p-1 px-4'>
-                          Edit
-                        </button>
-                        <button
-                        onClick={()=>handleViewEmployee(emp)}
-                        className='addButton p-1 px-4'>
-                          view
-                        </button>
+
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="flex flex-col md:flex-row items-center gap-2 ">
+                          <button
+                            onClick={() => handleEditEmployee(emp)}
+                            title="Edit"
+                            aria-label="Edit"
+                            className="addButton flex h-8 w-8 items-center justify-center rounded-md p-0"
+                          >
+                            <FiEdit2 size={16} />
+                          </button>
+
+                          {emp?.IsActive &&<button
+                            onClick={() => handleViewEmployee(emp)}
+                            title="View"
+                            aria-label="View"
+                            className="addButton flex h-8 w-8 items-center justify-center rounded-md p-0"
+                          >
+                            <FiEye size={16} />
+                          </button>}
+
+                          <button
+                            onClick={() => handleEnableDisableEmployee(emp)}
+                            title={emp?.IsActive ? 'Deactivate' : 'Activate'}
+                            aria-label={emp?.IsActive ? 'Deactivate' : 'Activate'}
+                            className={`flex h-8 w-8 pointer items-center justify-center rounded-lg text-white transition ${
+                              emp?.IsActive
+                                ? 'bg-red-500 hover:bg-red-600'
+                                : 'bg-green-500 hover:bg-green-600'
+                            }`}
+                          >
+                            {emp?.IsActive ? <FiUserX size={16} /> : <FiUserCheck size={16} />}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -379,6 +404,22 @@ function EmployeeList() {
       >
         <EmployeeDetails EmployeeId={selectedEmployeeDetailsId} />
 
+      </Modal>
+
+      <Modal
+        isOpen={deactiveModal}
+        onClose={() => setDeactiveModal(false)}
+        title={selectedEmployee?.IsActive ? "Deactivate Employee" : "Activate Employee"}
+        maxWidth={"max-w-3xl"}
+      >
+        <ActiveDeactiveEmployee 
+          selectedEmployee={selectedEmployee} 
+          onClose={() => setDeactiveModal(false)}
+          onStatusChange={() => {
+            setDeactiveModal(false);
+            allEmployeesList();
+          }}
+        />
       </Modal>
 
 

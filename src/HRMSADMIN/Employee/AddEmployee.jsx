@@ -31,6 +31,7 @@ import {
 import { useAuth } from '../../../hook/AuthContext';
 
 const AddEmployee = () => {
+  useEffect(()=>{window.scrollTo(0,0)},[])
   const navigate = useNavigate();
   const { user } = useAuth();
   const companyId = user?.CompanyId;

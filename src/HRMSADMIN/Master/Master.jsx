@@ -5,6 +5,7 @@ import DepartmentList from "./DepartmentList";
 import DesignationList from "./DesignationList";
 import RoleList from "./RoleList";
 import ShiftList from "./ShiftList";
+import AnnouncementList from "./AnnoumentList";
 
 const TABS = [
     {
@@ -42,6 +43,12 @@ const TABS = [
         label: "Shift",
         icon: "⏰",
         component: () => <ShiftList />,
+    },
+     {
+        key: "Announcement",
+        label: "Announcement",
+         icon: "📢",
+        component: () => <AnnouncementList />,
     },
 ];
 

@@ -18,22 +18,14 @@ import AllocateLeave from './AllocateLeave';
 import Modal from '../../components/Modal';
 
 const EmployeeAllocateLeave = () => {
-  const { user } = useAuth();
-
+  const { user, globalSearch, setGlobalSearch } = useAuth();
   const branchIds = user?.BranchId;
-
   const [data, setData] = useState([]);
   const [filteredData, setFilteredData] = useState([]);
-
   const [loading, setLoading] = useState(false);
-
-  const [searchQuery, setSearchQuery] = useState('');
-
   const [expandedId, setExpandedId] = useState(null);
-
   const [allocateLeaveModal, setAllocateLeaveModal] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
-
   const [activeFilter, setActiveFilter] = useState('all');
 
   // =========================================================
@@ -77,80 +69,68 @@ const EmployeeAllocateLeave = () => {
   };
 
   // =========================================================
-  // SEARCH
+  // FILTER & GLOBAL SEARCH
   // =========================================================
-  const handleSearch = (text) => {
-    setSearchQuery(text);
+  useEffect(() => {
+    applyFiltersAndSearch();
+  }, [data, globalSearch, activeFilter]);
 
-    if (text.trim() === '') {
-      setFilteredData(data);
+  const applyFiltersAndSearch = () => {
+    if (!data || data.length === 0) {
+      setFilteredData([]);
       return;
     }
 
-    const lowerCaseQuery = text.toLowerCase().trim();
+    let filtered = [...data];
 
-    const filtered = data.filter((employee) => {
-      return (
-        employee.employeeName?.toLowerCase().includes(lowerCaseQuery) ||
-        employee.employeeCode?.toLowerCase().includes(lowerCaseQuery) ||
-        employee.firstName?.toLowerCase().includes(lowerCaseQuery) ||
-        employee.lastName?.toLowerCase().includes(lowerCaseQuery) ||
-        employee.departmentName?.toLowerCase().includes(lowerCaseQuery) ||
-        employee.designationName?.toLowerCase().includes(lowerCaseQuery) ||
-        employee.branchName?.toLowerCase().includes(lowerCaseQuery) ||
-        employee.officialEmail?.toLowerCase().includes(lowerCaseQuery) ||
-        employee.userEmail?.toLowerCase().includes(lowerCaseQuery) ||
-        employee.mobileNo?.toString().includes(lowerCaseQuery) ||
-        employee.employeeType?.toLowerCase().includes(lowerCaseQuery) ||
-        employee.employmentStatus?.toLowerCase().includes(lowerCaseQuery)
-      );
-    });
-
-    setFilteredData(filtered);
-  };
-
-  // =========================================================
-  // CLEAR SEARCH
-  // =========================================================
-  const clearSearch = () => {
-    setSearchQuery('');
-    setFilteredData(data);
-    setActiveFilter('all');
-    setExpandedId(null);
-  };
-
-  // =========================================================
-  // FILTER
-  // =========================================================
-  const applyFilter = (filterType) => {
-    setActiveFilter(filterType);
-
-    let filtered = [];
-
-    switch (filterType) {
+    // Filter by type / status
+    switch (activeFilter) {
       case 'active':
-        filtered = data.filter((emp) => emp.employeeIsActive === true);
+        filtered = filtered.filter((emp) => emp.employeeIsActive === true);
         break;
 
       case 'inactive':
-        filtered = data.filter((emp) => emp.employeeIsActive === false);
+        filtered = filtered.filter((emp) => emp.employeeIsActive === false);
         break;
 
       case 'permanent':
-        filtered = data.filter((emp) => emp.employeeType?.toLowerCase() === 'permanent');
+        filtered = filtered.filter((emp) => emp.employeeType?.toLowerCase() === 'permanent');
         break;
 
       case 'contract':
-        filtered = data.filter((emp) => emp.employeeType?.toLowerCase() === 'contract');
+        filtered = filtered.filter((emp) => emp.employeeType?.toLowerCase() === 'contract');
         break;
 
       default:
-        filtered = data;
         break;
     }
 
+    // Global Search filter
+    const query = globalSearch?.trim()?.toLowerCase() || '';
+    if (query) {
+      filtered = filtered.filter((employee) => {
+        return (
+          employee.employeeName?.toLowerCase().includes(query) ||
+          employee.employeeCode?.toLowerCase().includes(query) ||
+          employee.firstName?.toLowerCase().includes(query) ||
+          employee.lastName?.toLowerCase().includes(query) ||
+          employee.departmentName?.toLowerCase().includes(query) ||
+          employee.designationName?.toLowerCase().includes(query) ||
+          employee.branchName?.toLowerCase().includes(query) ||
+          employee.officialEmail?.toLowerCase().includes(query) ||
+          employee.userEmail?.toLowerCase().includes(query) ||
+          employee.mobileNo?.toString().includes(query) ||
+          employee.employeeType?.toLowerCase().includes(query) ||
+          employee.employmentStatus?.toLowerCase().includes(query)
+        );
+      });
+    }
+
     setFilteredData(filtered);
-    setSearchQuery('');
+  };
+
+  const applyFilter = (filterType) => {
+    setActiveFilter(filterType);
     setExpandedId(null);
   };
 
@@ -444,7 +424,7 @@ const EmployeeAllocateLeave = () => {
               <h1 className="text-md font-bold text-gray-900">Allocate Leave</h1>
               <p className="text-gray-500 text-xs mt-0.5">
                 Total Employees: {filteredData.length}
-                {searchQuery && ` (Filtered from ${data.length})`}
+                {globalSearch && ` (Filtered from ${data.length})`}
               </p>
             </div>
 
@@ -465,30 +445,6 @@ const EmployeeAllocateLeave = () => {
             </div>
           </div>
 
-          <div className="relative mb-3">
-            <Search
-              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-              size={20}
-            />
-
-            <input
-              type="text"
-              placeholder="Search by name, code, department, email..."
-              className="w-full pl-10 pr-10 py-2.5 inputBox"
-              value={searchQuery}
-              onChange={(e) => handleSearch(e.target.value)}
-            />
-
-            {searchQuery.length > 0 && (
-              <button
-                type="button"
-                onClick={clearSearch}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-              >
-                <X size={20} />
-              </button>
-            )}
-          </div>
 
           <div className="flex flex-wrap gap-2 mb-1">
             {/* All */}
@@ -571,18 +527,8 @@ const EmployeeAllocateLeave = () => {
             <Users size={48} className="text-gray-400 mx-auto mb-4" />
 
             <h3 className="text-lg font-medium text-gray-900 mb-2">
-              {searchQuery ? 'No matching employees found' : 'No employees found'}
+              {globalSearch ? 'No matching employees found' : 'No employees found'}
             </h3>
-
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={clearSearch}
-                className="text-blue-600 font-semibold hover:underline"
-              >
-                Clear search
-              </button>
-            )}
           </div>
         ) : (
           <div className="bg-white rounded-xl shadow-md overflow-hidden">

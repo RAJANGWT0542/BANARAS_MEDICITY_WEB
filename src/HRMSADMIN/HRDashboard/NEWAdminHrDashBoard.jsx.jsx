@@ -19,8 +19,13 @@ import TopEarners from "./TopEarners";
 import LeaveSummary from "./LeaveSummary";
 import QuickActions from "./QuickActions";
 import AdminDashboard from "../Home/AdminDashboard";
+import { useEffect } from "react";
 
 const Dashboard = () => {
+
+  useEffect(()=>{
+    window.scrollTo(0,0)
+  },[])
 
   
 

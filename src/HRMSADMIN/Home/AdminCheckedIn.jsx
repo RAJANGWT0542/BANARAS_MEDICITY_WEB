@@ -240,7 +240,7 @@ function AdminCheckedIn({ isOpen, onClose, onSuccess, isCheckOut = false }) {
       if (isCheckOut) {
         const payload = {
           employeeId: Number(form.employeeId),
-          checkOutTime: form.checkOutTime ? new Date(form.checkOutTime).toISOString() : new Date().toISOString(),
+          checkOutTime: null,
           remarks: form.remarks || "",
           modifiedBy: Number(user?.UserId || user?.EmployeeId || form.modifiedBy || 0),
           currentLatitude: 25.298803,
@@ -258,7 +258,7 @@ function AdminCheckedIn({ isOpen, onClose, onSuccess, isCheckOut = false }) {
       } else {
         const payload = {
           employeeId: Number(form.employeeId),
-          checkInTime: form.checkInTime ? new Date(form.checkInTime).toISOString() : new Date().toISOString(),
+          checkInTime: null,
           remarks: form.remarks || "",
           createdBy: Number(user?.UserId || user?.EmployeeId || form.createdBy || 0),
           currentLatitude: 25.298803,
@@ -270,6 +270,7 @@ function AdminCheckedIn({ isOpen, onClose, onSuccess, isCheckOut = false }) {
         };
 
         console.log("Admin CheckIn Payload:", payload);
+        // return;
         const res = await adminCheckInApi(payload);
         console.log("Admin CheckIn Response:", res);
         setMessage({ type: "success", text: "Employee check-in successful!" });

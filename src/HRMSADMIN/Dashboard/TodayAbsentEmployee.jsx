@@ -3,28 +3,27 @@ import { useNavigate } from "react-router-dom";
 import { getAllEmployeeDetailsApi } from "../../../Api/hrms";
 import GlobalLoader from "../../components/GlobalLoader";
 import EmployeeAttendaceDetailsCalander from "./EmployeeAttendaceDetailsCalander";
+import { useAuth } from "../../../hook/AuthContext";
 
 function TodayAbsentEmployee() {
+  const { globalSearch } = useAuth();
   const navigate = useNavigate();
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [filterStatus, setFilterStatus] = useState("All");
+  const [filterDepartment, setFilterDepartment] = useState("All");
   const [viewMode, setViewMode] = useState("table"); // "table" | "grid"
   const [visible, setVisible] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
 
-  const payload = {
-    status: "AbsentToday",
-  };
-
   useEffect(() => {
     getEmployeeDetails();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const getEmployeeDetails = async () => {
     try {
       setLoading(true);
+      const payload = { status: "AbsentToday" };
       const response = await getAllEmployeeDetailsApi(payload);
       console.log("Employee today absent:", response);
       if (response?.data) {
@@ -44,14 +43,16 @@ function TodayAbsentEmployee() {
 
   // Filter employees based on search and department
   const filteredEmployees = dashboardData?.filter((emp) => {
+    const search = globalSearch?.trim()?.toLowerCase() || "";
     const matchesSearch =
-      emp.EmployeeName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      emp.EmployeeCode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      emp.Email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      emp.DesignationName?.toLowerCase().includes(searchTerm.toLowerCase());
+      !search ||
+      emp.EmployeeName?.toLowerCase().includes(search) ||
+      emp.EmployeeCode?.toLowerCase().includes(search) ||
+      emp.Email?.toLowerCase().includes(search) ||
+      emp.DesignationName?.toLowerCase().includes(search);
 
     const matchesDepartment =
-      filterStatus === "All" || emp.DepartmentName === filterStatus;
+      filterDepartment === "All" || emp.DepartmentName === filterDepartment;
 
     return matchesSearch && matchesDepartment;
   });
@@ -78,9 +79,7 @@ function TodayAbsentEmployee() {
     return "Absent";
   };
 
-  const getStatusDot = (employee) => {
-    return "bg-red-500";
-  };
+  const getStatusDot = () => "bg-red-500";
 
   if (loading) {
     return <GlobalLoader fullScreen message="Loading employees..." />;
@@ -115,103 +114,77 @@ function TodayAbsentEmployee() {
             Today Absent Employees ({dashboardData?.length || 0})
           </h2>
         </div>
-      </div>
 
-      {/* Search, Filter & View Toggle */}
-      <div className="mb-3 flex flex-col md:flex-row gap-3">
-        <div className="flex-1">
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Search by name, code, email, or designation..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="inputBox w-full pl-10 pr-4 py-2"
-            />
-            <svg
-              className="absolute left-3 top-3 h-5 w-5 text-gray-400"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+        <div className="flex flex-col md:flex-row gap-3">
+          <div>
+            <select
+              value={filterDepartment}
+              onChange={(e) => setFilterDepartment(e.target.value)}
+              className="w-full md:w-auto px-4 py-2 border border-gray-300 rounded-lg focus:ring-1 focus:ring-[#083a6d] focus:border-transparent text-xs font-medium"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
+              <option value="All">All Departments</option>
+              {departments.map((dept, index) => (
+                <option key={index} value={dept}>
+                  {dept}
+                </option>
+              ))}
+            </select>
           </div>
-        </div>
 
-        <div>
-          <select
-            value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
-            className="w-full md:w-auto px-4 py-2 border border-gray-300 rounded-lg focus:ring-1 focus:ring-[#083a6d] focus:border-transparent text-xs font-medium"
-          >
-            <option value="All">All Departments</option>
-            {departments.map((dept, index) => (
-              <option key={index} value={dept}>
-                {dept}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* View Toggle */}
-        <div className="flex items-center rounded-lg border border-gray-300 bg-white p-1 shrink-0 gap-1 px-2">
-          <button
-            type="button"
-            onClick={() => setViewMode("table")}
-            aria-label="Table view"
-            className={`flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-              viewMode === "table"
-                ? "bg-[#083a6d] !text-white shadow-sm"
-                : "text-gray-600 hover:bg-gray-100"
-            }`}
-          >
-            <svg
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+          {/* View Toggle */}
+          <div className="flex items-center rounded-lg border border-gray-300 bg-white p-1 shrink-0 gap-1 px-2">
+            <button
+              type="button"
+              onClick={() => setViewMode("table")}
+              aria-label="Table view"
+              className={`flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
+                viewMode === "table"
+                  ? "bg-[#083a6d] !text-white shadow-sm"
+                  : "text-gray-600 hover:bg-gray-100"
+              }`}
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M4 6h16M4 12h16M4 18h16"
-              />
-            </svg>
-            Table
-          </button>
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M4 6h16M4 12h16M4 18h16"
+                />
+              </svg>
+              Table
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setViewMode("grid")}
-            aria-label="Card view"
-            className={`flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-              viewMode === "grid"
-                ? "bg-[#083a6d] !text-white shadow-sm"
-                : "text-gray-600 hover:bg-gray-100"
-            }`}
-          >
-            <svg
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+            <button
+              type="button"
+              onClick={() => setViewMode("grid")}
+              aria-label="Card view"
+              className={`flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
+                viewMode === "grid"
+                  ? "bg-[#083a6d] !text-white shadow-sm"
+                  : "text-gray-600 hover:bg-gray-100"
+              }`}
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
-              />
-            </svg>
-            Cards
-          </button>
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
+                />
+              </svg>
+              Cards
+            </button>
+          </div>
         </div>
       </div>
 
@@ -580,7 +553,10 @@ function TodayAbsentEmployee() {
                 <div>
                   <h3 className="text-xl font-bold text-white">
                     {selectedEmployee?.EmployeeName ||
-                      selectedEmployee?.FirstName + " " + selectedEmployee?.LastName}
+                      [selectedEmployee?.FirstName, selectedEmployee?.LastName]
+                        .filter(Boolean)
+                        .join(" ") ||
+                      "Employee"}
                   </h3>
                   <p className="text-blue-100 text-sm">
                     {selectedEmployee?.EmployeeCode} • {selectedEmployee?.DesignationName}

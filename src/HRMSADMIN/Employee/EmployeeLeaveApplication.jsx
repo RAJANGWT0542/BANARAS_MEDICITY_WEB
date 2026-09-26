@@ -22,11 +22,10 @@ import { formatDateTime, formatDisplayDate } from '../../utils/dateUtils';
 import GlobalLoader, { InlineLoader } from '../../components/GlobalLoader';
 
 const EmployeeLeaveApplication = () => {
-  const { user, fromDate, toDate, refreshApp } = useAuth();
+  const { user, fromDate, toDate, refreshApp, globalSearch, setGlobalSearch } = useAuth();
   const [loading, setLoading] = useState(false);
   const [leaveApplications, setLeaveApplications] = useState([]);
   const [filteredData, setFilteredData] = useState([]);
-  const [searchText, setSearchText] = useState('');
   const [showDateFilter, setShowDateFilter] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [selectedLeaveType, setSelectedLeaveType] = useState('All');
@@ -158,7 +157,7 @@ const EmployeeLeaveApplication = () => {
   // APPLY FILTERS
   useEffect(() => {
     applyFilters();
-  }, [searchText, selectedStatus, selectedLeaveType, leaveApplications]);
+  }, [globalSearch, selectedStatus, selectedLeaveType, leaveApplications]);
 
   // APPLY FILTER FUNCTION
   const applyFilters = () => {
@@ -170,8 +169,8 @@ const EmployeeLeaveApplication = () => {
     let filtered = [...leaveApplications];
 
     // SEARCH
-    if (searchText.trim()) {
-      const searchLower = searchText.toLowerCase().trim();
+    const searchLower = globalSearch?.trim()?.toLowerCase() || '';
+    if (searchLower) {
       filtered = filtered.filter((item) => {
         const employeeName = String(item?.EmployeeName || '').toLowerCase();
         const employeeCode = String(item?.EmployeeCode || '').toLowerCase();
@@ -238,7 +237,7 @@ const EmployeeLeaveApplication = () => {
 
   // CLEAR FILTERS
   const clearFilters = () => {
-    setSearchText('');
+    if (setGlobalSearch) setGlobalSearch('');
     setSelectedStatus('All');
     setSelectedLeaveType('All');
   };
@@ -327,54 +326,15 @@ const EmployeeLeaveApplication = () => {
   return (
     <div className="min-h-screen ">
       <div className="mx-auto w-full">
-        <div className="mb-2">
+        <div className=' flex flex-row justify-between  items-center '>
+          <div className="mb-2">
           <h1 className="text-md md:text-md font-bold text-gray-800">Leave Applications</h1>
           <p className="text-xs text-gray-500 ">View and manage your leave requests</p>
-        </div>
-
-        <div className="flex flex-col sm:flex-row items-start justify-between sm:items-center gap-3 ">
-          {/* SEARCH */}
-          <div className=" w-1/2">
-            <div className="relative">
-              <FiSearch
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                size={20}
-              />
-              <input
-                type="text"
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                placeholder="Search by employee, leave type, or reason..."
-                className="w-full pl-10 pr-10 py-2.5 inputBox text-sm"
-              />
-              {searchText.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setSearchText('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                >
-                  <FiX size={20} />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* DATE RANGE BUTTON */}
-          <button
-            type="button"
-            onClick={() => setShowDateFilter(true)}
-            className="flex pointer items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-xl hover:border-[#032e40] transition"
-          >
-            <FaCalendarAlt size={18} />
-            <span className="text-sm font-semibold">Date Range</span>
-          </button>
-        </div>
-
-        <p className="text-xs text-gray-500 mt-1 ml-1 mb-2">
+           <p className="text-[8px] text-gray-500 mt-1 ml-1 mb-2">
           {filteredData.length} application{filteredData.length !== 1 ? 's' : ''} found
         </p>
-
-        <div className="flex flex-wrap gap-2 mb-6">
+        </div>
+        <div className="flex flex-wrap gap-2 ">
           {['All', 'Pending', 'Approved', 'Rejected'].map((status) => (
             <button
               key={status}
@@ -393,6 +353,20 @@ const EmployeeLeaveApplication = () => {
             </button>
           ))}
         </div>
+        <button
+            type="button"
+            onClick={() => setShowDateFilter(true)}
+            className="flex pointer addButton items-center gap-2 px-4 py-2.5 border border-gray-200 text-gray-700 rounded-xl hover:border-[#032e40] transition"
+          >
+            <FaCalendarAlt size={18} />
+            <span className="text-sm font-semibold">Date Range</span>
+          </button>
+        </div>
+
+        
+       
+
+        
 
         
 
@@ -408,11 +382,11 @@ const EmployeeLeaveApplication = () => {
                   No leave applications found
                 </h3>
                 <p className="text-sm text-gray-500 mt-1">
-                  {searchText || selectedStatus !== 'All' || selectedLeaveType !== 'All'
+                  {globalSearch || selectedStatus !== 'All' || selectedLeaveType !== 'All'
                     ? 'Try adjusting your search or filters'
                     : 'No leave applications available for the selected period'}
                 </p>
-                {(searchText || selectedStatus !== 'All' || selectedLeaveType !== 'All') && (
+                {(globalSearch || selectedStatus !== 'All' || selectedLeaveType !== 'All') && (
                   <button
                     type="button"
                     onClick={clearFilters}

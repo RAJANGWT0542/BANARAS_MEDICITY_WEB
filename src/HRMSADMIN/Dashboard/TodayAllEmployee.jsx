@@ -3,8 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { getAllEmployeeDetailsApi } from "../../../Api/hrms";
 import GlobalLoader from "../../components/GlobalLoader";
 import EmployeeAttendaceDetailsCalander from "./EmployeeAttendaceDetailsCalander";
+import { useAuth } from "../../../hook/AuthContext";
 
 function TodayAllEmployee() {
+  const {globalSearch} = useAuth()
   const navigate = useNavigate();
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -43,12 +45,14 @@ function TodayAllEmployee() {
     : [];
 
   // Filter employees based on search and department
+  const search = globalSearch?.trim()?.toLowerCase() || "";
   const filteredEmployees = dashboardData?.filter((emp) => {
     const matchesSearch =
-      emp.EmployeeName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      emp.EmployeeCode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      emp.Email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      emp.DesignationName?.toLowerCase().includes(searchTerm.toLowerCase());
+      !search ||
+      emp.EmployeeName?.toLowerCase().includes(search) ||
+      emp.EmployeeCode?.toLowerCase().includes(search) ||
+      emp.Email?.toLowerCase().includes(search) ||
+      emp.DesignationName?.toLowerCase().includes(search);
 
     const matchesDepartment =
       filterStatus === "All" || emp.DepartmentName === filterStatus;
@@ -119,35 +123,7 @@ function TodayAllEmployee() {
             Total Employees ({dashboardData?.length || 0})
           </h2>
         </div>
-      </div>
-
-      {/* Search, Filter & View Toggle */}
-      <div className="mb-3 flex flex-col md:flex-row gap-3">
-        <div className="flex-1">
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Search by name, code, email, or designation..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="inputBox w-full pl-10 pr-4 py-2"
-            />
-            <svg
-              className="absolute left-3 top-3 h-5 w-5 text-gray-400"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
-          </div>
-        </div>
-
+        <div className="mb-3 flex flex-col md:flex-row gap-3">
         <div>
           <select
             value={filterStatus}
@@ -218,6 +194,10 @@ function TodayAllEmployee() {
           </button>
         </div>
       </div>
+      </div>
+
+      {/* Search, Filter & View Toggle */}
+      
 
       {/* ===================== TABLE VIEW (default) ===================== */}
       {viewMode === "table" && (

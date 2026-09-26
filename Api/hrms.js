@@ -796,6 +796,120 @@ export const adminCheckOutApi = async (payload) => {
   return response.data;
 };
 
+// deactive employee
+
+export const deactiveEmployeeApi = async (employeeId, modifyBy) => {
+  const response = await axiosInstance.post(
+    `AdminHr/DisableEmployeeByEmployeeId?employeeId=${employeeId}&modifiedBy=${modifyBy}`
+  );
+  return response.data;
+};
+
+// active employee
+export const activeEmployeeApi = async (employeeId, modifyBy) => {
+  const response = await axiosInstance.post(
+    `AdminHr/EnableEmployeeByEmployeeId?employeeId=${employeeId}&modifiedBy=${modifyBy}`
+  );
+  return response.data;
+};
+
+
+// get annoucement 
+
+export const getAnnouncementApi = async (
+  companyId,
+  branchId,
+  fromDate,
+  toDate,
+  AnnouncementId
+) => {
+  const params = new URLSearchParams();
+
+  if (companyId !== null && companyId !== undefined && companyId !== "") {
+    params.append("CompanyId", companyId);
+  }
+  if (branchId !== null && branchId !== undefined && branchId !== "") {
+    params.append("BranchId", branchId);
+  }
+  if (fromDate !== null && fromDate !== undefined && fromDate !== "") {
+    params.append("fromDate", fromDate);
+  }
+  if (toDate !== null && toDate !== undefined && toDate !== "") {
+    params.append("toDate", toDate);
+  }
+  if (
+    AnnouncementId !== null &&
+    AnnouncementId !== undefined &&
+    AnnouncementId !== ""
+  ) {
+    params.append("AnnouncementId", AnnouncementId);
+  }
+
+  const query = params.toString();
+  const url = query
+    ? `Announcement/get?${query}`
+    : `Announcement/get?`;
+
+  const response = await axiosInstance.get(url);
+  return response.data;
+};
+
+
+export const createUpdateAnnouncemntApi=async(payload)=>{
+const response = await axiosInstance.post(`Announcement/save`,payload)
+return response.data;
+}
+
+
+// get interview documents 
+
+export const getCandidateDocumentsApi = async () => {
+  const response = await axiosInstance.get(`CandidateInterview/list-document`);
+  return response.data;
+};
+
+
+// save new interview
+
+export const saveCandidateInterviewApi = async (payload) => {
+  const response = await axiosInstance.post(`CandidateInterview/final-save`,payload);
+  return response.data;
+};
+
+// get interview data 
+
+export const getInterviewCandidateApi = async (
+  companyId,
+  branchId,
+) => {
+  const response = await axiosInstance.get(`CandidateInterview/get-interview-candidate`,
+    {
+      params: {
+        companyId,
+        branchId,
+      },
+    }
+  );
+
+  return response.data;
+};
+
+
+
+// update interview status
+
+export const updateInterViewStatusApi=async(payload)=>{
+const response = await axiosInstance.post(`CandidateInterview/update-status`,payload)
+return response.data;
+}
+
+
+
+
+
+  
+
+
 
 
 

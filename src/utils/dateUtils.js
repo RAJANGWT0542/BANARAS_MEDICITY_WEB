@@ -52,3 +52,43 @@ export const formatDateTime = (dateString) => {
     minute: '2-digit',
   });
 };
+
+// =========================================================
+// CALCULATE EXPERIENCE DURATION (e.g. "1 Y 11 M")
+// =========================================================
+export const calculateExperienceDuration = (fromDateStr, toDateStr) => {
+  if (!fromDateStr || !toDateStr) return '';
+  const start = new Date(fromDateStr);
+  const end = new Date(toDateStr);
+
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start > end) return '';
+
+  // Add 1 day to end date to make date range inclusive of the end date
+  const endInclusive = new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1);
+
+  let years = endInclusive.getFullYear() - start.getFullYear();
+  let months = endInclusive.getMonth() - start.getMonth();
+  let days = endInclusive.getDate() - start.getDate();
+
+  if (days < 0) {
+    months -= 1;
+  }
+  if (months < 0) {
+    years -= 1;
+    months += 12;
+  }
+
+  if (years <= 0 && months <= 0) {
+    return '0 M';
+  }
+
+  const parts = [];
+  if (years > 0) {
+    parts.push(`${years} Y`);
+  }
+  if (months > 0) {
+    parts.push(`${months} M`);
+  }
+
+  return parts.join(' ');
+};

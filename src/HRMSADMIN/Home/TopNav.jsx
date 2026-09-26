@@ -5,7 +5,7 @@ import { getEmployeeLeaveApplications } from '../../app/features/LeaveRequest/le
 import { useAuth } from '../../../hook/AuthContext';
 import { Link, useLocation } from 'react-router-dom';
 import { FcLeave } from 'react-icons/fc';
-import { FaLaptop, FaCheckCircle, FaSignOutAlt } from 'react-icons/fa';
+import { FaLaptop, FaCheckCircle, FaSignOutAlt, FaSearch } from 'react-icons/fa';
 import {
   getDepartments,
   getEmployeeDeatilsByEmployeeId,
@@ -17,6 +17,7 @@ import Modal from '../../components/Modal';
 import AllDepartment from './AllDepartment';
 import AdminCheckedIn from './AdminCheckedIn';
 import { FaPersonRunning } from "react-icons/fa6";
+import { FiSearch, FiX } from 'react-icons/fi';
 
 
 function TopNav({ isCollapsed, setIsCollapsed }) {
@@ -37,6 +38,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
     setAttendanceYear,
     selectedDepartment,
     setSelectedDepartment,
+    globalSearch,setGlobalSearch
   } = useAuth();
   const employeeId = user?.EmployeeId;
   const companyId= user?.CompanyId
@@ -145,7 +147,33 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
 
   const unreadLeaveCount = data?.records?.filter((item) => item.IsRead === false).length || 0;
   return (
-    <div className="h-full bg-white border-b border-gray-200 px-4 flex items-center justify-end shadow-sm transition-all duration-300">
+    <div className="h-full gap-2 bg-white border-b border-gray-200 px-4 flex items-center justify-end shadow-sm transition-all duration-300">
+      {/* Search */}
+         {!showReportControls && (
+          <div className="w-1/2 relative">
+            <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+
+            <input
+              type="text"
+              placeholder="Search by name, email, code, department..."
+              value={globalSearch}
+              onChange={(e) => setGlobalSearch(e.target.value)}
+              className="w-full pl-10 pr-10 py-2.5 inputBox text-sm"
+            />
+
+            {globalSearch && (
+              <button
+                type="button"
+                onClick={() => setGlobalSearch("")}
+                aria-label="Clear search"
+                title="Clear search"
+                className="absolute right-3 top-1/2 pointer -translate-y-1/2 text-gray-400 hover:text-gray-700 transition"
+              >
+                <FiX size={16} />
+              </button>
+            )}
+          </div>
+        )}
       {/* Right */}
       <div className="flex items-center gap-4">
         {/* Check In / Check Out Button Logic */}
