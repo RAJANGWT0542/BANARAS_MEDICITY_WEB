@@ -60,6 +60,13 @@ export const employerContributions = [
     amount: 0,
     calculation: "12% of Basic",
   },
+    {
+    id: "employee-esic",
+    component: "Employee ESIC",
+    type: "Fixed",
+    amount: 0,
+    calculation: "As per salary structure",
+  },
 {
   id: "professional-tax",
   component: "Professional Tax (PT)",

@@ -962,6 +962,14 @@ return response.data;
 }
 
 
+// get employee by departmentId wisse
+
+export const getEmployeeByDepartmentWiseApi = async (departmentId) => {
+  const response = await axiosInstance.get(`AdminHr/employees-by-departmentId?departmentId=${departmentId}`,);  
+  return response.data;
+}
+  
+
 
 
 

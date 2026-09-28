@@ -6,18 +6,79 @@ const money = (value) =>
     maximumFractionDigits: 2,
   });
 
-// Normalize names to make matching consistent.
+// Normalize names for consistent component matching.
 const normalize = (value = "") =>
   String(value).trim().toLowerCase().replace(/[^a-z0-9]/g, "");
 
-// Find Basic Pay from the earning items.
-const getBasicSalary = (items) => {
-  const basicPay = items.find(
-    (item) => normalize(item.component) === normalize("Basic Pay")
-  );
-
-  return Number(basicPay?.amount) || 0;
+// Map UI earning names to API response fields.
+const earningFieldMap = {
+  basicpay: "BasicSalary",
+  dearnessallowance: "DA",
+  da: "DA",
+  houserentallowance: "HRA",
+  hra: "HRA",
+  transportallowance: "TA",
+  ta: "TA",
+  conveyanceallowance: "ConveyanceAllowance",
+  medicalallowance: "MedicalAllowance",
+  specialallowance: "SpecialAllowance",
+  otherallowance: "OtherAllowance",
 };
+
+// Get the corresponding amount from the API salary object.
+const getApiAmount = (component, salaryData) => {
+  if (!salaryData) return null;
+
+  const normalizedName = normalize(component);
+  const field = earningFieldMap[normalizedName];
+
+  if (!field) return null;
+
+  const value = salaryData[field];
+
+  if (
+    value === null ||
+    value === undefined ||
+    value === ""
+  ) {
+    return null;
+  }
+
+  const amount = Number(value);
+
+  return Number.isFinite(amount) && amount >= 0
+    ? amount
+    : null;
+};
+
+// Use API salary when the earning has not been entered yet.
+// An explicit non-zero amount in items takes precedence.
+const getDisplayItems = (items, salaryData) =>
+  items.map((item) => {
+    const currentAmount = item.amount;
+    const hasEnteredAmount =
+      currentAmount !== null &&
+      currentAmount !== undefined &&
+      currentAmount !== "";
+
+    const apiAmount = getApiAmount(
+      item.component,
+      salaryData
+    );
+
+    const amount =
+      hasEnteredAmount && Number(currentAmount) !== 0
+        ? currentAmount
+        : apiAmount !== null
+          ? apiAmount
+          : currentAmount ?? 0;
+
+    return {
+      ...item,
+      amount,
+      type: item.type || "Fixed",
+    };
+  });
 
 // Calculate the actual rupee amount for an earning.
 const getItemAmount = (item, basicSalary) => {
@@ -30,13 +91,26 @@ const getItemAmount = (item, basicSalary) => {
   return value;
 };
 
-const SalaryComponents = ({ items = [], onChange }) => {
-  const basicSalary = getBasicSalary(items);
+const SalaryComponents = ({
+  items = [],
+  onChange,
+  salaryData = null,
+}) => {
+  // Resolve display values using the API response.
+  const displayItems = getDisplayItems(items, salaryData);
+
+  const basicSalary =
+    Number(
+      displayItems.find(
+        (item) =>
+          normalize(item.component) === normalize("Basic Pay")
+      )?.amount
+    ) || 0;
 
   // Update an earning field.
   const updateItem = (id, key, value) => {
     onChange(
-      items.map((item) =>
+      displayItems.map((item) =>
         item.id === id
           ? {
               ...item,
@@ -50,9 +124,11 @@ const SalaryComponents = ({ items = [], onChange }) => {
   // Add a new earning row.
   const addItem = () => {
     onChange([
-      ...items,
+      ...displayItems,
       {
-        id: `earning-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        id: `earning-${Date.now()}-${Math.random()
+          .toString(36)
+          .slice(2, 8)}`,
         component: "New Earning",
         type: "Fixed",
         amount: 0,
@@ -84,12 +160,11 @@ const SalaryComponents = ({ items = [], onChange }) => {
       return;
     }
 
-    // Update only the amount field, not the component name.
     updateItem(item.id, "amount", parsedAmount);
   };
 
   // Calculate total earnings.
-  const total = items.reduce(
+  const total = displayItems.reduce(
     (sum, item) => sum + getItemAmount(item, basicSalary),
     0
   );
@@ -97,8 +172,8 @@ const SalaryComponents = ({ items = [], onChange }) => {
   return (
     <section className="min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
       {/* Section Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-blue-100 bg-blue-50 px-3 py-2">
-        <h3 className="text-xs font-bold text-blue-800 sm:text-sm">
+      <div className="flex items-center justify-between gap-2 border-b border-[#042e41]/20 bg-[#042e41]/5 px-3 py-2">
+        <h3 className="text-xs font-bold text-[#042e41] sm:text-sm">
           2. Earnings (Monthly)
         </h3>
 
@@ -137,14 +212,14 @@ const SalaryComponents = ({ items = [], onChange }) => {
           </thead>
 
           <tbody>
-            {items.length > 0 ? (
-              items.map((item, index) => {
+            {displayItems.length > 0 ? (
+              displayItems.map((item, index) => {
                 const amount = getItemAmount(item, basicSalary);
 
                 return (
                   <tr
                     key={item.id}
-                    className="transition hover:bg-blue-50/40"
+                    className="transition hover:bg-[#042e41]/5"
                   >
                     {/* Serial Number */}
                     <td className="whitespace-nowrap border-b border-slate-100 px-2 py-1.5">
@@ -157,10 +232,14 @@ const SalaryComponents = ({ items = [], onChange }) => {
                         type="text"
                         value={item.component ?? ""}
                         onChange={(e) =>
-                          updateItem(item.id, "component", e.target.value)
+                          updateItem(
+                            item.id,
+                            "component",
+                            e.target.value
+                          )
                         }
                         aria-label={`Earning component ${index + 1}`}
-                        className="w-32 rounded border border-transparent bg-transparent px-1 py-1 text-slate-700 outline-none transition focus:border-blue-300 focus:bg-white"
+                        className="w-32 rounded border border-transparent bg-transparent px-1 py-1 text-slate-700 outline-none transition focus:border-[#042e41] focus:bg-white"
                       />
                     </td>
 
@@ -169,10 +248,14 @@ const SalaryComponents = ({ items = [], onChange }) => {
                       <select
                         value={item.type ?? "Fixed"}
                         onChange={(e) =>
-                          updateItem(item.id, "type", e.target.value)
+                          updateItem(
+                            item.id,
+                            "type",
+                            e.target.value
+                          )
                         }
                         aria-label={`Earning type ${index + 1}`}
-                        className="w-full min-w-[90px] rounded border border-slate-200 bg-white px-1 py-1 outline-none focus:border-blue-400"
+                        className="w-full min-w-[90px] rounded border border-slate-200 bg-white px-1 py-1 outline-none focus:border-[#042e41]"
                       >
                         <option value="Fixed">Fixed</option>
                         <option value="Percentage">Percentage</option>
@@ -188,10 +271,14 @@ const SalaryComponents = ({ items = [], onChange }) => {
                           step="any"
                           value={item.amount ?? ""}
                           onChange={(e) =>
-                            updateItem(item.id, "amount", e.target.value)
+                            updateItem(
+                              item.id,
+                              "amount",
+                              e.target.value
+                            )
                           }
                           aria-label={`Earning amount ${index + 1}`}
-                          className="w-16 rounded border border-slate-200 px-1 py-1 outline-none focus:border-blue-400"
+                          className="w-16 rounded border border-slate-200 px-1 py-1 outline-none focus:border-[#042e41]"
                         />
 
                         {item.type === "Percentage" && (
@@ -201,7 +288,7 @@ const SalaryComponents = ({ items = [], onChange }) => {
                     </td>
 
                     {/* Calculation Description */}
-                    <td className="border-b border-slate-100 px-2 py-1.5 text-slate-600">
+                    <td className="whitespace-nowrap border-b border-slate-100 px-2 py-1.5 text-slate-600">
                       {item.type === "Percentage"
                         ? `${Number(item.amount) || 0}% of Basic`
                         : item.calculation || "-"}
@@ -220,7 +307,7 @@ const SalaryComponents = ({ items = [], onChange }) => {
                           title="Edit amount or percentage"
                           aria-label={`Edit earning amount ${index + 1}`}
                           onClick={() => editComponentAmount(item)}
-                          className="rounded border border-blue-200 p-1 text-blue-600 transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                          className="rounded border border-[#042e41]/20 p-1 text-[#042e41] transition hover:bg-[#042e41]/5 focus:outline-none focus:ring-2 focus:ring-[#042e41]/20"
                         >
                           <Pencil size={12} />
                         </button>
@@ -243,12 +330,15 @@ const SalaryComponents = ({ items = [], onChange }) => {
 
           {/* Total Earnings */}
           <tfoot>
-            <tr className="bg-blue-50 font-bold text-blue-700">
+            <tr className="bg-[#042e41]/5 font-bold text-[#042e41]">
               <td colSpan={5} className="px-2 py-2">
                 Total Earnings (A)
               </td>
 
-              <td colSpan={2} className="whitespace-nowrap px-2 py-2">
+              <td
+                colSpan={2}
+                className="whitespace-nowrap px-2 py-2"
+              >
                 {money(total)}
               </td>
             </tr>

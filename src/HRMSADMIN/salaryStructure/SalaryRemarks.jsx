@@ -4,7 +4,7 @@ const SalaryRemarks = ({ value, onChange }) => {
 
   return (
     <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-      <h3 className="border-b border-blue-100 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800">
+      <h3 className="border-b border-[#042e41]/20 bg-[#042e41] px-3 py-2 text-xs font-bold !text-white">
         8. Remarks
       </h3>
 
@@ -15,7 +15,7 @@ const SalaryRemarks = ({ value, onChange }) => {
           onChange={(e) => onChange(e.target.value)}
           rows={4}
           placeholder="Enter remarks..."
-          className="w-full resize-y rounded-md border border-slate-300 p-2 text-xs text-slate-700 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-100"
+          className="w-full resize-y rounded-md border border-slate-300 p-2 text-xs text-slate-700 outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]/10"
         />
 
         <p className="mt-1 text-right text-[10px] text-slate-400">

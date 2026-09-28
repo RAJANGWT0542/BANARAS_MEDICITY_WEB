@@ -10,7 +10,7 @@ const AdditionalOptions = ({ options, onChange }) => {
 
   return (
     <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-      <h3 className="border-b border-blue-100 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800">
+      <h3 className="border-b border-blue-100 bg-blue-50 px-3 py-2 text-xs font-bold text-[#042e41]">
         7. Additional Options
       </h3>
 
@@ -21,7 +21,7 @@ const AdditionalOptions = ({ options, onChange }) => {
               type="checkbox"
               checked={option.checked}
               onChange={(e) => toggleOption(option.id, e.target.checked)}
-              className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-blue-600"
+              className="mt-0.5 h-3.5 w-3.5 shrink-0"
             />
             <span>{option.label}</span>
           </label>

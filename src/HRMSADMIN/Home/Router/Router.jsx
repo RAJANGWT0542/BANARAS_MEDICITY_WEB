@@ -24,6 +24,7 @@ import NEWAdminHrDashBoard from '../../HRDashboard/NEWAdminHrDashBoard.jsx'
 import SalaryStructure from '../../salaryStructure/SalaryStructure.jsx';
 import InterviewMaster from '../../InterviewMaster/Interview/InterviewMaster.jsx';
 import NewInterview from '../../InterviewMaster/NewInterview.jsx';
+import Employee360 from '../../Employee360/Employee360.jsx';
 
 function Router() {
   return (
@@ -52,8 +53,10 @@ function Router() {
         <Route path="/duty-roaster" element={<DutyRoaster />} />
         <Route path="/master" element={<Master />} />
         <Route path="/interview-master" element={<NewInterview />} />
+        <Route path="/employee360" element={<Employee360 />} />
         <Route path="/interview" element={<InterviewMaster />} />
         <Route path="/employee-resignation-application" element={<EmployeResignationApplication />} />
+
 
 
         {/* Redirect Kaizen paths and any unauthorized or undefined routes to HRMS new admin dashboard */}

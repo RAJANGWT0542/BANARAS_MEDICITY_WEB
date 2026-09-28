@@ -6,16 +6,71 @@ const formatMoney = (value) =>
     maximumFractionDigits: 2,
   });
 
+const normalize = (value = "") =>
+  String(value)
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+
+// Calculate deduction amount.
 const getDeductionAmount = (item, basicPay) => {
   const amount = Math.max(0, Number(item.amount) || 0);
 
   if (item.type === "Percentage") {
-    return (
-      (Math.max(0, Number(basicPay) || 0) * amount) / 100
+    return Number(
+      (
+        (Math.max(0, Number(basicPay) || 0) * amount) /
+        100
+      ).toFixed(2)
     );
   }
 
   return amount;
+};
+
+// Convert API salary structure into deduction rows.
+export const mapApiDeductions = (salaryData) => {
+  if (!salaryData) return [];
+
+  const deductions = [
+    {
+      id: "deduction-pf",
+      component: "Employee Provident Fund (EPF)",
+      type: "Fixed",
+      amount: Number(salaryData.PFEmployee) || 0,
+      calculation: "Employee PF",
+    },
+    {
+      id: "deduction-esic",
+      component: "Employee ESIC",
+      type: "Fixed",
+      amount: Number(salaryData.ESICEmployee) || 0,
+      calculation: "Employee ESIC",
+    },
+    {
+      id: "deduction-pt",
+      component: "Professional Tax (PT)",
+      type: "Fixed",
+      amount: Number(salaryData.ProfessionalTax) || 0,
+      calculation: "Professional Tax",
+    },
+    {
+      id: "deduction-tds",
+      component: "Income Tax (TDS)",
+      type: "Fixed",
+      amount: Number(salaryData.TDS) || 0,
+      calculation: "Income Tax",
+    },
+    {
+      id: "deduction-other",
+      component: "Other Deduction",
+      type: "Fixed",
+      amount: Number(salaryData.OtherDeduction) || 0,
+      calculation: "Other Deduction",
+    },
+  ];
+
+  return deductions.filter((item) => item.amount > 0);
 };
 
 const Deductions = ({
@@ -104,88 +159,94 @@ const Deductions = ({
 
           <tbody>
             {items.length > 0 ? (
-              items.map((item, index) => (
-                <tr
-                  key={item.id}
-                  className="transition hover:bg-red-50/30"
-                >
-                  {/* Serial Number */}
-                  <td className="whitespace-nowrap border-b border-slate-100 px-2 py-1.5">
-                    {index + 1}
-                  </td>
+              items.map((item, index) => {
+                const amount = getDeductionAmount(item, basicPay);
 
-                  {/* Component */}
-                  <td className="border-b border-slate-100 px-2 py-1.5">
-                    <input
-                      type="text"
-                      value={item.component ?? ""}
-                      onChange={(e) =>
-                        updateItem(
-                          item.id,
-                          "component",
-                          e.target.value
-                        )
-                      }
-                      className="w-36 rounded border border-transparent bg-transparent px-1 py-1 text-slate-700 outline-none focus:border-blue-300 focus:bg-white"
-                      aria-label={`Deduction component ${index + 1}`}
-                    />
-                  </td>
+                return (
+                  <tr
+                    key={item.id}
+                    className="transition hover:bg-red-50/30"
+                  >
+                    {/* Serial Number */}
+                    <td className="whitespace-nowrap border-b border-slate-100 px-2 py-1.5">
+                      {index + 1}
+                    </td>
 
-                  {/* Type */}
-                  <td className="border-b border-slate-100 px-2 py-1.5">
-                    <select
-                      value={item.type ?? "Fixed"}
-                      onChange={(e) =>
-                        updateItem(item.id, "type", e.target.value)
-                      }
-                      className="w-full min-w-[85px] rounded border border-slate-200 bg-white px-1 py-1 outline-none focus:border-blue-400"
-                      aria-label={`Deduction type ${index + 1}`}
-                    >
-                      <option value="Fixed">Fixed</option>
-                      <option value="Percentage">Percentage</option>
-                    </select>
-                  </td>
-
-                  {/* Amount / Percentage */}
-                  <td className="border-b border-slate-100 px-2 py-1.5">
-                    <div className="flex items-center gap-1">
+                    {/* Component */}
+                    <td className="border-b border-slate-100 px-2 py-1.5">
                       <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={item.amount ?? 0}
-                        onChange={(e) =>
+                        type="text"
+                        value={item.component ?? item.name ?? ""}
+                        onChange={(event) =>
                           updateItem(
                             item.id,
-                            "amount",
-                            e.target.value
+                            "component",
+                            event.target.value
                           )
                         }
-                        className="w-20 rounded border border-slate-200 px-1 py-1 outline-none focus:border-blue-400"
-                        aria-label={`Deduction amount ${index + 1}`}
+                        className="w-36 rounded border border-transparent bg-transparent px-1 py-1 text-slate-700 outline-none focus:border-[#042e41] focus:bg-white"
+                        aria-label={`Deduction component ${index + 1}`}
                       />
+                    </td>
 
-                      {item.type === "Percentage" && (
-                        <span className="text-slate-600">%</span>
-                      )}
-                    </div>
-                  </td>
+                    {/* Type */}
+                    <td className="border-b border-slate-100 px-2 py-1.5">
+                      <select
+                        value={item.type ?? "Fixed"}
+                        onChange={(event) =>
+                          updateItem(
+                            item.id,
+                            "type",
+                            event.target.value
+                          )
+                        }
+                        className="w-full min-w-[85px] rounded border border-slate-200 bg-white px-1 py-1 outline-none focus:border-[#042e41]"
+                        aria-label={`Deduction type ${index + 1}`}
+                      >
+                        <option value="Fixed">Fixed</option>
+                        <option value="Percentage">Percentage</option>
+                      </select>
+                    </td>
 
-                  {/* Calculation */}
-                  <td className="border-b border-slate-100 px-2 py-1.5 text-slate-600">
-                    {item.type === "Percentage"
-                      ? `${Number(item.amount) || 0}% of Basic`
-                      : item.calculation || "-"}
-                  </td>
+                    {/* Amount / Percentage */}
+                    <td className="border-b border-slate-100 px-2 py-1.5">
+                      <div className="flex items-center gap-1">
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={item.amount ?? 0}
+                          onChange={(event) =>
+                            updateItem(
+                              item.id,
+                              "amount",
+                              event.target.value
+                            )
+                          }
+                          className="w-20 rounded border border-slate-200 px-1 py-1 outline-none focus:border-[#042e41]"
+                          aria-label={`Deduction amount ${index + 1}`}
+                        />
 
-                  {/* Calculated Amount */}
-                  <td className="whitespace-nowrap border-b border-slate-100 px-2 py-1.5 font-medium text-slate-800">
-                    {formatMoney(
-                      getDeductionAmount(item, basicPay)
-                    )}
-                  </td>
-                </tr>
-              ))
+                        {item.type === "Percentage" && (
+                          <span className="text-slate-600">%</span>
+                        )}
+                      </div>
+                    </td>
+
+                    {/* Calculation */}
+                    <td className="border-b border-slate-100 px-2 py-1.5 text-slate-600">
+                      {item.type === "Percentage"
+                        ? `${Number(item.amount) || 0}% of Basic`
+                        : item.calculation || "-"}
+                    </td>
+
+                    {/* Calculated Amount */}
+                    <td className="whitespace-nowrap border-b border-slate-100 px-2 py-1.5 font-medium text-slate-800">
+                      {formatMoney(amount)}
+                    </td>
+                  </tr>
+                );
+              })
             ) : (
               <tr>
                 <td
@@ -200,7 +261,7 @@ const Deductions = ({
 
           {/* Total */}
           <tfoot>
-            <tr className="bg-blue-50 font-bold text-blue-700">
+            <tr className="bg-[#042e41]/5 font-bold text-[#042e41]">
               <td colSpan={5} className="px-2 py-2">
                 Total Deductions (B)
               </td>
@@ -217,4 +278,3 @@ const Deductions = ({
 };
 
 export default Deductions;
-

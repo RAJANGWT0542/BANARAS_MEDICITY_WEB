@@ -1,10 +1,10 @@
-import { ArrowLeft, Eye, Save } from "lucide-react";
+import { ArrowLeft, Save } from "lucide-react";
 
-const SalaryHeader = ({ onBack, onSave, onPreview }) => {
+const SalaryHeader = ({ onBack, onSave }) => {
   return (
     <header className="flex flex-col gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-2">
-        <div className="rounded-md bg-blue-600 p-2 text-white">
+        <div className="rounded-md bg-[#042e41] p-2 text-white">
           <Save size={18} />
         </div>
 
@@ -31,19 +31,10 @@ const SalaryHeader = ({ onBack, onSave, onPreview }) => {
         <button
           type="button"
           onClick={onSave}
-          className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+          className="inline-flex items-center gap-2 rounded-md bg-[#042e41] px-4 py-2 text-xs font-semibold text-white hover:bg-[#042e41]"
         >
           <Save size={14} />
           Save
-        </button>
-
-        <button
-          type="button"
-          onClick={onPreview}
-          className="inline-flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-medium text-blue-700 hover:bg-blue-100"
-        >
-          <Eye size={14} />
-          Preview Slip
         </button>
       </div>
     </header>

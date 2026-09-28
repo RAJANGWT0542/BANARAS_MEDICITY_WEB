@@ -3,7 +3,7 @@ import { CheckCircle2, Landmark } from "lucide-react";
 const GovernmentRules = ({ rules }) => {
   return (
     <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-      <h3 className="border-b border-blue-100 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800">
+      <h3 className="border-b border-[#042e41]/20 bg-[#042e41]/5 px-3 py-2 text-xs font-bold text-[#042e41]">
         6. Statutory & Government Rules
       </h3>
 
@@ -30,7 +30,7 @@ const GovernmentRules = ({ rules }) => {
           ))}
         </div>
 
-        <div className="mt-4 rounded-md border border-blue-100 bg-blue-50 p-2.5 text-[10px] leading-relaxed text-blue-800">
+        <div className="mt-4 rounded-md border border-[#042e41]/20 bg-[#042e41]/5 p-2.5 text-[10px] leading-relaxed text-[#042e41]">
           <strong>Note:</strong> Rates and limits are configurable and should be updated as per latest Government notifications.
         </div>
       </div>

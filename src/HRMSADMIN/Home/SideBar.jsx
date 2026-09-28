@@ -21,7 +21,7 @@ import {
   FiUserCheck, // for Client Side Employee
 } from 'react-icons/fi';
 import { useAuth } from '../../../hook/AuthContext.jsx';
-import { Circle, MarsStroke, Timeline, Workflow } from 'lucide-react';
+import { Angle, Circle, MarsStroke, Timeline, Workflow } from 'lucide-react';
 
 // ============================================================
 // CONSTANTS
@@ -130,6 +130,12 @@ export const MENU_ITEMS = [
     name: 'Interview',
     icon: Timeline,
     path: '/interview',
+  },
+  {
+    id: 'Employee 360',
+    name: 'Employee 360',
+    icon: Angle,
+    path: '/employee360',
   },
 ];
 

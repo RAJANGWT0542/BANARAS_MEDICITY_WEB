@@ -47,7 +47,7 @@ const SalarySummary = ({ earnings, deductions, contributions }) => {
 
   return (
     <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-      <h3 className="border-b border-blue-100 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800">
+      <h3 className="border-b border-[#042e41]/20 bg-[#042e41] px-3 py-2 text-xs font-bold !text-white">
         5. Salary Summary
       </h3>
 
@@ -62,7 +62,7 @@ const SalarySummary = ({ earnings, deductions, contributions }) => {
       <SummaryRow
         label="Monthly CTC (A - B + C)"
         value={monthlyCTC}
-        className="bg-blue-50 font-semibold text-blue-700"
+        className="bg-[#042e41]/5 font-semibold text-[#042e41]"
       />
       <SummaryRow
         label="Annual CTC (Monthly CTC × 12)"

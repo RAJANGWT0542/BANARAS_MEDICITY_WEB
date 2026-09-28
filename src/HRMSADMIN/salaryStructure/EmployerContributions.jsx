@@ -1,15 +1,17 @@
+import { useEffect } from "react";
 import { Plus } from "lucide-react";
 
-// Format amount in Indian currency style.
 const formatMoney = (value) =>
   Number(value || 0).toLocaleString("en-IN", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
 
-// Normalize names for consistent component matching.
 const normalize = (value = "") =>
-  String(value).trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+  String(value)
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
 
 // Identify tax rows.
 const isProfessionalTax = (item) =>
@@ -22,11 +24,84 @@ const isIncomeTax = (item) =>
     normalize(item.component ?? item.name)
   );
 
+// Identify Employee PF.
+const isEmployeePF = (item) =>
+  ["employeeprovidentfundepf", "employeeprovidentfund", "epf", "pfemployee"].includes(
+    normalize(item.component ?? item.name)
+  );
+
+// Identify Employee ESIC.
+const isEmployeeESIC = (item) =>
+  ["employeesic", "employeesstateinsurance", "esicemployee", "esic"].includes(
+    normalize(item.component ?? item.name)
+  );
+
+// Convert API salary structure into contribution rows.
+const getContributionsFromAPI = (salaryData) => {
+  if (!salaryData) return [];
+
+  return [
+    {
+      id: "api-employee-pf",
+      component: "Employee PF",
+      type: "Fixed",
+      amount: Number(salaryData.PFEmployee) || 0,
+      calculation: "As per salary structure",
+    },
+    {
+      id: "api-employee-esic",
+      component: "Employee ESIC",
+      type: "Fixed",
+      amount: Number(salaryData.ESICEmployee) || 0,
+      calculation: "As per salary structure",
+    },
+    {
+      id: "api-professional-tax",
+      component: "Professional Tax (PT)",
+      type: "Fixed",
+      amount: Number(salaryData.ProfessionalTax) || 0,
+      calculation: "As per State",
+    },
+    {
+      id: "api-income-tax",
+      component: "Income Tax (TDS)",
+      type: "Fixed",
+      amount: Number(salaryData.TDS) || 0,
+      calculation: "As per slab",
+    },
+  ];
+};
+
 const EmployerContributions = ({
   items = [],
   onChange,
   basicPay = 0,
+  salaryData = null,
 }) => {
+
+  useEffect(() => {
+    if (!salaryData || !onChange) return;
+
+    const apiContributions = getContributionsFromAPI(salaryData);
+
+    onChange((previousItems) => {
+      const existingItems = Array.isArray(previousItems)
+        ? previousItems
+        : [];
+
+      // Preserve any custom contribution rows already present.
+      const customItems = existingItems.filter(
+        (item) =>
+          !isEmployeePF(item) &&
+          !isEmployeeESIC(item) &&
+          !isProfessionalTax(item) &&
+          !isIncomeTax(item)
+      );
+
+      return [...apiContributions, ...customItems];
+    });
+  }, [salaryData, onChange]);
+
   // Update a contribution field.
   const updateItem = (id, key, value) => {
     onChange(
@@ -71,7 +146,7 @@ const EmployerContributions = ({
     return value;
   };
 
-  // Calculate total employer contributions.
+  // Calculate total contributions.
   const total = items.reduce(
     (sum, item) => sum + getAmount(item),
     0
@@ -80,8 +155,8 @@ const EmployerContributions = ({
   return (
     <section className="min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
       {/* Section Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blue-100 bg-blue-50 px-3 py-2">
-        <h3 className="text-xs font-bold text-blue-800 sm:text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#042e41]/20 bg-[#042e41]/5 px-3 py-2">
+        <h3 className="text-xs font-bold text-[#042e41] sm:text-sm">
           3. Employer Contributions (Monthly)
         </h3>
 
@@ -129,7 +204,7 @@ const EmployerContributions = ({
                 return (
                   <tr
                     key={item.id}
-                    className="transition hover:bg-blue-50/40"
+                    className="transition hover:bg-[#042e41]/5"
                   >
                     {/* Serial Number */}
                     <td className="whitespace-nowrap border-b border-slate-100 px-2 py-1.5">
@@ -149,7 +224,7 @@ const EmployerContributions = ({
                           )
                         }
                         aria-label={`Contribution component ${index + 1}`}
-                        className="w-32 rounded border border-transparent bg-transparent px-1 py-1 text-slate-700 outline-none transition focus:border-blue-300 focus:bg-white"
+                        className="w-32 rounded border border-transparent bg-transparent px-1 py-1 text-slate-700 outline-none transition focus:border-[#042e41] focus:bg-white"
                       />
 
                       {isTax && (
@@ -164,10 +239,14 @@ const EmployerContributions = ({
                       <select
                         value={item.type ?? "Fixed"}
                         onChange={(event) =>
-                          updateItem(item.id, "type", event.target.value)
+                          updateItem(
+                            item.id,
+                            "type",
+                            event.target.value
+                          )
                         }
                         aria-label={`Contribution type ${index + 1}`}
-                        className="w-full min-w-[90px] rounded border border-slate-200 bg-white px-1 py-1 outline-none focus:border-blue-400"
+                        className="w-full min-w-[90px] rounded border border-slate-200 bg-white px-1 py-1 outline-none focus:border-[#042e41]"
                       >
                         <option value="Fixed">Fixed</option>
                         <option value="Percentage">Percentage</option>
@@ -190,7 +269,7 @@ const EmployerContributions = ({
                             )
                           }
                           aria-label={`Contribution amount ${index + 1}`}
-                          className="w-16 rounded border border-slate-200 px-1 py-1 outline-none focus:border-blue-400"
+                          className="w-16 rounded border border-slate-200 px-1 py-1 outline-none focus:border-[#042e41]"
                         />
 
                         {item.type === "Percentage" && (
@@ -227,7 +306,7 @@ const EmployerContributions = ({
 
           {/* Total Contributions */}
           <tfoot>
-            <tr className="bg-blue-50 font-bold text-blue-700">
+            <tr className="bg-[#042e41]/5 font-bold text-[#042e41]">
               <td colSpan={5} className="px-2 py-2">
                 Total Employer Contribution (C)
               </td>
