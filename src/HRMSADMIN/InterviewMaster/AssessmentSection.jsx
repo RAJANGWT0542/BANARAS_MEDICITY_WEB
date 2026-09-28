@@ -43,7 +43,7 @@ const AssessmentSection = ({
                 {ratingOptions.map((rating) => (
                   <th
                     key={rating.value}
-                    className="w-[95px] border border-slate-200 px-1 py-1.5 text-center"
+                    className="w-[95px] border whitespace-nowrap border-slate-200 px-1 py-1.5 text-center"
                   >
                     {rating.label}
                   </th>

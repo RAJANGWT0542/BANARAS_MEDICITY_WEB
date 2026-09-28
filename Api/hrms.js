@@ -904,6 +904,64 @@ return response.data;
 }
 
 
+// candidate convert in to employees
+
+export const convertCandidateToEmployeeApi=async(payload)=>{
+  const response = await axiosInstance.post(`CandidateInterview/convert-selected-to-employee`,payload)
+  return response.data;
+}
+
+
+// candidate deactive 
+
+
+export const candidateDeactiveApi=async(candidateInterviewId,modifiedBy)=>{
+  const response = await axiosInstance.post(`CandidateInterview/deactivate-candidate-interview?candidateInterviewId=${candidateInterviewId}&modifiedBy=${modifiedBy}`)
+  return response.data;
+}
+
+
+
+// get candidate details 
+
+export const getCandidatedetailsApi = async ({
+  companyId,
+  branchId,
+  fromDate,
+  toDate,
+  candidateInterviewId,
+} = {}) => {
+  const response = await axiosInstance.get(
+    `CandidateInterview/get-interview-candidate`,
+    {
+      params: {
+        ...(companyId && { companyId }),
+        ...(branchId && { branchId }),
+        ...(fromDate && { fromDate }),
+        ...(toDate && { toDate }),
+        ...(candidateInterviewId && { candidateInterviewId }),
+      },
+    }
+  );
+
+  return response.data;
+};
+
+// get app current version
+
+export const getAppVersionApi=async(platform)=>{
+  const response= await axiosInstance.get(`Employee/latest-app-version?platform=${platform}`)
+  return response.data;
+}
+
+// create upadte app version
+
+export const createUpdateAppVersionApi=async(payload)=>{
+const response = await axiosInstance.post(`Employee/add-app-version`,payload)
+return response.data;
+}
+
+
 
 
 

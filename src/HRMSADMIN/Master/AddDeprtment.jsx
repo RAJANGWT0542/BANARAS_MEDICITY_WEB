@@ -284,10 +284,6 @@ function AddDeprtment({ onClose, editData = null, onSuccess }) {
       {/* HEADER */}
       <div className="flex items-center justify-between mb-6 pb-3 border-b border-gray-100">
         <div>
-          <h2 className="text-lg font-bold text-[#042E41] flex items-center gap-2">
-            <FiBriefcase className="text-[#0A5878]" />
-            {editData ? 'Edit Department' : 'Add New Department'}
-          </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             {editData
               ? 'Update the department details below.'

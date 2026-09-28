@@ -1,16 +1,26 @@
 import { Eye, Pencil, Trash2 } from "lucide-react";
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import Modal from "../../../components/Modal";
 import UpdateINterViewStatus from "./UpdateINterViewStatus";
-import { updateInterViewStatusApi } from "../../../../Api/hrms";
+import ConvertCandidateModal from "./ConvertCandidateModal";
+import { candidateDeactiveApi, updateInterViewStatusApi } from "../../../../Api/hrms";
 import { useAuth } from "../../../../hook/AuthContext";
+import Swal from 'sweetalert2';
+import ViewDetailsCandidateInterView from "../ViewDetailsCandidateInterView";
+
 
 const InterviewTable = ({ candidates, onRefresh }) => {
-  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { user,refreshApp } = useAuth();
   const [interviewStatusModal, setInterViewStatusModal] = useState(false);
+  const [convertModalOpen, setConvertModalOpen] = useState(false);
   const [selectedCandidate, setSelectedCandidate] = useState(null);
+  const [candidateForConvert, setCandidateForConvert] = useState(null);
   const [activeDropdown, setActiveDropdown] = useState(null); // { type: 'stage'|'status'|'recommendation', candidateId: number }
+  const [viewCandidateDetails,setViewCandidateDetails]=useState(false)
+
 
   useEffect(() => {
     const handleDocumentClick = () => {
@@ -119,6 +129,9 @@ const InterviewTable = ({ candidates, onRefresh }) => {
         FinalRecommendation: "Rejected",
       });
       setInterViewStatusModal(true);
+    } else if (recommendation === "Selected") {
+      setCandidateForConvert(candidate);
+      setConvertModalOpen(true);
     } else {
       await handleQuickUpdate(candidate, { finalRecommendation: recommendation });
     }
@@ -130,16 +143,65 @@ const InterviewTable = ({ candidates, onRefresh }) => {
   };
 
   const handleView = (candidate) => {
-    console.log("VIEW CANDIDATE:", candidate);
+    setSelectedCandidate(candidate)
+    setViewCandidateDetails(true)
+    
   };
 
   const handleEdit = (candidate) => {
-    handleOpenStatusModal(candidate);
+    console.log("edit candidate 1 :",candidate)
+    navigate("/interview-master", { state: { candidate } });
   };
 
-  const handleDelete = (candidate) => {
-    console.log("DELETE CANDIDATE:", candidate);
-  };
+ const handleDelete = async (candidate) => {
+  const result = await Swal.fire({
+    title: 'Are you sure?',
+    text: `You want to delete this candidate? This action cannot be undone.`,
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#d33',
+    cancelButtonColor: '#3085d6',
+    confirmButtonText: 'Yes, delete it!',
+    cancelButtonText: 'Cancel',
+    reverseButtons: true,
+  });
+
+  // ❌ User cancelled
+  if (!result.isConfirmed) return;
+
+  try {
+    const res = await candidateDeactiveApi(
+      candidate.CandidateInterviewId,
+      Number(user?.UserId) || 0
+    );
+    console.log('candidate delete:', res);
+
+    if (res?.status === 1) {
+      toast.success(res?.message);
+
+      // Optional: success popup
+      Swal.fire({
+        title: 'Deleted!',
+        text: res?.message || 'Candidate deleted successfully.',
+        icon: 'success',
+        timer: 1500,
+        showConfirmButton: false,
+      });
+
+      refreshApp();
+    } else {
+      toast.error(res?.message);
+    }
+  } catch (error) {
+    console.log('delete error', error);
+    toast.error('Something went wrong');
+    Swal.fire({
+      title: 'Error!',
+      text: 'Failed to delete candidate.',
+      icon: 'error',
+    });
+  }
+};
 
   const stageColors = {
     "HR Round": "bg-blue-100 text-blue-800 border-blue-300",
@@ -161,7 +223,7 @@ const InterviewTable = ({ candidates, onRefresh }) => {
 
   return (
     <div className="overflow-hidden rounded-lg bg-white shadow-sm">
-      <div className="overflow-x-auto scrollbar-hide">
+      <div className="overflow-x-auto ">
         <table className="w-full min-w-[950px] border-collapse text-sm">
           {/* Table Header */}
           <thead>
@@ -358,11 +420,11 @@ const InterviewTable = ({ candidates, onRefresh }) => {
 
                 {/* Action */}
                 <td className="border border-slate-200 px-3 py-2">
-                  <div className="flex items-center justify-center gap-3">
+                  <div className="flex items-center justify-center gap-5">
                     <button
                       type="button"
                       onClick={() => handleView(candidate)}
-                      className="text-slate-500 hover:text-[#042e41]"
+                      className="addButton p-2"
                       title="View Details"
                     >
                       <Eye size={17} />
@@ -371,7 +433,7 @@ const InterviewTable = ({ candidates, onRefresh }) => {
                     <button
                       type="button"
                       onClick={() => handleEdit(candidate)}
-                      className="text-blue-500 hover:text-blue-700"
+                      className="addButton pointer p-2"
                       title="Edit / Update Status"
                     >
                       <Pencil size={17} />
@@ -380,7 +442,7 @@ const InterviewTable = ({ candidates, onRefresh }) => {
                     <button
                       type="button"
                       onClick={() => handleDelete(candidate)}
-                      className="text-red-500 hover:text-red-700"
+                      className="bg-red-500 pointer p-2 rounded-lg text-white "
                       title="Delete Candidate"
                     >
                       <Trash2 size={17} />
@@ -409,10 +471,49 @@ const InterviewTable = ({ candidates, onRefresh }) => {
               setInterViewStatusModal(false);
               setSelectedCandidate(null);
             }}
+            onSuccess={(updatedRec) => {
+              if (onRefresh) onRefresh();
+              if (updatedRec === "Selected" && selectedCandidate) {
+                setCandidateForConvert(selectedCandidate);
+                setConvertModalOpen(true);
+              }
+            }}
+          />
+        )}
+      </Modal>
+
+      {/* Modal for Converting Selected Candidate to Employee */}
+      <Modal
+        isOpen={convertModalOpen}
+        onClose={() => {
+          setConvertModalOpen(false);
+          setCandidateForConvert(null);
+        }}
+        title="Convert Selected Candidate to Employee"
+        maxWidth="max-w-lg"
+      >
+        {candidateForConvert && (
+          <ConvertCandidateModal
+            candidate={candidateForConvert}
+            onClose={() => {
+              setConvertModalOpen(false);
+              setCandidateForConvert(null);
+            }}
             onSuccess={() => {
               if (onRefresh) onRefresh();
             }}
           />
+        )}
+      </Modal>
+
+      <Modal
+      isOpen={viewCandidateDetails}
+      onClose={()=>{setViewCandidateDetails(false);setSelectedCandidate(null)}}
+      title="View Candidate Details"
+      maxWidth="max-w-5xl"
+      >
+        {selectedCandidate && (
+          <ViewDetailsCandidateInterView candidate={selectedCandidate} />
         )}
       </Modal>
     </div>

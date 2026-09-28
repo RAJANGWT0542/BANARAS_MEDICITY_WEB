@@ -1,9 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Minus } from "lucide-react";
+import { getDepartments, saveCandidateInterviewApi } from "../../../../Api/hrms";
+import { useAuth } from "../../../../hook/AuthContext";
+import { toast } from "react-toastify";
+import Modal from "../../../components/Modal";
+import AddDeprtment from "../../Master/AddDeprtment";
 
-import {saveCandidateInterview} from "./InterviewMasterServices"
-import { saveCandidateInterviewApi } from "../../../../Api/hrms";
 const QuickAddEditInterview = () => {
+  const {refreshApp,user} = useAuth()
+  const [isAddNewDepartmentModal, setIsAddNewDepartmentModal] = useState(false);
+  const [departmentList,setDepartmentList] = useState([])
   const [formData, setFormData] = useState({
     candidateName: "",
     mobileNumber: "",
@@ -15,6 +21,9 @@ const QuickAddEditInterview = () => {
     status: "Scheduled",
     remarks: "",
   });
+  const companyId= user?.CompanyId
+  const branchId= user?.BranchId
+  const createdBy= user?.UserId
 
   const handleChange = (field, value) => {
     setFormData({
@@ -22,6 +31,23 @@ const QuickAddEditInterview = () => {
       [field]: value,
     });
   };
+
+  useEffect(()=>{
+    if(companyId && branchId){
+    fetchDepartments()
+    }
+  },[companyId, branchId])
+  const fetchDepartments = async () => {
+    try {
+      const response = await getDepartments(companyId, branchId);
+      console.log("department list:",response)
+      setDepartmentList(response?.data);
+    } catch (error) {
+      console.error("Error fetching departments:", error);
+    }
+  };
+
+  
 
 
 const buildInterviewPayload = (formData) => {
@@ -34,13 +60,9 @@ const buildInterviewPayload = (formData) => {
   : null,
     finalRecommendation: formData.status,
     otherRecommendation: formData.remarks || null,
-
-    // Required values
-    companyId: 1,
-    branchId: 1,
-    createdBy: 1,
-
-    // Quick Add me abhi available nahi hain
+    companyId: companyId,
+    branchId: branchId,
+    createdBy: createdBy,
     gender: null,
     dateOfBirth: null,
     mobileNumber: formData.mobileNumber,
@@ -72,17 +94,13 @@ const buildInterviewPayload = (formData) => {
 
 const handleSave = async () => {
   const payload = buildInterviewPayload(formData);
-
-  console.log("FORM TIME:", formData.interviewTime);
-  console.log("PAYLOAD TIME:", payload.interviewTime);
-  console.log("FULL PAYLOAD:", payload);
-
   try {
     const response = await saveCandidateInterviewApi(payload);
-
-    console.log("SAVE API RESPONSE:", response);
+    refreshApp();
+    handleClear();
+    toast.success("Interview Scheduled Successfully");
   } catch (error) {
-    console.error("SAVE API ERROR:", error);
+    toast.error(error?.response?.data?.message,"error");
   }
 };
 
@@ -166,25 +184,34 @@ const handleSave = async () => {
         </div>
 
         {/* Department */}
-        <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">
-            Department <span className="text-red-500">*</span>
-          </label>
+        <div className="flex flex-row items-end gap-3">
+          {departmentList?.length > 0 && (
+            <div className="flex-1">
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Department <span className="text-red-500">*</span>
+              </label>
+              <select
+                value={formData.department}
+                onChange={(e) => handleChange('department', e.target.value)}
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#042e41]"
+              >
+                <option value="">Select Department</option>
+                {departmentList?.map((item) => (
+                  <option key={item?.DepartmentId} value={item?.DepartmentId}>
+                    {item?.DepartmentName}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
-          <select
-            value={formData.department}
-            onChange={(e) =>
-              handleChange("department", e.target.value)
-            }
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#042e41]"
+          <button
+          onClick={()=>setIsAddNewDepartmentModal(true)}
+            type="button"
+            className="addButton px-3 py-2 rounded-md text-sm font-medium"
           >
-            <option value="">Select Department</option>
-            <option value="Nursing">Nursing</option>
-            <option value="Laboratory">Laboratory</option>
-            <option value="Pharmacy">Pharmacy</option>
-            <option value="Administration">Administration</option>
-            <option value="IT">IT</option>
-          </select>
+            +
+          </button>
         </div>
 
         {/* Date + Time */}
@@ -223,22 +250,21 @@ const handleSave = async () => {
         </div>
 
         {/* Interview Panel */}
- <div>
-  <label className="mb-1 block text-xs font-medium text-slate-700">
-    Mobile Number <span className="text-red-500">*</span>
-  </label>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-700">
+              Mobile Number <span className="text-red-500">*</span>
+            </label>
 
-  <input
-    type="Number"
-    name="mobileNumber"
-    value={formData.mobileNumber}
-      onChange={(e) =>
-                handleChange("mobileNumber", e.target.value)
-              }
-    placeholder="Enter mobile number"
-    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#042e41]"
-  />
-</div>
+            <input
+            maxLength={10}
+              type="Number"
+              name="mobileNumber"
+              value={formData.mobileNumber}
+                onChange={(e) => handleChange("mobileNumber", e.target.value)   }
+              placeholder="Enter mobile number"
+              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#042e41]"
+            />
+          </div>
 
         {/* Status */}
         <div>
@@ -300,6 +326,17 @@ const handleSave = async () => {
         </div>
 
       </div>
+
+      <Modal
+      isOpen={isAddNewDepartmentModal}
+      onClose={()=>setIsAddNewDepartmentModal(false)}
+      maxWidth="max-w-4xl" 
+      title='Add new Department'
+      >  
+      <AddDeprtment
+        onClose={() => {setIsAddNewDepartmentModal(false), fetchDepartments()}}
+      />
+      </Modal>
     </div>
   );
 };

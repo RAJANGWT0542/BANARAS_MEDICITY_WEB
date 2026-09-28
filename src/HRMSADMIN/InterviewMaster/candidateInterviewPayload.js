@@ -1,3 +1,5 @@
+
+
 const toNumberOrZero = (value) => {
   if (value === "" || value === null || value === undefined) {
     return 0;
@@ -34,8 +36,8 @@ const formatTime = (time) => {
 
 export const buildCandidateInterviewPayload = (formData) => {
   const payload = {
+    candidateInterviewId: toNumberOrZero(formData.candidateInterviewId),
     // ================= BASIC INFORMATION =================
-
     candidateName: formData.candidateName,
     gender: formData.gender,
     dateOfBirth: formData.dateOfBirth,
@@ -44,28 +46,22 @@ export const buildCandidateInterviewPayload = (formData) => {
     positionAppliedFor: formData.positionAppliedFor,
 
     // ================= COMPANY / ORGANIZATION =================
-
     companyId: toNumberOrZero(formData.companyId),
     branchId: toNumberOrZero(formData.branchId),
     departmentId: toNumberOrZero(formData.departmentId),
     designationId: toNumberOrZero(formData.designationId),
-
     // ================= INTERVIEW DETAILS =================
-
     applicationDate: formData.applicationDate,
     interviewDate: formData.interviewDate,
     interviewTime: formatTime(formData.interviewTime),
 
     // ================= APPLICATION DETAILS =================
-
     sourceOfApplication: formData.sourceOfApplication,
     currentLocation: formData.currentLocation,
 
     expectedCTC: toNumberOrZero(formData.expectedCTC),
     currentCTC: toNumberOrZero(formData.currentCTC),
-
     noticePeriod: formData.noticePeriod,
-
     totalExperienceYears: toNumberOrZero(
       formData.totalExperienceYears
     ),
@@ -98,43 +94,62 @@ export const buildCandidateInterviewPayload = (formData) => {
 
     // ================= EDUCATION =================
 
-    education: formData.education.map((item) => ({
-      courseDegree: item.courseDegree,
-      boardUniversity: item.boardUniversity,
-      yearOfPassing: toNumberOrZero(item.yearOfPassing),
-      percentageCGPA: toNumberOrZero(item.percentageCGPA),
-    })),
+   education:
+  formData.education?.filter(
+    (i) => i.courseDegree?.trim() || i.boardUniversity?.trim() || i.yearOfPassing
+  ).length > 0
+    ? formData.education
+        .filter(
+          (i) =>
+            i.courseDegree?.trim() ||
+            i.boardUniversity?.trim() ||
+            i.yearOfPassing
+        )
+        .map((item) => ({
+          courseDegree: item.courseDegree,
+          boardUniversity: item.boardUniversity,
+          yearOfPassing: toNumberOrZero(item.yearOfPassing),
+          percentageCGPA: toNumberOrZero(item.percentageCGPA),
+        }))
+    : null,
 
     // ================= EXPERIENCE =================
 
-    experience: formData.experience.map((item) => ({
-      organizationName: item.organizationName,
-      designation: item.designation,
-      fromDate: item.fromDate,
-      toDate: item.toDate,
-      totalDuration: item.totalDuration,
-    })),
-
+  experience:
+  formData.experience?.filter(
+    (i) => i.organizationName?.trim() || i.designation?.trim()
+  ).length > 0
+    ? formData.experience
+        .filter((i) => i.organizationName?.trim() || i.designation?.trim())
+        .map((item) => ({
+          organizationName: item.organizationName,
+          designation: item.designation,
+          fromDate: item.fromDate,
+          toDate: item.toDate,
+          totalDuration: item.totalDuration,
+        }))
+    : null,
     // ================= DOCUMENTS =================
 
-    // documents: formData.documents.map((item) => ({
-    //   documentId: toNumberOrZero(item.documentId),
-    //   isVerified: Boolean(item.isVerified),
-    //   otherDocument: item.otherDocument || null,
-    //   remarks: item.remarks || "",
-    //   verifiedBy: toNumberOrZero(item.verifiedBy),
-    //   verifiedDate: item.verifiedDate || null,
-    // })),
 
 
-    documents: formData.documents.map((item) => ({
-  documentId: item.documentId,
-  isVerified: Boolean(item.isVerified),
-  otherDocument: item.otherDocument || null,
-  remarks: item.remarks || "",
-  verifiedBy: Number(item.verifiedBy),
-  verifiedDate: item.verifiedDate || null,
-})),
+  documents:
+  formData.documents?.filter(
+    (i) => i.documentId || i.otherDocument?.trim() || i.remarks?.trim()
+  ).length > 0
+    ? formData.documents
+        .filter(
+          (i) => i.documentId || i.otherDocument?.trim() || i.remarks?.trim()
+        )
+        .map((item) => ({
+          documentId: item.documentId,
+          isVerified: Boolean(item.isVerified),
+          otherDocument: item.otherDocument || null,
+          remarks: item.remarks || '',
+          verifiedBy: Number(item.verifiedBy),
+          verifiedDate: item.verifiedDate || null,
+        }))
+    : null,
 
     // ================= ASSESSMENTS =================
 

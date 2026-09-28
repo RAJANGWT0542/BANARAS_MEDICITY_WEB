@@ -1,6 +1,93 @@
 
 
+import React, { useState, useEffect } from "react";
+import { getDepartments, getDesignations } from "../../../Api/hrms";
+import { useAuth } from "../../../hook/AuthContext";
+
 const CandidateInformation = ({ formData, handleChange }) => {
+  const { user } = useAuth();
+  const companyId = user?.CompanyId || user?.CopanyId;
+  const branchId = user?.BranchId;
+
+  const [departmentList, setDepartmentList] = useState([]);
+  const [designationList, setDesignationList] = useState([]);
+  const [loadingDepts, setLoadingDepts] = useState(false);
+  const [loadingDesigs, setLoadingDesigs] = useState(false);
+
+  // Fetch departments on mount / companyId / branchId change
+  useEffect(() => {
+    fetchDepartments();
+  }, [companyId, branchId]);
+
+  // Fetch designations whenever departmentId changes
+  useEffect(() => {
+    if (formData.departmentId) {
+      fetchDesignations(formData.departmentId);
+    } else {
+      setDesignationList([]);
+    }
+  }, [formData.departmentId]);
+
+  const fetchDepartments = async () => {
+    try {
+      setLoadingDepts(true);
+      const res = await getDepartments(companyId, branchId);
+      let list = [];
+      if (Array.isArray(res)) {
+        list = res;
+      } else if (res?.status === 1 || res?.status === "1" || res?.statusCode === 200) {
+        list = res?.data || [];
+      } else if (res?.data && Array.isArray(res.data)) {
+        list = res.data;
+      }
+      setDepartmentList(list);
+    } catch (err) {
+      console.error("Error fetching departments:", err);
+      setDepartmentList([]);
+    } finally {
+      setLoadingDepts(false);
+    }
+  };
+
+  const fetchDesignations = async (deptId) => {
+    try {
+      setLoadingDesigs(true);
+      const res = await getDesignations(deptId);
+      let list = [];
+      if (Array.isArray(res)) {
+        list = res;
+      } else if (res?.status === 1 || res?.status === "1" || res?.statusCode === 200) {
+        list = res?.data || [];
+      } else if (res?.data && Array.isArray(res.data)) {
+        list = res.data;
+      }
+      setDesignationList(list);
+    } catch (err) {
+      console.error("Error fetching designations:", err);
+      setDesignationList([]);
+    } finally {
+      setLoadingDesigs(false);
+    }
+  };
+
+  const handleDepartmentChange = (e) => {
+    const selectedDeptId = e.target.value;
+    handleChange({ target: { name: "departmentId", value: selectedDeptId } });
+    handleChange({ target: { name: "designationId", value: "" } });
+    handleChange({ target: { name: "positionAppliedFor", value: "" } });
+  };
+
+  const handleDesignationChange = (e) => {
+    const selectedDesigId = e.target.value;
+    const desigObj = designationList.find(
+      (item) => String(item.DesignationId ?? item.designationId) === String(selectedDesigId)
+    );
+    const desigName = desigObj ? (desigObj.DesignationName ?? desigObj.designationName) : "";
+
+    handleChange({ target: { name: "designationId", value: selectedDesigId } });
+    handleChange({ target: { name: "positionAppliedFor", value: desigName } });
+  };
+
   return (
     <section className="overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm">
       {/* Section Header */}
@@ -76,7 +163,7 @@ const CandidateInformation = ({ formData, handleChange }) => {
 
             {/* Date of Birth */}
             <div>
-              <FormLabel label="Date of Birth" />
+              <FormLabel label="Date of Birth" required />
               <input
                 type="date"
                 name="dateOfBirth"
@@ -115,51 +202,65 @@ const CandidateInformation = ({ formData, handleChange }) => {
               />
             </div>
 
-            {/* Position Applied For */}
-            <div>
-              <FormLabel label="Position Applied For" required />
-
-              <select
-                name="positionAppliedFor"
-                value={formData.positionAppliedFor}
-                onChange={handleChange}
-                className="inputBox px-4 w-full"
-              >
-                <option value="">Select Position</option>
-                <option value="Software Developer">
-                  Software Developer
-                </option>
-                <option value="Frontend Developer">
-                  Frontend Developer
-                </option>
-                <option value="Backend Developer">
-                  Backend Developer
-                </option>
-                <option value="Full Stack Developer">
-                  Full Stack Developer
-                </option>
-              </select>
-            </div>
-
-            {/* Department */}
+            {/* Department (Rearranged: First) */}
             <div>
               <FormLabel label="Department" required />
 
               <select
                 name="departmentId"
-                value={formData.departmentId}
-                onChange={handleChange}
+                value={formData.departmentId || ""}
+                onChange={handleDepartmentChange}
                 className="inputBox px-4 w-full"
+                disabled={loadingDepts}
               >
-                <option value="5">IT</option>
-                <option value="1">HR</option>
-                <option value="2">Finance</option>
+                <option value="">
+                  {loadingDepts ? "Loading departments..." : "Select Department"}
+                </option>
+                {departmentList.map((dept) => {
+                  const dId = dept.DepartmentId ?? dept.departmentId;
+                  const dName = dept.DepartmentName ?? dept.departmentName;
+                  return (
+                    <option key={dId} value={dId}>
+                      {dName}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+
+            {/* Position Applied For / Designation (Rearranged: Immediately After Department) */}
+            <div>
+              <FormLabel label="Position Applied For" required />
+
+              <select
+                name="designationId"
+                value={formData.designationId || ""}
+                onChange={handleDesignationChange}
+                className="inputBox px-4 w-full"
+                disabled={!formData.departmentId || loadingDesigs}
+              >
+                <option value="">
+                  {loadingDesigs
+                    ? "Loading positions..."
+                    : !formData.departmentId
+                    ? "Select Department First"
+                    : "Select Position"}
+                </option>
+                {designationList.map((desig) => {
+                  const desigId = desig.DesignationId ?? desig.designationId;
+                  const desigName = desig.DesignationName ?? desig.designationName;
+                  return (
+                    <option key={desigId} value={desigId}>
+                      {desigName}
+                    </option>
+                  );
+                })}
               </select>
             </div>
 
             {/* Application Date */}
             <div>
-              <FormLabel label="Application Date" />
+              <FormLabel label="Application Date" required />
 
               <input
                 type="date"
