@@ -6,6 +6,7 @@ import DesignationList from "./DesignationList";
 import RoleList from "./RoleList";
 import ShiftList from "./ShiftList";
 import AnnouncementList from "./AnnoumentList";
+import AddUpdateAppVersion from "./AddUpdateAppVersion";
 
 const TABS = [
     {
@@ -49,6 +50,12 @@ const TABS = [
         label: "Announcement",
          icon: "📢",
         component: () => <AnnouncementList />,
+    },
+    {
+        key: "App Version",
+        label: "App Version",
+        icon: "📱",
+        component: () => <AddUpdateAppVersion />,
     },
 ];
 

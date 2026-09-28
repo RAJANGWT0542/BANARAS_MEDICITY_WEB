@@ -10,17 +10,13 @@ import { useAuth } from "../../../../hook/AuthContext";
 
 const InterviewMaster = () => {
   const [candidates, setCandidates] = useState([]);
-  const {user} = useAuth()
+  const {user,refreshKey} = useAuth()
   const companyId = user?.CompanyId
   const branchId = user?.BranchId
 
   const fetchInterviewCandidate = async () => {
     try {
       const response = await getInterviewCandidateApi(companyId, branchId);
-
-      console.log("API RESPONSE:", response);
-      console.log("ALL CANDIDATES:", response?.data?.candidate);
-
       setCandidates(response?.data?.candidate || []);
     } catch (error) {
       console.error("API ERROR:", error);
@@ -29,7 +25,7 @@ const InterviewMaster = () => {
 
   useEffect(() => {
     fetchInterviewCandidate();
-  }, [companyId, branchId]);
+  }, [companyId, branchId,refreshKey]);
 
 
   console.log(

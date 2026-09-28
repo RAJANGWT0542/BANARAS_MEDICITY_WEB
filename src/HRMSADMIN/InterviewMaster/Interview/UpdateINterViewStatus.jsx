@@ -91,7 +91,7 @@ function UpdateINterViewStatus({ candidate, onClose, onSuccess }) {
       console.log("response upadte ", res);
       if (res?.Status === 1 || res?.status === 1 || res?.success || res?.isSuccess || res?.Message?.toLowerCase().includes("success")) {
         toast.success(res?.Message || res?.message || "Interview status updated successfully.");
-        if (onSuccess) onSuccess();
+        if (onSuccess) onSuccess(formData.finalRecommendation);
         if (onClose) onClose();
       } else {
         toast.error(res?.Message || res?.message || "Failed to update interview status.");
