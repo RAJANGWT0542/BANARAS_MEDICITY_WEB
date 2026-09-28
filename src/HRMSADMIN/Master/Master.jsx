@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import CompanyList from "./CompanyList";
 import BrachList from "./BrachList";
 import DepartmentList from "./DepartmentList";
@@ -63,6 +63,13 @@ function Master() {
     const [activeTab, setActiveTab] = useState(TABS[0].key);
     const active = TABS.find((t) => t.key === activeTab);
     const ActiveComponent = active?.component;
+
+    useEffect(()=>{
+        window.scrollTo({
+            top:0,
+            behavior:"smooth"
+        })
+    },[])
 
     return (
         <div className="w-full h-screen overflow-hidden flex flex-col bg-slate-50">
