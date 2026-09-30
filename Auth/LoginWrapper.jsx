@@ -7,15 +7,17 @@ import {
     BarChart3,
     Users,
 } from "lucide-react";
-import logo from './../src/assets/login.jpg'
+import logo from './../src/assets/RDLOGO.png'
 import LoginForm from "./LoginForm";
 import LoginWithOtp from "./LoginWithOtp";
 import LoginGWTKaizen from './LoginGWT-Kaizen'
+import { useAuth } from "../hook/AuthContext";
 
 const LoginWrapper = () => {
     const [loginWithOtp, setLoginWithOtp] = useState(false);
     const [loginSystem, setLoginSystem] = useState(null); // null, 'HRMS', or 'GWT-Kaizen'
     const [isExpanded, setIsExpanded] = useState(false);
+    const {hospitalName} = useAuth()
 
     // Animation variants
     const formVariants = {
@@ -172,13 +174,13 @@ const LoginWrapper = () => {
                         {/* Logo */}
                         <div className="flex items-center gap-4">
                             <div className="">
-                                <img src={logo} className="w-30 h-16" alt="" />
+                                <img src={logo} className="w-30 h-30" alt="" />
                             </div>
                             <div className="mt-2">
                                 <h2 className="text-2xl font-bold tracking-wide text-white">
-                                    Gravity Web<span className="font-normal">Technologies</span>
+                                    {hospitalName}
                                 </h2>
-                                <p className="text-white/60 text-xs mt-0.5">
+                                <p className="!text-white/60 text-xs mt-0.5">
                                     Smart Management Platform
                                 </p>
                             </div>
@@ -211,7 +213,7 @@ const LoginWrapper = () => {
                                             animate={{ opacity: 1, y: 0 }}
                                             transition={{ delay: 0.3, duration: 0.5 }}
                                         >
-                                            Welcome to Gravity
+                                            Welcome to {hospitalName}
                                         </motion.h3>
 
                                         <motion.p
@@ -281,8 +283,8 @@ const LoginWrapper = () => {
                         </div>
 
                         {/* Footer */}
-                        <div className="mt-8 text-xs text-white/40">
-                            © 2026 Gravity web technologies pvt ltd. All rights reserved.
+                        <div className="mt-8 text-xs !text-white/50">
+                            © 2026 {hospitalName}. All rights reserved.
                         </div>
                     </div>
                 </div>
@@ -470,10 +472,10 @@ const Feature = ({ icon, title, description }) => {
             <div className="mx-auto w-12 h-12 rounded-full bg-[#65d69c]/10 text-[#8ee0b7] flex items-center justify-center">
                 {icon}
             </div>
-            <h3 className="mt-3 text-sm font-semibold text-white">
+            <h3 className="mt-3 text-sm font-semibold !text-white">
                 {title}
             </h3>
-            <p className="mt-1 text-xs text-white/50">
+            <p className="mt-1 text-xs !text-white/50">
                 {description}
             </p>
         </div>

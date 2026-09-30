@@ -2,6 +2,10 @@ import { useState } from "react";
 import { Download, Loader2 } from "lucide-react";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import {formatDate} from '../../utils/dateUtils'
+
+// ✅ Import your logo from assets — adjust path to match your project
+import logo from "../../assets/RDLOGO.png";
 
 const formatMoney = (value) => {
   const amount = Number(value);
@@ -12,16 +16,6 @@ const formatMoney = (value) => {
   });
 };
 
-const formatDate = (value) => {
-  if (!value) return "-";
-
-  const date = String(value).slice(0, 10);
-  const [year, month, day] = date.split("-");
-
-  if (!year || !month || !day) return "-";
-
-  return `${day}-${month}-${year}`;
-};
 
 const getEmployeeName = (salary) => {
   return (
@@ -40,6 +34,34 @@ const getAmount = (salary, key) => {
 
   return Number.isFinite(value) ? value : 0;
 };
+
+/**
+ * Loads an image URL (imported asset) and returns a base64 data URL.
+ * Works in Vite, CRA, and Webpack builds.
+ */
+const loadImageAsBase64 = (url) =>
+  new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth || img.width;
+        canvas.height = img.naturalHeight || img.height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        resolve({
+          dataUrl: canvas.toDataURL("image/png"),
+          width: canvas.width,
+          height: canvas.height,
+        });
+      } catch (err) {
+        reject(err);
+      }
+    };
+    img.onerror = () => reject(new Error("Failed to load logo image"));
+    img.src = url;
+  });
 
 const earningsFields = [
   { label: "Basic Salary", key: "BasicSalary" },
@@ -63,7 +85,7 @@ const deductionsFields = [
 const SalarySlip = ({ salary }) => {
   const [downloading, setDownloading] = useState(false);
 
-  const downloadSalarySlip = () => {
+  const downloadSalarySlip = async () => {
     if (!salary?.EmployeeId) {
       alert("Please select an employee with salary details.");
       return;
@@ -93,31 +115,56 @@ const SalarySlip = ({ salary }) => {
       const totalDeduction = getAmount(salary, "TotalDeduction");
       const netSalary = getAmount(salary, "NetSalary");
 
-      // Company header
+      // ===== Company header box =====
       doc.setDrawColor(130, 130, 130);
       doc.setLineWidth(0.3);
 
       doc.rect(margin, 10, contentWidth, 30);
 
-      // Gravity branding
-      doc.setFillColor(30, 64, 175);
-      doc.rect(margin, 10, 42, 30, "F");
+      // Blue branding rectangle (left side)
+      // doc.setFillColor(30, 64, 175);
+      // doc.rect(margin, 10, 42, 30, "F");
 
-      doc.setTextColor(255, 255, 255);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(23);
-      doc.text("GW", margin + 21, 23, { align: "center" });
+      // ✅ Logo inside the blue rectangle (replaces the GW / GRAVITY text)
+      try {
+        const { dataUrl, width, height } = await loadImageAsBase64(logo);
 
-      doc.setFontSize(12);
-      doc.text("GRAVITY", margin + 21, 30, { align: "center" });
+        // Fit the logo inside the 42 x 30 blue box with small padding
+        const boxPadding = 3;
+        const boxW = 42 - boxPadding * 2;
+        const boxH = 30 - boxPadding * 2;
 
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(6.5);
-      doc.text("WEB TECHNOLOGIES", margin + 21, 35, {
-        align: "center",
-      });
+        const ratio = width / height;
+        let drawW = boxW;
+        let drawH = boxW / ratio;
 
-      // Company and branch details
+        if (drawH > boxH) {
+          drawH = boxH;
+          drawW = boxH * ratio;
+        }
+        const drawX = margin + (42 - drawW) / 2;
+        const drawY = 10 + (30 - drawH) / 2;
+
+        doc.addImage(dataUrl, "PNG", drawX, drawY, drawW, drawH);
+      } catch (logoErr) {
+        console.warn("Logo could not be embedded:", logoErr);
+        // Fallback: draw the text if logo fails
+        doc.setTextColor(255, 255, 255);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(23);
+        doc.text("GW", margin + 21, 23, { align: "center" });
+
+        doc.setFontSize(12);
+        doc.text("GRAVITY", margin + 21, 30, { align: "center" });
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(6.5);
+        doc.text("WEB TECHNOLOGIES", margin + 21, 35, {
+          align: "center",
+        });
+      }
+
+      // Company and branch details (right side)
       const headerX = margin + 46;
       const headerWidth = contentWidth - 48;
 
@@ -126,7 +173,7 @@ const SalarySlip = ({ salary }) => {
       doc.setFontSize(11);
 
       const companyLines = doc.splitTextToSize(
-        salary.CompanyName || "GRAVITY WEB TECHNOLOGIES PRIVATE LIMITED",
+        salary.CompanyName || "Dr. R.D. Memorial Hospital",
         headerWidth,
       );
 
@@ -184,21 +231,17 @@ const SalarySlip = ({ salary }) => {
         },
         body: [
           [
-            {
-              content: "Salary Structure ID",
-              styles: { fontStyle: "bold", fillColor: [245, 247, 250] },
-            },
-            salary.SalaryStructureId ?? "-",
-            {
-              content: "Effective From",
-              styles: { fontStyle: "bold", fillColor: [245, 247, 250] },
-            },
-            formatDate(salary.EffectiveFrom),
+           
+            // {
+            //   content: "Effective From",
+            //   styles: { fontStyle: "bold", fillColor: [245, 247, 250] },
+            // },
+            // formatDate(salary.EffectiveFrom),
           ],
         ],
         columnStyles: {
-          0: { cellWidth: 38 },
-          1: { cellWidth: 55 },
+          0: { cellWidth: 30 },
+          1: { cellWidth: 63 },
           2: { cellWidth: 38 },
           3: { cellWidth: "auto" },
         },
@@ -234,8 +277,8 @@ const SalarySlip = ({ salary }) => {
         [
           "Branch",
           salary.BranchName || "-",
-          "Active",
-          salary.IsActive ? "Yes" : "No",
+          "Effective From",
+          formatDate(salary.EffectiveFrom),
         ],
       ];
 
@@ -305,7 +348,7 @@ const SalarySlip = ({ salary }) => {
               colSpan: 2,
               styles: {
                 halign: "center",
-                fillColor: [30, 64, 175],
+                fillColor: [4, 46, 65],
                 textColor: [255, 255, 255],
                 fontStyle: "bold",
               },
@@ -315,7 +358,7 @@ const SalarySlip = ({ salary }) => {
               colSpan: 2,
               styles: {
                 halign: "center",
-                fillColor: [30, 64, 175],
+                fillColor: [4, 46, 65],
                 textColor: [255, 255, 255],
                 fontStyle: "bold",
               },
@@ -358,19 +401,16 @@ const SalarySlip = ({ salary }) => {
       // Net salary
       let finalY = doc.lastAutoTable.finalY + 5;
 
-      // Avoid placing the net salary box partly outside the page.
       if (finalY + 17 > doc.internal.pageSize.getHeight() - 15) {
         doc.addPage();
         finalY = 20;
       }
 
-      doc.setFillColor(30, 64, 175);
+      doc.setFillColor(4, 46, 65);
       doc.rect(margin, finalY, contentWidth, 15, "F");
-
       doc.setTextColor(255, 255, 255);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(10);
-
       doc.text("NET SALARY / TAKE-HOME PAY", margin + 4, finalY + 9);
 
       doc.setFontSize(12);
@@ -419,20 +459,23 @@ const SalarySlip = ({ salary }) => {
   };
 
   return (
-    <div className="flex justify-end">
+    <div className="w-full sm:w-auto flex justify-start sm:justify-end">
       <button
         type="button"
         onClick={downloadSalarySlip}
         disabled={!salary?.EmployeeId || downloading}
-        className="inline-flex items-center gap-2 addButton px-4 py-2.5 "
+        title="Download Salary Slip"
+        className="inline-flex items-center justify-center gap-2 addButton px-3 sm:px-4 py-2.5 text-sm rounded-lg transition"
       >
         {downloading ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loader2 className="h-4 w-4 animate-spin shrink-0" />
         ) : (
-          <Download className="h-4 w-4" />
+          <Download className="h-4 w-4 shrink-0" />
         )}
 
-        {downloading ? "Generating PDF..." : "Download Salary Slip"}
+        <span className="hidden sm:inline">
+          {downloading ? "Generating PDF..." : "Download Salary Slip"}
+        </span>
       </button>
     </div>
   );

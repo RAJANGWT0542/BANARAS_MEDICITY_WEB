@@ -736,147 +736,127 @@ return (
         <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-12">
           {/* LEFT CONTENT */}
           <div className="min-w-0 space-y-3 xl:col-span-9">
-            {/* Employee Selection and Effective Date */}
             <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end">
+                {/* Select Department */}
+                <div className="min-w-0">
+                  <label
+                    htmlFor="department"
+                    className="mb-2 block text-sm font-medium text-[#042e41]"
+                  >
+                    Select Department <span className="text-red-500">*</span>
+                  </label>
 
-                {/* Department and Employee Selection */}
-                <div className="min-w-0 space-y-4">
+                  <select
+                    id="department"
+                    value={selectedDepartmentId}
+                    onChange={(event) => {
+                      setSelectedDepartmentId(event.target.value);
+                      setSelectedEmployeeId("");
+                    }}
+                    disabled={loadingDepartments}
+                    required
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-[#042e41] outline-none transition focus:border-[#042e41] focus:ring-2 focus:ring-[#042e41]/10 disabled:cursor-not-allowed disabled:bg-slate-100"
+                  >
+                    <option value="">
+                      {loadingDepartments
+                        ? "Loading departments..."
+                        : "Select Department"}
+                    </option>
 
-                  {/* Select Department */}
-                  <div className="min-w-0">
-                    <label
-                      htmlFor="department"
-                      className="mb-2 block text-sm font-medium text-[#042e41]"
-                    >
-                      Select Department{" "}
-                      <span className="text-red-500">*</span>
-                    </label>
-
-                    <select
-                      id="department"
-                      value={selectedDepartmentId}
-                      onChange={(event) => {
-                        setSelectedDepartmentId(event.target.value);
-                        setSelectedEmployeeId("");
-                      }}
-                      disabled={loadingDepartments}
-                      required
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-[#042e41] outline-none transition focus:border-[#042e41] focus:ring-2 focus:ring-[#042e41]/10 disabled:cursor-not-allowed disabled:bg-slate-100"                    >
-                      <option value="">
-                        {loadingDepartments
-                          ? "Loading departments..."
-                          : "Select Department"}
+                    {departments.map((department) => (
+                      <option
+                        key={department.DepartmentId}
+                        value={department.DepartmentId}
+                      >
+                        {department.DepartmentName}
                       </option>
+                    ))}
+                  </select>
 
-                      {departments.map((department) => (
-                        <option
-                          key={department.DepartmentId}
-                          value={department.DepartmentId}
-                        >
-                          {department.DepartmentName}
-                        </option>
-                      ))}
-                    </select>
+                  {departmentError && (
+                    <p className="mt-1 text-xs text-red-600">
+                      {departmentError}
+                    </p>
+                  )}
+                </div>
 
-                    {departmentError && (
-                      <p className="mt-2 text-sm text-red-600">
-                        {departmentError}
-                      </p>
-                    )}
-                  </div>
+                {/* Select Employee */}
+                <div className="min-w-0">
+                  <label
+                    htmlFor="employee"
+                    className="mb-2 block text-sm font-medium text-slate-700"
+                  >
+                    Select Employee <span className="text-red-500">*</span>
+                  </label>
 
-                  {/* Select Employee */}
-                  <div className="min-w-0">
-                    <label
-                      htmlFor="employee"
-                      className="mb-2 block text-sm font-medium text-slate-700"
-                    >
-                      Select Employee{" "}
-                      <span className="text-red-500">*</span>
-                    </label>
+                  <select
+                    id="employee"
+                    value={selectedEmployeeId}
+                    onChange={(event) =>
+                      setSelectedEmployeeId(event.target.value)
+                    }
+                    disabled={!selectedDepartmentId || loadingEmployees}
+                    required
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-[#042e41] focus:ring-2 focus:ring-[#042e41] disabled:cursor-not-allowed disabled:bg-slate-100"
+                  >
+                    <option value="">
+                      {!selectedDepartmentId
+                        ? "Please select department first"
+                        : loadingEmployees
+                          ? "Loading employees..."
+                          : employees.length === 0
+                            ? "No employees found"
+                            : "Select Employee"}
+                    </option>
 
-                    <select
-                      id="employee"
-                      value={selectedEmployeeId}
-                      onChange={(event) =>
-                        setSelectedEmployeeId(event.target.value)
-                      }
-                      disabled={!selectedDepartmentId || loadingEmployees}
-                      required
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-[#042e41] focus:ring-2 focus:ring-[#042e41] disabled:cursor-not-allowed disabled:bg-slate-100"
-                    >
-                      <option value="">
-                        {!selectedDepartmentId
-                          ? "Please select department first"
-                          : loadingEmployees
-                            ? "Loading employees..."
-                            : employees.length === 0
-                              ? "No employees found"
-                              : "Select Employee"}
+                    {employees.map((employee) => (
+                      <option
+                        key={employee.EmployeeId}
+                        value={employee.EmployeeId}
+                      >
+                        {employee.EmployeeName} ({employee.EmployeeCode})
                       </option>
+                    ))}
+                  </select>
 
-                      {employees.map((employee) => (
-                        <option
-                          key={employee.EmployeeId}
-                          value={employee.EmployeeId}
-                        >
-                          {employee.EmployeeName} ({employee.EmployeeCode})
-                        </option>
-                      ))}
-                    </select>
+                  {employeeError && (
+                    <p className="mt-1 text-xs text-red-600">
+                      {employeeError}
+                    </p>
+                  )}
 
-                    {employeeError && (
-                      <p className="mt-2 text-sm text-red-600">
-                        {employeeError}
+                  {loadingSalaryStructures && (
+                    <p className="mt-1 text-xs text-[#042e41]">
+                      Loading existing salary details...
+                    </p>
+                  )}
+
+                  {salaryStructureError && (
+                    <p className="mt-1 text-xs text-red-600">
+                      {salaryStructureError}
+                    </p>
+                  )}
+
+                  {!loadingSalaryStructures &&
+                    selectedEmployeeId &&
+                    !selectedSalary &&
+                    !salaryStructureError && (
+                      <p className="mt-1 text-xs text-amber-600">
+                        No existing salary structure found.
                       </p>
                     )}
 
-                    {selectedEmployeeId && (
-                      <p className="mt-2 text-xs text-slate-500">
-                        Employee ID: {selectedEmployeeId}
-                      </p>
-                    )}
-
-                    {loadingSalaryStructures && (
-                      <p className="mt-2 text-xs text-[#042e41]">
-                        Loading existing salary details...
-                      </p>
-                    )}
-
-                    {salaryStructureError && (
-                      <p className="mt-2 text-xs text-red-600">
-                        {salaryStructureError}
-                      </p>
-                    )}
-
-                    {!loadingSalaryStructures &&
-                      selectedEmployeeId &&
-                      !selectedSalary &&
-                      !salaryStructureError && (
-                        <p className="mt-2 text-xs text-amber-600">
-                          No existing salary structure found. You can
-                          create a new one.
-                        </p>
-                      )}
-
-                    {!loadingSalaryStructures && selectedSalary && (
-                      <p className="mt-2 text-xs text-emerald-600">
-                        Existing salary structure loaded.
-                      </p>
-                    )}
-                  </div>
+                  
                 </div>
 
                 {/* Effective From */}
-                <div className="min-w-0  flex flex-col justify-between ">
-                  <div>
-                    <label
+                <div className="min-w-0">
+                  <label
                     htmlFor="effectiveFrom"
                     className="mb-2 block text-sm font-medium text-slate-700"
                   >
-                    Effective From{" "}
-                    <span className="text-red-500">*</span>
+                    Effective From <span className="text-red-500">*</span>
                   </label>
 
                   <input
@@ -889,12 +869,13 @@ return (
                     required
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-[#042e41] focus:ring-2 focus:ring-[#042e41]/10"
                   />
-                  </div>
-                 <div>
-                   {selectedSalary && (
-                  <SalarySlip salary={selectedSalary} />
-                )}
-                 </div>
+                </div>
+
+                {/* Download Salary Slip Button */}
+                <div className="min-w-0 flex items-center justify-start sm:justify-end pb-0.5">
+                  {selectedSalary && (
+                    <SalarySlip salary={selectedSalary} />
+                  )}
                 </div>
               </div>
             </section>

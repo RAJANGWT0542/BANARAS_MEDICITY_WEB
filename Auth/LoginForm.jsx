@@ -63,7 +63,6 @@ function LoginForm() {
       setLoading(true)
       const response = await login(payload);
       console.log("Login Response:", response);
-      console.log("Response message=====:", response?.data?.Message);
       if (response?.status === 1 && !isAdminUser(response.data)) {
         toast.error("Only admin users can access this dashboard.");
       } else if (response?.status === 0) {

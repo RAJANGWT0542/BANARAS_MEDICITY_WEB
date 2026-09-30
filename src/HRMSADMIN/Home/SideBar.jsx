@@ -22,6 +22,7 @@ import {
 } from 'react-icons/fi';
 import { useAuth } from '../../../hook/AuthContext.jsx';
 import { Angle, Circle, MarsStroke, Timeline, Workflow } from 'lucide-react';
+import logo from '../../assets/RDLOGO.png'
 
 // ============================================================
 // CONSTANTS
@@ -509,47 +510,54 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
         `}
       >
         {/* Logo Section */}
-        <div className="flex items-center justify-between p-5 border-b border-gray-100">
-          <div className="flex items-center gap-3 overflow-hidden">
-            <div
-              className="
-                w-10 h-10 
-                rounded-2xl 
-                bg-gradient-to-br from-[#073950] to-[#022231]
-                flex items-center justify-center 
-                text-xl font-bold text-white 
-                shadow-lg shadow-blue-500/30 
-                shrink-0
-                relative
-              "
-            >
-              <span className="relative z-10 uppercase text-[10px]">GWT</span>
-              <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-blue-400/20 to-transparent" />
-            </div>
-          </div>
+        <div className="relative flex items-center justify-between p-5 border-b border-gray-100">
+  <div className="flex items-center gap-3 overflow-hidden">
+    {/* <div
+      className="
+        w-10 h-10 
+        rounded-2xl 
+        bg-gradient-to-br from-[#073950] to-[#022231]
+        flex items-center justify-center 
+        text-xl font-bold text-white 
+        shadow-lg shadow-blue-500/30 
+        shrink-0
+        relative
+      "
+    >
+      <span className="relative z-10 uppercase text-[10px]">R.D</span>
+      <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-blue-400/20 to-transparent" />
+    </div> */}
+     <img
+      src={logo}
+      alt="logo"
+      className="w-[60px] h-[60px] object-contain"
+    />
+  </div>
 
-          {/* Toggle Button */}
-          <button
-            onClick={toggleSidebar}
-            className={`
-              p-2.5 
-              rounded-xl 
-              hover:bg-gray-100 
-              transition-all 
-              duration-200 
-              hover:scale-105 
-              text-gray-500 
-              hover:text-gray-700
-              ${isCollapsed ? 'absolute -right-3 top-6 bg-white shadow-md border border-gray-200' : ''}
-            `}
-          >
-            {isCollapsed ? (
-              <FiChevronRight className="text-lg" />
-            ) : (
-              <FiChevronLeft className="text-lg" />
-            )}
-          </button>
-        </div>
+  
+
+  {/* Toggle Button */}
+  <button
+    onClick={toggleSidebar}
+    className={`
+      p-2.5 pointer
+      rounded-xl 
+      hover:bg-gray-100 
+      transition-all 
+      duration-200 
+      hover:scale-105 
+      text-gray-500 
+      hover:text-gray-700
+      ${isCollapsed ? 'absolute -right-3 top-6 bg-white shadow-md border border-gray-200' : ''}
+    `}
+  >
+    {isCollapsed ? (
+      <FiChevronRight className="text-lg" />
+    ) : (
+      <FiChevronLeft className="text-lg" />
+    )}
+  </button>
+</div>
 
         {/* Search Bar */}
         {renderSearchBar()}

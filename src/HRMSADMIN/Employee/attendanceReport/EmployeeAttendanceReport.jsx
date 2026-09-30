@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
-
 import AttendanceHeader from "./AttendanceHeader";
 import AttendanceTable from "./AttendanceTable";
 import AttendanceFooter from "./AttendanceFooter";
