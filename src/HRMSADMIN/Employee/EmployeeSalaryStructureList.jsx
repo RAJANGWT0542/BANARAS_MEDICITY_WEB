@@ -4,40 +4,28 @@ import { getEmployeeSalaryStructureBranchWise } from '../../../Api/hrms';
 import {
   Search,
   Eye,
-  Download,
-  ChevronDown,
-  ChevronUp,
   Users,
   Building2,
   Briefcase,
-  IndianRupee,
   Filter,
   Loader2,
   X,
   User,
-  Mail,
-  Phone,
   Calendar,
-  MapPin,
   DollarSign,
   CreditCard,
-  FileText,
-  Award,
-  Clock,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
 
 function EmployeeSalaryStructureList() {
-  const { user } = useAuth();
+  const { user,globalSearch } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
-
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [salaryStructures, setSalaryStructures] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEmployeeData, setSelectedEmployeeData] = useState(null);
@@ -86,12 +74,14 @@ function EmployeeSalaryStructureList() {
 
   // Filter employees
   const filteredEmployees = salaryStructures.filter((employee) => {
+    const searchLower = (globalSearch || '').trim().toLowerCase();
     const matchesSearch =
-      employee.EmployeeName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      employee.EmployeeCode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      employee.Email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      employee.DepartmentName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      employee.DesignationName?.toLowerCase().includes(searchTerm.toLowerCase());
+      !searchLower ||
+      employee.EmployeeName?.toLowerCase().includes(searchLower) ||
+      employee.EmployeeCode?.toLowerCase().includes(searchLower) ||
+      employee.Email?.toLowerCase().includes(searchLower) ||
+      employee.DepartmentName?.toLowerCase().includes(searchLower) ||
+      employee.DesignationName?.toLowerCase().includes(searchLower);
 
     const matchesStatus = filterStatus === 'all' || employee.EmploymentStatus === filterStatus;
 
@@ -375,48 +365,16 @@ function EmployeeSalaryStructureList() {
 
   return (
     <div className="min-h-screen">
-      {/* Header */}
       <div className="mb-4">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="flex  flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <h1 className="text-md font-bold text-gray-900">Employee Salary Structures</h1>
-            <div className="flex items-center gap-4 mt-1 text-sm text-gray-600">
-              <div className="flex items-center gap-1">
-                <Building2 size={14} />
-                <span>{user?.CompanyName || 'Company'}</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <Briefcase size={14} />
-                <span>{user?.BranchName || 'Branch'}</span>
-              </div>
-            </div>
-          </div>
-          <div className="text-sm text-gray-500 bg-gray-100 px-4 py-2 rounded-lg">
+            <div className="text-xs text-gray-500 bg-gray-100 py-2 rounded-lg">
             Total Employees: {filteredEmployees.length}
           </div>
-        </div>
-      </div>
-
-      {/* Filters */}
-      <div className="mb-4 bg-white rounded-lg shadow-sm p-4 border border-gray-200">
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="flex-1 relative">
-            <Search
-              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-              size={18}
-            />
-            <input
-              type="text"
-              placeholder="Search by name, employee code, email, department or designation..."
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#042E41] focus:border-transparent outline-none text-sm"
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setCurrentPage(1);
-              }}
-            />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col md:flex-row gap-4">
+          <div className="flex items-center gap-2 mr-4">
             <Filter size={18} className="text-gray-500" />
             <select
               className="border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#042E41] focus:border-transparent outline-none text-sm"
@@ -433,8 +391,10 @@ function EmployeeSalaryStructureList() {
             </select>
           </div>
         </div>
+        </div>
       </div>
 
+      
       {/* Table */}
       {loading ? (
         <div className="flex justify-center items-center h-64">
@@ -460,7 +420,7 @@ function EmployeeSalaryStructureList() {
           </div>
           <h3 className="text-lg font-medium text-gray-900 mb-2">No employees found</h3>
           <p className="text-gray-500">
-            {searchTerm
+            {globalSearch
               ? 'Try adjusting your search criteria'
               : 'No salary structures available for this branch'}
           </p>

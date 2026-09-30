@@ -1,38 +1,77 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../../hook/AuthContext';
-import { getAllBranchbyconpanyId } from '../../../Api/hrms';
+import { getAllBranchbyconpanyId, getAllCompanyApi } from '../../../Api/hrms';
 import Modal from '../../components/Modal';
 import AddBranch from './AddBranch';
 import { FiSearch, FiX, FiEdit } from 'react-icons/fi';
 
 function BrachList() {
     const { user } = useAuth();
-    const companyId = user?.CompanyId;
-
+    const [companies, setCompanies] = useState([]);
+    const [selectedCompanyId, setSelectedCompanyId] = useState(user?.CompanyId || '');
     const [branchList, setBranchList] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadingCompanies, setLoadingCompanies] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editBranchData, setEditBranchData] = useState(null);
     const [search, setSearch] = useState('');
 
-    const getBranchList = async () => {
-        const payload = { companyId };
+    useEffect(() => {
+        getAllCompanyList();
+    }, []);
+
+    const getAllCompanyList = async () => {
+        try {
+            setLoadingCompanies(true);
+            const response = await getAllCompanyApi();
+            console.log("================== getAllCompanyList ==================", response);
+            const compData = response?.data || [];
+            setCompanies(compData);
+
+            if (compData.length > 0) {
+                const initialCompId = compData.find(c => c.CompanyId === user?.CompanyId)
+                    ? user.CompanyId
+                    : compData[0].CompanyId;
+
+                setSelectedCompanyId(initialCompId);
+                getBranchList(initialCompId);
+            } else {
+                setLoading(false);
+            }
+        } catch (error) {
+            console.log("================== getAllCompanyList error ==================", error);
+            setLoading(false);
+        } finally {
+            setLoadingCompanies(false);
+        }
+    };
+
+    const getBranchList = async (compId) => {
+        const targetCompanyId = compId !== undefined ? compId : selectedCompanyId;
+        if (!targetCompanyId) return;
+
+        const payload = { companyId: targetCompanyId };
         try {
             setLoading(true);
             const response = await getAllBranchbyconpanyId(payload);
             if (response.status === 1) {
                 setBranchList(response.data || []);
+            } else {
+                setBranchList([]);
             }
         } catch (error) {
             console.log(error, 'error');
+            setBranchList([]);
         } finally {
             setLoading(false);
         }
     };
 
-    useEffect(() => {
-        getBranchList();
-    }, []);
+    const handleCompanyChange = (e) => {
+        const newCompId = Number(e.target.value);
+        setSelectedCompanyId(newCompId);
+        getBranchList(newCompId);
+    };
 
     const handleOpenAddModal = () => {
         setEditBranchData(null);
@@ -78,8 +117,30 @@ function BrachList() {
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    {/* Select Company Dropdown */}
+                    <div className="min-w-[200px]">
+                        <select
+                            value={selectedCompanyId}
+                            onChange={handleCompanyChange}
+                            disabled={loadingCompanies}
+                            className="w-full h-9 px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#042E41] text-[#042E41] transition cursor-pointer disabled:bg-slate-100"
+                        >
+                            {loadingCompanies ? (
+                                <option value="">Loading Companies...</option>
+                            ) : companies.length === 0 ? (
+                                <option value="">No Companies Available</option>
+                            ) : (
+                                companies.map((company) => (
+                                    <option key={company.CompanyId} value={company.CompanyId}>
+                                        {company.CompanyName} {company.CompanyShortName ? `(${company.CompanyShortName})` : ''}
+                                    </option>
+                                ))
+                            )}
+                        </select>
+                    </div>
+
                     {/* Search Bar */}
-                    <div className="relative min-w-[240px]">
+                    <div className="relative min-w-[200px]">
                         <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
                         <input
                             type="text"
@@ -101,7 +162,7 @@ function BrachList() {
                     <button
                         type="button"
                         onClick={handleOpenAddModal}
-                        className="px-3 py-2 text-xs font-semibold text-white addButton rounded-md transition whitespace-nowrap"
+                        className="px-3 py-2 text-xs font-semibold text-white addButton rounded-md transition whitespace-nowrap h-9 flex items-center justify-center"
                     >
                         <span className="text-base leading-none mr-1">+</span>
                         Add Branch
@@ -238,7 +299,7 @@ function BrachList() {
                 <AddBranch
                     editData={editBranchData}
                     onClose={() => {
-                        getBranchList();
+                        getBranchList(selectedCompanyId);
                         setIsModalOpen(false);
                         setEditBranchData(null);
                     }}

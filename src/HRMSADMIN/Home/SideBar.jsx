@@ -208,8 +208,11 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
       setActiveItem(item.id);
       navigate(item.path);
       setSearchTerm(''); // Clear search after navigation
+      if (window.innerWidth < 768) {
+        setIsCollapsed(true);
+      }
     },
-    [navigate]
+    [navigate, setIsCollapsed]
   );
 
   const clearSearch = useCallback(() => {

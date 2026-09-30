@@ -19,7 +19,7 @@ import {
 import { toast } from 'react-toastify';
 
 function EmployeeAllowPermission() {
-  const { user, allEmployees } = useAuth();
+  const { user, allEmployees, globalSearch, setGlobalSearch } = useAuth();
 
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -27,7 +27,6 @@ function EmployeeAllowPermission() {
   const [imageError, setImageError] = useState({});
   const [loading, setLoading] = useState(false);
   const [updating, setUpdating] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
 
   // Permissions state
   const [permissions, setPermissions] = useState({
@@ -50,9 +49,10 @@ function EmployeeAllowPermission() {
   // Filter employees based on search term
   const filteredEmployees = React.useMemo(() => {
     if (!allEmployees) return [];
-    if (!searchTerm.trim()) return allEmployees;
+    const searchVal = (globalSearch || '').trim();
+    if (!searchVal) return allEmployees;
 
-    const searchLower = searchTerm.toLowerCase().trim();
+    const searchLower = searchVal.toLowerCase();
 
     return allEmployees.filter((employee) => {
       const employeeName = (employee?.EmployeeName || employee?.employeeName || '').toLowerCase();
@@ -78,7 +78,7 @@ function EmployeeAllowPermission() {
         designation.includes(searchLower)
       );
     });
-  }, [allEmployees, searchTerm]);
+  }, [allEmployees, globalSearch]);
 
   // Handle employee click - open modal
   const handleEmployeeClick = (employee) => {
@@ -362,7 +362,7 @@ function EmployeeAllowPermission() {
 
   // Clear search
   const clearSearch = () => {
-    setSearchTerm('');
+    if (setGlobalSearch) setGlobalSearch('');
   };
 
   // Modal Component
@@ -564,39 +564,6 @@ function EmployeeAllowPermission() {
           <p className="text-gray-500 text-xs mt-1">Total Employees: {allEmployees?.length || 0}</p>
         </div>
 
-        {/* Search Bar */}
-        <div className="mb-4">
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Search size={18} className="text-gray-400" />
-            </div>
-            <input
-              type="text"
-              placeholder="Search by Name, Employee Code, Department, Designation, or Email..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-10 py-2.5 inputBox text-sm"
-            />
-            {searchTerm && (
-              <button
-                type="button"
-                onClick={clearSearch}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
-              >
-                <X size={18} />
-              </button>
-            )}
-          </div>
-
-          {/* Search Results Count */}
-          {searchTerm && (
-            <div className="mt-2 text-sm text-gray-500">
-              Found {filteredEmployees.length} employee{filteredEmployees.length !== 1 ? 's' : ''}
-              {filteredEmployees.length === 0 && ' matching your search'}
-            </div>
-          )}
-        </div>
-
         {/* Employee Table */}
         <div className="bg-white rounded-xl shadow-md overflow-hidden">
           <div className="overflow-x-auto">
@@ -662,7 +629,7 @@ function EmployeeAllowPermission() {
                                   }
                                 />
                               ) : (
-                                <span className="text-white font-bold text-xs">
+                                <span className="!text-white font-bold text-xs">
                                   {getInitials(employee)}
                                 </span>
                               )}
@@ -817,12 +784,12 @@ function EmployeeAllowPermission() {
         {allEmployees &&
           allEmployees.length > 0 &&
           filteredEmployees.length === 0 &&
-          searchTerm && (
+          globalSearch && (
             <div className="bg-white rounded-xl shadow-md p-12 text-center mt-4">
               <Search size={48} className="text-gray-400 mx-auto mb-4" />
               <h3 className="text-lg font-medium text-gray-900 mb-2">No Results Found</h3>
               <p className="text-sm text-gray-500">
-                No employees match your search: "{searchTerm}"
+                No employees match your search: "{globalSearch}"
               </p>
               <button
                 type="button"

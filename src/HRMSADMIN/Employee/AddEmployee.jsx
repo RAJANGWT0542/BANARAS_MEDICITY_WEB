@@ -25,6 +25,7 @@ import {
   getDesignations,
   addemployeeApi,
   getAllBranchbyconpanyId,
+  getAllCompanyApi,
   getAllRoles,
   getAllShifts,
 } from '../../../Api/hrms';
@@ -46,11 +47,13 @@ const AddEmployee = () => {
   const [isSameAsJoining, setIsSameAsJoining] = useState(false);
 
   // Data states
+  const [companyData, setCompanyData] = useState([]);
   const [branchData, setBranchData] = useState([]);
   const [departmentData, setDepartmentData] = useState([]);
   const [designationData, setDesignationData] = useState([]);
 
   // Search states for dropdowns
+  const [companySearch, setCompanySearch] = useState('');
   const [branchSearch, setBranchSearch] = useState('');
   const [departmentSearch, setDepartmentSearch] = useState('');
   const [designationSearch, setDesignationSearch] = useState('');
@@ -59,6 +62,7 @@ const AddEmployee = () => {
   const [shiftSearch, setShiftSearch] = useState('');
 
   // Modal states
+  const [showCompanyModal, setShowCompanyModal] = useState(false);
   const [showGenderModal, setShowGenderModal] = useState(false);
   const [showBranchModal, setShowBranchModal] = useState(false);
   const [showDepartmentModal, setShowDepartmentModal] = useState(false);
@@ -67,6 +71,7 @@ const AddEmployee = () => {
   const [showShiftModal, setShowShiftModal] = useState(false);
 
   // Selected values
+  const [selectedCompany, setSelectedCompany] = useState(null);
   const [selectedGender, setSelectedGender] = useState('Male');
   const [selectedBranch, setSelectedBranch] = useState(null);
   const [selectedDepartment, setSelectedDepartment] = useState(null);
@@ -77,6 +82,7 @@ const AddEmployee = () => {
   const [shiftData, setShiftData] = useState([]);
 
   // Refs for search inputs
+  const companySearchRef = useRef(null);
   const branchSearchRef = useRef(null);
   const departmentSearchRef = useRef(null);
   const designationSearchRef = useRef(null);
@@ -124,14 +130,11 @@ const AddEmployee = () => {
   const bloodGroupOptions = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
   const genderOptions = ['Male', 'Female', 'Other'];
 
-  // Fetch branch data
+  // Initial load
   useEffect(() => {
     fetchAllShift();
-    if (companyId) {
-      fetchBranchData();
-      fetchDepartmentData();
-      fetcAllRoles();
-    }
+    fetchAllCompanies();
+    fetcAllRoles();
   }, [user]);
 
   // Fetch designations when department changes
@@ -160,18 +163,49 @@ const AddEmployee = () => {
     }
   };
 
-  const fetchBranchData = async () => {
+  const fetchAllCompanies = async () => {
+    try {
+      const response = await getAllCompanyApi();
+      if (response?.status === 1 || response?.status === '1') {
+        const compList = response?.data || [];
+        setCompanyData(compList);
+
+        if (compList.length > 0 && !selectedCompany) {
+          const userComp = compList.find((c) => Number(c.CompanyId) === Number(user?.CompanyId)) || compList[0];
+          setSelectedCompany(userComp);
+          handleInputChange('companyId', userComp.CompanyId);
+          fetchBranchData(userComp.CompanyId);
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching companies:', error);
+    }
+  };
+
+  const fetchBranchData = async (targetCompanyId) => {
+    const cId = targetCompanyId || selectedCompany?.CompanyId || formData.companyId || companyId;
+    if (!cId) return;
     const payload = {
-      companyId: companyId,
+      companyId: cId,
     };
     try {
       const response = await getAllBranchbyconpanyId(payload);
       if (response?.status === 1 || response?.status === '1') {
-        setBranchData(response?.data || []);
+        const branches = response?.data || [];
+        setBranchData(branches);
+        if (branches.length > 0 && !selectedBranch) {
+          const userBranch = branches.find((b) => Number(b.BranchId) === Number(user?.BranchId)) || branches[0];
+          setSelectedBranch(userBranch);
+          handleInputChange('branchId', userBranch.BranchId);
+          fetchDepartmentData(cId, userBranch.BranchId);
+        }
+      } else {
+        setBranchData([]);
       }
     } catch (error) {
       console.error('Error fetching branches:', error);
       toast.error(error?.response?.data?.Message || 'Failed to fetch branches');
+      setBranchData([]);
     }
   };
 
@@ -190,15 +224,21 @@ const AddEmployee = () => {
     }
   };
 
-  const fetchDepartmentData = async () => {
+  const fetchDepartmentData = async (targetCompanyId, targetBranchId) => {
+    const cId = targetCompanyId || selectedCompany?.CompanyId || formData.companyId || companyId;
+    const bId = targetBranchId || selectedBranch?.BranchId || formData.branchId || branchId;
+    if (!cId || !bId) return;
     try {
-      const response = await getDepartments(companyId, branchId);
+      const response = await getDepartments(cId, bId);
       if (response?.status === 1 || response?.status === '1') {
         setDepartmentData(response?.data || []);
+      } else {
+        setDepartmentData([]);
       }
     } catch (error) {
       console.error('Error fetching departments:', error);
       toast.error(error?.response?.data?.Message || 'Failed to fetch departments');
+      setDepartmentData([]);
     }
   };
 
@@ -215,6 +255,15 @@ const AddEmployee = () => {
   };
 
   // Filter functions
+  const getFilteredCompanies = () => {
+    if (!companySearch.trim()) return companyData;
+    return companyData.filter(
+      (comp) =>
+        comp.CompanyName?.toLowerCase().includes(companySearch.toLowerCase()) ||
+        comp.CompanyCode?.toLowerCase().includes(companySearch.toLowerCase())
+    );
+  };
+
   const getFilteredBranches = () => {
     if (!branchSearch.trim()) return branchData;
     return branchData.filter(
@@ -266,6 +315,36 @@ const AddEmployee = () => {
   };
 
   useEffect(() => {
+    if (selectedCompany?.CompanyId || selectedCompany?.companyId) {
+      const cId = selectedCompany.CompanyId || selectedCompany.companyId;
+      setFormData((prev) => ({
+        ...prev,
+        companyId: cId,
+      }));
+    }
+  }, [selectedCompany]);
+
+  useEffect(() => {
+    if (selectedRole?.RoleId || selectedRole?.roleId) {
+      const rId = selectedRole.RoleId || selectedRole.roleId;
+      setFormData((prev) => ({
+        ...prev,
+        roleId: rId,
+      }));
+    }
+  }, [selectedRole]);
+
+  useEffect(() => {
+    if (selectedShift?.ShiftId || selectedShift?.shiftId) {
+      const sId = selectedShift.ShiftId || selectedShift.shiftId;
+      setFormData((prev) => ({
+        ...prev,
+        shiftId: sId,
+      }));
+    }
+  }, [selectedShift]);
+
+  useEffect(() => {
     if (selectedBranch?.BranchId) {
       setFormData((prev) => ({
         ...prev,
@@ -303,13 +382,13 @@ const AddEmployee = () => {
       setFormData((prev) => ({
         ...prev,
         createdBy: user.UserId,
-        companyId: user.CompanyId || '',
+        companyId: prev.companyId || selectedCompany?.CompanyId || user.CompanyId || '',
       }));
     }
   }, [user]);
 
   const handleInputChange = (field, value) => {
-    setFormData({ ...formData, [field]: value });
+    setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
   const formatAadhaar = (text) => {
@@ -332,11 +411,18 @@ const AddEmployee = () => {
   };
 
   const validateStep = () => {
+    const currentRoleId = formData.roleId || selectedRole?.RoleId || selectedRole?.roleId;
+    const currentShiftId = formData.shiftId || selectedShift?.ShiftId || selectedShift?.shiftId;
+    const currentCompanyId = selectedCompany?.CompanyId || selectedCompany?.companyId || formData.companyId;
+    const currentBranchId = selectedBranch?.BranchId || selectedBranch?.branchId || formData.branchId;
+    const currentDepartmentId = selectedDepartment?.DepartmentId || selectedDepartment?.departmentId || formData.departmentId;
+    const currentDesignationId = selectedDesignation?.DesignationId || selectedDesignation?.designationId || formData.designationId;
+
     switch (currentStep) {
       case 0:
         if (
-          !formData.roleId ||
-          !formData.shiftId ||
+          !currentRoleId ||
+          !currentShiftId ||
           !formData.firstName ||
           !formData.lastName ||
           !formData.email ||
@@ -350,9 +436,10 @@ const AddEmployee = () => {
         break;
       case 1:
         if (
-          !formData.branchId ||
-          !formData.departmentId ||
-          !formData.designationId ||
+          !currentCompanyId ||
+          !currentBranchId ||
+          !currentDepartmentId ||
+          !currentDesignationId ||
           !formData.joiningDate ||
           !formData.employeeType
         ) {
@@ -376,15 +463,22 @@ const AddEmployee = () => {
     if (!validateStep()) return;
     setLoading(true);
     try {
+      const rawRoleId = formData.roleId || selectedRole?.RoleId || selectedRole?.roleId;
+      const rawCompanyId = selectedCompany?.CompanyId || selectedCompany?.companyId || formData.companyId;
+      const rawBranchId = selectedBranch?.BranchId || selectedBranch?.branchId || formData.branchId;
+      const rawDepartmentId = selectedDepartment?.DepartmentId || selectedDepartment?.departmentId || formData.departmentId;
+      const rawDesignationId = selectedDesignation?.DesignationId || selectedDesignation?.designationId || formData.designationId;
+      const rawShiftId = formData.shiftId || selectedShift?.ShiftId || selectedShift?.shiftId || 1;
+
       const payload = {
         userName: formData.userName,
         passwordHash: formData.passwordHash,
-        roleId: formData.roleId,
-        companyId: formData.companyId,
-        branchId: parseInt(formData.branchId),
-        departmentId: parseInt(formData.departmentId),
-        designationId: parseInt(formData.designationId),
-        shiftId: parseInt(formData.shiftId) || selectedShift?.ShiftId || 1,
+        roleId: rawRoleId ? parseInt(rawRoleId) : '',
+        companyId: rawCompanyId ? parseInt(rawCompanyId) : '',
+        branchId: parseInt(rawBranchId),
+        departmentId: parseInt(rawDepartmentId),
+        designationId: parseInt(rawDesignationId),
+        shiftId: parseInt(rawShiftId) || 1,
         reportingManagerId: null,
         firstName: formData.firstName,
         middleName: formData.middleName || null,
@@ -408,7 +502,7 @@ const AddEmployee = () => {
         uanNo: formData.uanNo || null,
         pfNo: formData.pfNo || null,
         esicNo: formData.esicNo || null,
-        createdBy: formData.createdBy,
+        createdBy: formData.createdBy || user?.UserId || 1,
       };
 
       console.log('Submitting payload:', payload);
@@ -640,12 +734,21 @@ const AddEmployee = () => {
         <p className="text-sm text-gray-500 mt-1">Provide employment and designation information</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        {/* Company Select - Searchable */}
+        <SelectTrigger
+          label="Company"
+          required
+          value={selectedCompany?.CompanyName}
+          placeholder="Select Company"
+          onClick={() => setShowCompanyModal(true)}
+        />
+
         {/* Branch Select - Searchable */}
         <SelectTrigger
           label="Branch"
           required
-          value={selectedBranch?.BranchName.slice(0, 40)}
+          value={selectedBranch?.BranchName?.slice(0, 40)}
           placeholder="Select Branch"
           onClick={() => setShowBranchModal(true)}
         />
@@ -841,6 +944,7 @@ const AddEmployee = () => {
         <div>
           <h3 className="text-base font-bold text-gray-800 mb-3">Employment Details</h3>
           <div className="space-y-2">
+            <ReviewRow label="Company" value={selectedCompany?.CompanyName} />
             <ReviewRow label="Branch" value={selectedBranch?.BranchName} />
             <ReviewRow label="Department" value={selectedDepartment?.DepartmentName} />
             <ReviewRow label="Designation" value={selectedDesignation?.DesignationName} />
@@ -1033,6 +1137,30 @@ const AddEmployee = () => {
       />
 
       <SearchableSelect
+        isOpen={showCompanyModal}
+        onClose={() => setShowCompanyModal(false)}
+        title="Select Company"
+        searchValue={companySearch}
+        onSearchChange={setCompanySearch}
+        items={getFilteredCompanies()}
+        onSelect={(company) => {
+          setSelectedCompany(company);
+          handleInputChange('companyId', company.CompanyId);
+          setSelectedBranch(null);
+          handleInputChange('branchId', null);
+          setSelectedDepartment(null);
+          handleInputChange('departmentId', null);
+          setSelectedDesignation(null);
+          handleInputChange('designationId', null);
+          fetchBranchData(company.CompanyId);
+          setShowCompanyModal(false);
+          setCompanySearch('');
+        }}
+        searchRef={companySearchRef}
+        displayKey="CompanyName"
+      />
+
+      <SearchableSelect
         isOpen={showBranchModal}
         onClose={() => setShowBranchModal(false)}
         title="Select Branch"
@@ -1041,6 +1169,12 @@ const AddEmployee = () => {
         items={getFilteredBranches()}
         onSelect={(branch) => {
           setSelectedBranch(branch);
+          handleInputChange('branchId', branch.BranchId);
+          setSelectedDepartment(null);
+          handleInputChange('departmentId', null);
+          setSelectedDesignation(null);
+          handleInputChange('designationId', null);
+          fetchDepartmentData(selectedCompany?.CompanyId || formData.companyId, branch.BranchId);
           setShowBranchModal(false);
           setBranchSearch('');
         }}
@@ -1057,6 +1191,10 @@ const AddEmployee = () => {
         items={getFilteredDepartments()}
         onSelect={(dept) => {
           setSelectedDepartment(dept);
+          handleInputChange('departmentId', dept.DepartmentId);
+          setSelectedDesignation(null);
+          handleInputChange('designationId', null);
+          fetchDesignationsData(dept.DepartmentId);
           setShowDepartmentModal(false);
           setDepartmentSearch('');
         }}
@@ -1073,6 +1211,7 @@ const AddEmployee = () => {
         items={getFilteredDesignations()}
         onSelect={(designation) => {
           setSelectedDesignation(designation);
+          handleInputChange('designationId', designation.DesignationId);
           setShowDesignationModal(false);
           setDesignationSearch('');
         }}

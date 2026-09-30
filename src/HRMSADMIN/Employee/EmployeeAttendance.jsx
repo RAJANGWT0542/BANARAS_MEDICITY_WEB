@@ -1,6 +1,6 @@
 // src/pages/.../EmployeeAttendance.jsx
 import React, { useState, useEffect } from 'react';
-import { FiSearch, FiX, FiUser, FiPhone, FiClock, FiGrid, FiList } from 'react-icons/fi';
+import { FiUser, FiPhone, FiClock, FiGrid, FiList } from 'react-icons/fi';
 import { FaBuilding, FaIdBadge, FaFilter, FaTimes } from 'react-icons/fa';
 import { getAllEmployeeListApi } from '../../../Api/hrms';
 import GlobalLoader from '../../components/GlobalLoader';
@@ -8,10 +8,9 @@ import { useAuth } from '../../../hook/AuthContext';
 import EmployeeAttendaceDetailsCalander from '../Dashboard/EmployeeAttendaceDetailsCalander';
 
 const EmployeeAttendance = () => {
-  const { user } = useAuth();
+  const { user, globalSearch } = useAuth();
 
   // STATES
-  const [searchText, setSearchText] = useState('');
   const [filteredData, setFilteredData] = useState([]);
   const [allEmployees, setAllEmployees] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -45,7 +44,7 @@ const EmployeeAttendance = () => {
   // APPLY FILTER WHEN STATE CHANGES
   useEffect(() => {
     applyFilters();
-  }, [searchText, selectedDepartment, selectedStatus, sortBy, allEmployees]);
+  }, [globalSearch, selectedDepartment, selectedStatus, sortBy, allEmployees]);
 
   // GET ALL EMPLOYEES
   const getAllEmployees = async () => {
@@ -99,14 +98,15 @@ const EmployeeAttendance = () => {
     let filtered = [...allEmployees];
     const getStatusLabel = (item) => (item?.IsActive ? 'Active' : 'Inactive');
 
-    if (searchText.trim()) {
-      const searchLower = searchText.toLowerCase().trim();
+    const searchVal = (globalSearch || '').trim();
+    if (searchVal) {
+      const searchLower = searchVal.toLowerCase();
       filtered = filtered.filter(
         (item) =>
           String(item?.EmployeeName || '').toLowerCase().includes(searchLower) ||
           String(item?.EmployeeCode || '').toLowerCase().includes(searchLower) ||
           String(item?.Email || '').toLowerCase().includes(searchLower) ||
-          String(item?.MobileNo || '').includes(searchText.trim()) ||
+          String(item?.MobileNo || '').includes(searchVal) ||
           String(item?.DepartmentName || '').toLowerCase().includes(searchLower) ||
           String(item?.DesignationName || '').toLowerCase().includes(searchLower) ||
           getStatusLabel(item).toLowerCase().includes(searchLower)
@@ -142,7 +142,6 @@ const EmployeeAttendance = () => {
 
   // CLEAR FILTERS
   const clearFilters = () => {
-    setSearchText('');
     setSelectedDepartment('All');
     setSelectedStatus('All');
     setSortBy('EmployeeName');
@@ -615,33 +614,8 @@ const EmployeeTable = () => (
   return (
     <div className="min-h-screen">
       <div className="mx-auto">
-        {/* Search + Filter + View Toggle */}
-        <div className="flex flex-col sm:flex-row items-start justify-between sm:items-center gap-3 mb-3">
-          <div className="w-full sm:w-1/2">
-            <div className="relative">
-              <FiSearch
-                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-                size={20}
-              />
-              <input
-                type="text"
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                placeholder="Search employees..."
-                className="w-full pl-10 pr-10 py-2.5 inputBox text-sm"
-              />
-              {searchText.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setSearchText('')}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                >
-                  <FiX size={20} />
-                </button>
-              )}
-            </div>
-          </div>
-
+        {/* Filter + View Toggle */}
+        <div className="flex items-center justify-end gap-3 mb-3">
           <div className="flex items-center gap-2">
             {/* 👇 View Toggle */}
             <div className="flex items-center bg-white border border-gray-200 rounded-xl overflow-hidden">
@@ -702,11 +676,11 @@ const EmployeeTable = () => (
             <FiUser size={64} className="text-gray-300 mx-auto" />
             <h3 className="text-lg font-semibold text-gray-700 mt-4">No employees found</h3>
             <p className="text-sm text-gray-500 mt-1">
-              {searchText || selectedDepartment !== 'All' || selectedStatus !== 'All'
+              {globalSearch || selectedDepartment !== 'All' || selectedStatus !== 'All'
                 ? 'Try adjusting your search or filters'
                 : 'No employees available'}
             </p>
-            {(searchText || selectedDepartment !== 'All' || selectedStatus !== 'All') && (
+            {(globalSearch || selectedDepartment !== 'All' || selectedStatus !== 'All') && (
               <button
                 type="button"
                 onClick={clearFilters}

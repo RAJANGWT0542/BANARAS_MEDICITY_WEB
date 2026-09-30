@@ -147,10 +147,20 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
 
   const unreadLeaveCount = data?.records?.filter((item) => item.IsRead === false).length || 0;
   return (
-    <div className="h-full gap-2 bg-white border-b border-gray-200 px-4 flex items-center justify-end shadow-sm transition-all duration-300">
-      {/* Search */}
-         {!showReportControls && (
-          <div className="w-1/2 relative">
+    <div className="h-full gap-2 bg-white border-b border-gray-200 px-3 md:px-4 flex items-center justify-between shadow-sm transition-all duration-300">
+      {/* Left section: Sidebar toggle menu button & Search */}
+      <div className="flex items-center gap-2 flex-1 min-w-0">
+        <button
+          type="button"
+          onClick={() => setIsCollapsed(!isCollapsed)}
+          className="p-2 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition focus:outline-none shrink-0 cursor-pointer"
+          title={isCollapsed ? "Open Menu" : "Close Menu"}
+        >
+          <Menu className="w-5 h-5 text-[#042e41]" />
+        </button>
+
+        {!showReportControls && (
+          <div className="w-full max-w-md relative hidden sm:block">
             <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
 
             <input
@@ -158,7 +168,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
               placeholder="Search by name, email, code, department..."
               value={globalSearch || ''}
               onChange={(e) => setGlobalSearch(e.target.value)}
-              className="w-full pl-10 pr-10 py-2.5 inputBox text-sm"
+              className="w-full pl-10 pr-10 py-2.5 inputBox text-xs sm:text-sm"
             />
 
             {globalSearch && (
@@ -174,6 +184,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
             )}
           </div>
         )}
+      </div>
       {/* Right */}
       <div className="flex items-center gap-4">
         {/* Check In / Check Out Button Logic */}

@@ -15,8 +15,8 @@ import { useAuth } from "../hook/AuthContext";
 
 const LoginWrapper = () => {
     const [loginWithOtp, setLoginWithOtp] = useState(false);
-    const [loginSystem, setLoginSystem] = useState(null); // null, 'HRMS', or 'GWT-Kaizen'
-    const [isExpanded, setIsExpanded] = useState(false);
+    const [loginSystem, setLoginSystem] = useState('HRMS'); // null, 'HRMS', or 'GWT-Kaizen'
+    const [isExpanded, setIsExpanded] = useState(true);
     const {hospitalName} = useAuth()
 
     // Animation variants
@@ -75,7 +75,7 @@ const LoginWrapper = () => {
         if (loginSystem === system) {
             setIsExpanded(!isExpanded);
         } else {
-            setLoginSystem(system);
+            setLoginSystem('HRMS');
             setIsExpanded(true);
             setLoginWithOtp(false); // Reset to password login by default
         }
@@ -360,12 +360,12 @@ const LoginWrapper = () => {
                                 <div className="sm:hidden w-16 h-px bg-gray-200/50" />
 
                                 {/* GWT-Kaizen Option */}
-                                <motion.div
+                                {/* <motion.div
                                     className="flex items-center gap-2 cursor-pointer group relative"
                                     whileHover={{ scale: 1.05 }}
                                     whileTap={{ scale: 0.95 }}
                                     onClick={() => handleSystemSelect('GWT-Kaizen')}
-                                >
+                                 >
                                     <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 ${loginSystem === 'GWT-Kaizen'
                                             ? 'bg-[#65d69c] text-white'
                                             : 'bg-[#65d69c]/10 text-[#65d69c] group-hover:bg-[#65d69c]/20'
@@ -384,7 +384,7 @@ const LoginWrapper = () => {
                                             layoutId="underline"
                                         />
                                     )}
-                                </motion.div>
+                                </motion.div> */}
                             </div>
                         </div>
 

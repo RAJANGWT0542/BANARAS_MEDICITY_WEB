@@ -14,8 +14,8 @@ function DepartmentList({
     showAddButton = true, // 👈 toggle if you don't want it in some places
 }) {
     const { user } = useAuth();
-    const companyId = user?.CompanyId;
-    const branchId = user?.BranchId;
+    const companyId = 6;
+    const branchId = 2;
     const [departments, setDepartments] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState(null);

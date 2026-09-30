@@ -1,6 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../../hook/AuthContext';
-import { addDesignationApi, updateDesignationApi, getDepartments } from '../../../Api/hrms';
+import {
+  addDesignationApi,
+  updateDesignationApi,
+  getDepartments,
+  getAllCompanyApi,
+  getAllBranchbyconpanyId,
+} from '../../../Api/hrms';
 import { toast } from 'react-toastify';
 import { FiAward, FiBriefcase, FiCheckCircle, FiFileText } from 'react-icons/fi';
 
@@ -14,46 +20,121 @@ const INITIAL_FORM = {
 
 function AddDesignation({ onClose, selectedDepartmentId = null, editData = null, onSuccess }) {
   const { user } = useAuth();
-  const companyId = user?.CompanyId;
-  const branchId = user?.BranchId;
 
-  // ================= STATE =================
+  // ================= CASCADING DROPDOWN STATES =================
+  const [companies, setCompanies] = useState([]);
+  const [selectedCompanyId, setSelectedCompanyId] = useState('');
+  const [branches, setBranches] = useState([]);
+  const [selectedBranchId, setSelectedBranchId] = useState('');
+  const [departments, setDepartments] = useState([]);
+
+  const [companiesLoading, setCompaniesLoading] = useState(false);
+  const [branchesLoading, setBranchesLoading] = useState(false);
+  const [departmentsLoading, setDepartmentsLoading] = useState(false);
+
   const [form, setForm] = useState(() => ({
     ...INITIAL_FORM,
     departmentId: selectedDepartmentId ? String(selectedDepartmentId) : '',
   }));
 
-  const [departments, setDepartments] = useState([]);
-  const [departmentsLoading, setDepartmentsLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
 
-  // ================= FETCH DEPARTMENTS =================
+  // 1. FETCH COMPANIES ON MOUNT
   useEffect(() => {
-    const fetchDepartmentsList = async () => {
-      if (!companyId || !branchId) return;
+    const fetchCompanies = async () => {
+      try {
+        setCompaniesLoading(true);
+        const res = await getAllCompanyApi();
+        if (res?.data && res.data.length > 0) {
+          const compList = res.data;
+          setCompanies(compList);
+          const initialComp = compList.find((c) => String(c.CompanyId) === String(user?.CompanyId))
+            ? String(user?.CompanyId)
+            : String(compList[0].CompanyId);
+          setSelectedCompanyId(initialComp);
+        } else {
+          setCompanies([]);
+        }
+      } catch (err) {
+        console.error('Error fetching companies in AddDesignation:', err);
+      } finally {
+        setCompaniesLoading(false);
+      }
+    };
+    fetchCompanies();
+  }, [user?.CompanyId]);
+
+  // 2. FETCH BRANCHES WHEN COMPANY CHANGES
+  useEffect(() => {
+    if (!selectedCompanyId) {
+      setBranches([]);
+      setSelectedBranchId('');
+      return;
+    }
+    const fetchBranches = async () => {
+      try {
+        setBranchesLoading(true);
+        const res = await getAllBranchbyconpanyId({ companyId: Number(selectedCompanyId) });
+        if (res?.status === 1 && res.data?.length > 0) {
+          const branchList = res.data;
+          setBranches(branchList);
+          const initialBranch = branchList.find((b) => String(b.BranchId) === String(user?.BranchId))
+            ? String(user?.BranchId)
+            : String(branchList[0].BranchId);
+          setSelectedBranchId(initialBranch);
+        } else {
+          setBranches([]);
+          setSelectedBranchId('');
+        }
+      } catch (err) {
+        console.error('Error fetching branches in AddDesignation:', err);
+        setBranches([]);
+        setSelectedBranchId('');
+      } finally {
+        setBranchesLoading(false);
+      }
+    };
+    fetchBranches();
+  }, [selectedCompanyId, user?.BranchId]);
+
+  // 3. FETCH DEPARTMENTS WHEN COMPANY AND BRANCH CHANGE
+  useEffect(() => {
+    if (!selectedCompanyId || !selectedBranchId) {
+      setDepartments([]);
+      return;
+    }
+    const fetchDeptList = async () => {
       try {
         setDepartmentsLoading(true);
-        const response = await getDepartments(companyId, branchId);
-        if (response?.status === 1) {
-          const list = response.data || [];
-          setDepartments(list);
-          if (!form.departmentId && list.length > 0 && !editData) {
-            setForm((prev) => ({ ...prev, departmentId: String(list[0].DepartmentId) }));
+        const res = await getDepartments(selectedCompanyId, selectedBranchId);
+        if (res?.status === 1 && res.data) {
+          const deptList = res.data;
+          setDepartments(deptList);
+          if (deptList.length > 0) {
+            setForm((prev) => ({
+              ...prev,
+              departmentId:
+                prev.departmentId && deptList.some((d) => String(d.DepartmentId) === String(prev.departmentId))
+                  ? prev.departmentId
+                  : String(deptList[0].DepartmentId),
+            }));
+          } else {
+            setForm((prev) => ({ ...prev, departmentId: '' }));
           }
         } else {
           setDepartments([]);
+          setForm((prev) => ({ ...prev, departmentId: '' }));
         }
-      } catch (error) {
-        console.error('Error fetching departments for designation modal:', error);
+      } catch (err) {
+        console.error('Error fetching departments in AddDesignation:', err);
         setDepartments([]);
       } finally {
         setDepartmentsLoading(false);
       }
     };
-
-    fetchDepartmentsList();
-  }, [companyId, branchId]);
+    fetchDeptList();
+  }, [selectedCompanyId, selectedBranchId]);
 
   // Update selected department / editData if prop changes
   useEffect(() => {
@@ -200,42 +281,91 @@ function AddDesignation({ onClose, selectedDepartmentId = null, editData = null,
   return (
     <div className="w-full">
       <form onSubmit={handleSubmit} className="space-y-3" noValidate>
-        {/* SECTION 1: DEPARTMENT SELECTION */}
+        {/* SECTION 1: COMPANY, BRANCH & DEPARTMENT SELECTION */}
         <div className="border border-slate-200 rounded-xl overflow-hidden shadow-sm bg-white">
           <div className="bg-slate-50/80 px-4 py-2.5 border-b border-slate-200 flex items-center gap-2">
             <FiBriefcase className="text-[#0A5878] text-sm" />
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#042E41]">
-              Select Department
+              Select Organization & Department
             </h3>
           </div>
-          <div className="p-4">
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Department <span className="text-red-500">*</span>
-            </label>
-            <select
-              name="departmentId"
-              value={form.departmentId}
-              onChange={handleChange}
-              disabled={departmentsLoading}
-              className={`w-full px-3 py-2 text-sm rounded-lg border transition outline-none bg-white ${
-                errors.departmentId
-                  ? 'border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-200'
-                  : 'border-slate-300 focus:border-[#0A5878] focus:ring-1 focus:ring-[#0A5878]/20'
-              }`}
-            >
-              <option value="">-- Select Department --</option>
-              {departments.map((dept) => (
-                <option key={dept.DepartmentId} value={dept.DepartmentId}>
-                  {dept.DepartmentName} {dept.DepartmentCode ? `(${dept.DepartmentCode})` : ''}
-                </option>
-              ))}
-            </select>
-            {departmentsLoading && (
-              <p className="text-[11px] text-slate-400 mt-1">Loading departments...</p>
-            )}
-            {errors.departmentId && (
-              <p className="text-xs text-red-500 mt-1 font-medium">{errors.departmentId}</p>
-            )}
+          <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* COMPANY */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Company <span className="text-red-500">*</span>
+              </label>
+              <select
+                value={selectedCompanyId}
+                onChange={(e) => setSelectedCompanyId(e.target.value)}
+                disabled={companiesLoading}
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:border-[#0A5878] focus:ring-1 focus:ring-[#0A5878]/20 transition outline-none bg-white"
+              >
+                <option value="">-- Select Company --</option>
+                {companies.map((c) => (
+                  <option key={c.CompanyId} value={c.CompanyId}>
+                    {c.CompanyName} {c.CompanyShortName ? `(${c.CompanyShortName})` : ''}
+                  </option>
+                ))}
+              </select>
+              {companiesLoading && (
+                <p className="text-[11px] text-slate-400 mt-1">Loading companies...</p>
+              )}
+            </div>
+
+            {/* BRANCH */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Branch <span className="text-red-500">*</span>
+              </label>
+              <select
+                value={selectedBranchId}
+                onChange={(e) => setSelectedBranchId(e.target.value)}
+                disabled={branchesLoading || !selectedCompanyId}
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:border-[#0A5878] focus:ring-1 focus:ring-[#0A5878]/20 transition outline-none bg-white disabled:bg-slate-100"
+              >
+                <option value="">-- Select Branch --</option>
+                {branches.map((b) => (
+                  <option key={b.BranchId} value={b.BranchId}>
+                    {b.BranchName} {b.BranchShortName ? `(${b.BranchShortName})` : ''}
+                  </option>
+                ))}
+              </select>
+              {branchesLoading && (
+                <p className="text-[11px] text-slate-400 mt-1">Loading branches...</p>
+              )}
+            </div>
+
+            {/* DEPARTMENT */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Department <span className="text-red-500">*</span>
+              </label>
+              <select
+                name="departmentId"
+                value={form.departmentId}
+                onChange={handleChange}
+                disabled={departmentsLoading || !selectedBranchId}
+                className={`w-full px-3 py-2 text-sm rounded-lg border transition outline-none bg-white disabled:bg-slate-100 ${
+                  errors.departmentId
+                    ? 'border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-200'
+                    : 'border-slate-300 focus:border-[#0A5878] focus:ring-1 focus:ring-[#0A5878]/20'
+                }`}
+              >
+                <option value="">-- Select Department --</option>
+                {departments.map((dept) => (
+                  <option key={dept.DepartmentId} value={dept.DepartmentId}>
+                    {dept.DepartmentName} {dept.DepartmentCode ? `(${dept.DepartmentCode})` : ''}
+                  </option>
+                ))}
+              </select>
+              {departmentsLoading && (
+                <p className="text-[11px] text-slate-400 mt-1">Loading departments...</p>
+              )}
+              {errors.departmentId && (
+                <p className="text-xs text-red-500 mt-1 font-medium">{errors.departmentId}</p>
+              )}
+            </div>
           </div>
         </div>
 

@@ -17,6 +17,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Users,
+  Edit,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import DateRangePicker from '../../utils/DateRangePicker';
@@ -26,19 +27,18 @@ import GlobalLoader from '../../components/GlobalLoader';
 import EditEmployeeClientSide from './EditEmployeeClientSide';
 
 function EmployeeClientSide() {
-  const { user, fromDate, toDate, setDateRange, refreshApp } = useAuth();
+  const { user, fromDate, toDate, setDateRange, refreshApp, globalSearch, setGlobalSearch } = useAuth();
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modifyDate, setModifyDate] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
   const [showModal, setShoMadal] = useState(false);
-  const [editModal,setEditModal] = useState(false)
+  const [editModal, setEditModal] = useState(false);
 
   // Fetch data when fromDate or toDate changes
   useEffect(() => {
@@ -144,7 +144,7 @@ function EmployeeClientSide() {
   const handleEditModal = (employee) => {
     setEditModal(true);
     setSelectedEmployee(employee);
-  }
+  };
 
   const handleSaveDateModify = async () => {
     if (!selectedEmployee) return;
@@ -199,8 +199,9 @@ function EmployeeClientSide() {
       );
     }
 
-    if (searchTerm.trim()) {
-      const searchLower = searchTerm.toLowerCase().trim();
+    const searchVal = (globalSearch || '').trim();
+    if (searchVal) {
+      const searchLower = searchVal.toLowerCase();
       data = data.filter((item) => {
         const employeeName = (item.EmployeeName || '').toLowerCase();
         const employeeCode = (item.EmployeeCode || '').toLowerCase();
@@ -219,7 +220,7 @@ function EmployeeClientSide() {
     }
 
     return data;
-  }, [employees, searchTerm, filterStatus]);
+  }, [employees, globalSearch, filterStatus]);
 
   // Pagination
   const indexOfLastItem = currentPage * itemsPerPage;
@@ -230,7 +231,7 @@ function EmployeeClientSide() {
   const paginate = (pageNumber) => setCurrentPage(pageNumber);
 
   const clearSearch = () => {
-    setSearchTerm('');
+    if (setGlobalSearch) setGlobalSearch('');
     setCurrentPage(1);
   };
 
@@ -385,65 +386,26 @@ function EmployeeClientSide() {
     <div className="min-h-screen">
       {/* Header */}
       <div className="mb-4">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div>
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          {/* Left: title + count */}
+          <div className="flex flex-col">
             <h1 className="text-md font-bold text-gray-900">Employee Client Side</h1>
-            <div className="flex items-center gap-4 mt-1 text-sm text-gray-600">
-              <div className="flex items-center gap-1">
-                <Building2 size={10} />
-                <span className="text-xs">{user?.CompanyName || 'Company'}</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <Briefcase size={10} />
-                <span className="text-xs">{user?.BranchName || 'Branch'}</span>
-              </div>
-            </div>
-          </div>
-          <div>
-            <div className="text-xs text-gray-500 bg-gray-100 px-4 py-2 rounded-lg">
+            <span className="text-xs text-gray-500">
               Total Employees: {filteredEmployees.length}
+            </span>
+          </div>
+
+          {/* Right: filters + action */}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="w-full sm:w-[250px]">
+              <DateRangePicker
+                fromDate={fromDate}
+                toDate={toDate}
+                onDateChange={handleDateChange}
+                modal={true}
+              />
             </div>
-            <button onClick={() => setShoMadal(true)} className="addButton px-2  py-1">
-              Add New Employee
-            </button>
-          </div>
-        </div>
-      </div>
 
-      {/* Filters */}
-      <div className="mb-4 bg-white rounded-lg shadow-sm p-4 border border-gray-200">
-        <div className="flex flex-col md:flex-row gap-3">
-          <div className="md:w-[250px]">
-            <DateRangePicker fromDate={fromDate} toDate={toDate} onDateChange={handleDateChange} />
-          </div>
-
-          <div className="flex-1 relative">
-            <Search
-              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-              size={18}
-            />
-            <input
-              type="text"
-              placeholder="Search by name, code, department or designation..."
-              className="w-full pl-10 pr-8 py-2 inputBox text-sm"
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setCurrentPage(1);
-              }}
-            />
-            {searchTerm && (
-              <button
-                onClick={clearSearch}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-              >
-                <X size={16} />
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            {/* <Filter size={18} className="text-gray-500" /> */}
             <select
               className="border border-gray-300 rounded-lg px-4 py-2 inputBox text-sm"
               value={filterStatus}
@@ -457,6 +419,10 @@ function EmployeeClientSide() {
               <option value="Inactive">Inactive</option>
               <option value="Pending">Pending</option>
             </select>
+
+            <button onClick={() => setShoMadal(true)} className="addButton px-4 py-2">
+              Add New Employee
+            </button>
           </div>
         </div>
       </div>
@@ -469,7 +435,7 @@ function EmployeeClientSide() {
           </div>
           <h3 className="text-lg font-medium text-gray-900 mb-2">No employees found</h3>
           <p className="text-gray-500">
-            {searchTerm
+            {globalSearch
               ? 'Try adjusting your search criteria'
               : 'No employee data available for this period'}
           </p>
@@ -566,11 +532,17 @@ function EmployeeClientSide() {
                         {employee?.HospitalName}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap text-center flex flex-row justify-between items-center gap-1">
-                        <div onClick={() => handleViewDetails(employee)} className="addButton py-1 px-2">
+                        <div
+                          onClick={() => handleViewDetails(employee)}
+                          className="addButton py-2 px-4"
+                        >
                           <span className="text-xs !text-white">Extend Date</span>
                         </div>
-                         <div onClick={() => handleEditModal(employee)} className="addButton py-1 px-2">
-                          <span className="text-xs !text-white">Edit</span>
+                        <div
+                          onClick={() => handleEditModal(employee)}
+                          className="addButton py-1 px-2 cursor-pointer"
+                        >
+                         <Edit className='text-[8px]'/>
                         </div>
                       </td>
                     </tr>
@@ -631,18 +603,21 @@ function EmployeeClientSide() {
         title="Select Employee"
         subtitle="Select Employee"
         maxWidth="max-w-6xl"
-       >
-        <SelectEmployeeOnClientSide onClose={()=>setShoMadal(false)} />
+      >
+        <SelectEmployeeOnClientSide onClose={() => setShoMadal(false)} />
       </Modal>
 
       <Modal
-      isOpen={editModal}
-      onClose={() => setEditModal(false)}
-      title="Edit Employee"
-      subtitle="Edit Employee"
-      maxWidth="max-w-3xl"
+        isOpen={editModal}
+        onClose={() => setEditModal(false)}
+        title="Edit Employee"
+        subtitle="Edit Employee"
+        maxWidth="max-w-3xl"
       >
-        <EditEmployeeClientSide selectedEmployee={selectedEmployee} onClose={()=>setEditModal(false)} />
+        <EditEmployeeClientSide
+          selectedEmployee={selectedEmployee}
+          onClose={() => setEditModal(false)}
+        />
       </Modal>
     </div>
   );

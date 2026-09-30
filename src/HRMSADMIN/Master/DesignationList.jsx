@@ -1,50 +1,118 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../../hook/AuthContext';
-import { getDepartments, getDesignations } from '../../../Api/hrms';
+import {
+  getDepartments,
+  getDesignations,
+  getAllCompanyApi,
+  getAllBranchbyconpanyId,
+} from '../../../Api/hrms';
 import Modal from '../../components/Modal';
 import AddDesignation from './AddDesignation';
 import { FiAward, FiBriefcase, FiPlus, FiSearch, FiEdit } from 'react-icons/fi';
 
 function DesignationList() {
   const { user } = useAuth();
-  const companyId = user?.CompanyId;
-  const branchId = user?.BranchId;
 
+  // ================= CASCADING FILTER STATES =================
+  const [companies, setCompanies] = useState([]);
+  const [selectedCompanyId, setSelectedCompanyId] = useState('');
+  const [branches, setBranches] = useState([]);
+  const [selectedBranchId, setSelectedBranchId] = useState('');
   const [departments, setDepartments] = useState([]);
   const [selectedDepartmentId, setSelectedDepartmentId] = useState('');
   const [designations, setDesignations] = useState([]);
-  
+
+  const [loadingCompanies, setLoadingCompanies] = useState(false);
+  const [loadingBranches, setLoadingBranches] = useState(false);
   const [loadingDepartments, setLoadingDepartments] = useState(false);
   const [loadingDesignations, setLoadingDesignations] = useState(false);
   const [search, setSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editDesignationData, setEditDesignationData] = useState(null);
 
-  // ================= FETCH DEPARTMENTS =================
+  // 1. FETCH COMPANIES ON MOUNT
   useEffect(() => {
+    const fetchCompanies = async () => {
+      try {
+        setLoadingCompanies(true);
+        const res = await getAllCompanyApi();
+        if (res?.data && res.data.length > 0) {
+          const compList = res.data;
+          setCompanies(compList);
+          const initialComp = compList.find((c) => String(c.CompanyId) === String(user?.CompanyId))
+            ? String(user?.CompanyId)
+            : String(compList[0].CompanyId);
+          setSelectedCompanyId(initialComp);
+        }
+      } catch (err) {
+        console.error('Error fetching companies in DesignationList:', err);
+      } finally {
+        setLoadingCompanies(false);
+      }
+    };
+    fetchCompanies();
+  }, [user?.CompanyId]);
+
+  // 2. FETCH BRANCHES WHEN COMPANY CHANGES
+  useEffect(() => {
+    if (!selectedCompanyId) {
+      setBranches([]);
+      setSelectedBranchId('');
+      return;
+    }
+    const fetchBranches = async () => {
+      try {
+        setLoadingBranches(true);
+        const res = await getAllBranchbyconpanyId({ companyId: Number(selectedCompanyId) });
+        if (res?.status === 1 && res.data?.length > 0) {
+          const branchList = res.data;
+          setBranches(branchList);
+          const initialBranch = branchList.find((b) => String(b.BranchId) === String(user?.BranchId))
+            ? String(user?.BranchId)
+            : String(branchList[0].BranchId);
+          setSelectedBranchId(initialBranch);
+        } else {
+          setBranches([]);
+          setSelectedBranchId('');
+        }
+      } catch (err) {
+        console.error('Error fetching branches in DesignationList:', err);
+        setBranches([]);
+        setSelectedBranchId('');
+      } finally {
+        setLoadingBranches(false);
+      }
+    };
+    fetchBranches();
+  }, [selectedCompanyId, user?.BranchId]);
+
+  // 3. FETCH DEPARTMENTS WHEN COMPANY & BRANCH CHANGE
+  useEffect(() => {
+    if (!selectedCompanyId || !selectedBranchId) {
+      setDepartments([]);
+      setSelectedDepartmentId('');
+      return;
+    }
     const fetchDeptList = async () => {
-      if (!companyId || !branchId) return;
       try {
         setLoadingDepartments(true);
-        const response = await getDepartments(companyId, branchId);
-        if (response?.status === 1) {
-          const list = response.data || [];
-          setDepartments(list);
+        const res = await getDepartments(selectedCompanyId, selectedBranchId);
+        if (res?.status === 1) {
+          setDepartments(res.data || []);
         } else {
           setDepartments([]);
         }
-      } catch (error) {
-        console.error('Error fetching departments:', error);
+      } catch (err) {
+        console.error('Error fetching departments in DesignationList:', err);
         setDepartments([]);
       } finally {
         setLoadingDepartments(false);
       }
     };
-
     fetchDeptList();
-  }, [companyId, branchId]);
+  }, [selectedCompanyId, selectedBranchId]);
 
-  // ================= FETCH DESIGNATIONS WHEN DEPARTMENT CHANGES =================
+  // 4. FETCH DESIGNATIONS WHEN DEPARTMENT CHANGES
   const fetchDesignationsList = async (deptId) => {
     try {
       setLoadingDesignations(true);
@@ -93,7 +161,7 @@ function DesignationList() {
             Designation List
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Select a department to view and manage its designations.
+            Select company, branch, and department to view and manage designations.
           </p>
         </div>
 
@@ -106,17 +174,65 @@ function DesignationList() {
           Add New Designation
         </button>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+
+      {/* ============ FILTERS ============ */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-5">
+        {/* Company Filter */}
+        <div>
+          <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+            Select Company
+          </label>
+          <select
+            value={selectedCompanyId}
+            onChange={(e) => setSelectedCompanyId(e.target.value)}
+            disabled={loadingCompanies}
+            className="w-full h-10 px-3 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#042E41] transition"
+          >
+            {loadingCompanies ? (
+              <option>Loading companies...</option>
+            ) : (
+              companies.map((c) => (
+                <option key={c.CompanyId} value={c.CompanyId}>
+                  {c.CompanyName} {c.CompanyShortName ? `(${c.CompanyShortName})` : ''}
+                </option>
+              ))
+            )}
+          </select>
+        </div>
+
+        {/* Branch Filter */}
+        <div>
+          <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+            Select Branch
+          </label>
+          <select
+            value={selectedBranchId}
+            onChange={(e) => setSelectedBranchId(e.target.value)}
+            disabled={loadingBranches || !selectedCompanyId}
+            className="w-full h-10 px-3 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#042E41] transition disabled:bg-slate-100"
+          >
+            {loadingBranches ? (
+              <option>Loading branches...</option>
+            ) : (
+              branches.map((b) => (
+                <option key={b.BranchId} value={b.BranchId}>
+                  {b.BranchName} {b.BranchShortName ? `(${b.BranchShortName})` : ''}
+                </option>
+              ))
+            )}
+          </select>
+        </div>
+
         {/* Department Filter */}
         <div>
-          <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
+          <label className="block text-xs font-semibold text-slate-600 mb-1.5">
             Select Department
           </label>
           <select
             value={selectedDepartmentId}
             onChange={(e) => setSelectedDepartmentId(e.target.value)}
-            disabled={loadingDepartments}
-            className="w-full h-11 px-3.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#042E41] transition"
+            disabled={loadingDepartments || !selectedBranchId}
+            className="w-full h-10 px-3 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#042E41] transition disabled:bg-slate-100"
           >
             {loadingDepartments ? (
               <option>Loading departments...</option>
@@ -145,7 +261,7 @@ function DesignationList() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by designation name..."
-              className="w-full h-11 pl-10 pr-4 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#042E41] transition"
+              className="w-full h-10 pl-10 pr-4 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#042E41] transition"
             />
           </div>
         </div>

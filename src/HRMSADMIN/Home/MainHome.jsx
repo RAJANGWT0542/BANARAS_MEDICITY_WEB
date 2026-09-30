@@ -6,10 +6,25 @@ import { useAuth } from '../../../hook/AuthContext';
 import { getAllEmployeeListApi } from '../../../Api/hrms';
 
 function MainHome() {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(window.innerWidth < 768);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const { user, setAllEmployees } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
+
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth < 768;
+      setIsMobile(mobile);
+      if (mobile) {
+        setIsCollapsed(true);
+      }
+    };
+
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   useEffect(() => {
     getAllEmployeeBranchWise();
@@ -32,21 +47,42 @@ function MainHome() {
   };
 
   return (
-    <div className="w-full flex bg-gray-100 transition-all duration-300">
+    <div className="w-full flex bg-gray-100 transition-all duration-300 relative min-h-screen">
+      {/* Backdrop for mobile drawer menu */}
+      {isMobile && !isCollapsed && (
+        <div
+          onClick={() => setIsCollapsed(true)}
+          className="fixed inset-0 bg-black/50 z-40 transition-opacity duration-300 md:hidden"
+        />
+      )}
+
       {/* Left Sidebar */}
       <aside
-        className={`${
-          isCollapsed ? 'w-20' : 'w-70'
-        } min-h-screen fixed left-0 top-0 transition-all duration-300 z-50`}
+        className={`
+          fixed left-0 top-0 h-full z-50 transition-all duration-300 bg-white
+          ${
+            isMobile
+              ? isCollapsed
+                ? '-translate-x-full w-70'
+                : 'translate-x-0 w-70 shadow-2xl'
+              : isCollapsed
+                ? 'w-20'
+                : 'w-70'
+          }
+        `}
       >
         <SideBar isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />
       </aside>
 
       {/* Right Content */}
       <main
-        className={`flex-1 ${
-          isCollapsed ? 'ml-20' : 'ml-70'
-        } min-h-screen transition-all duration-300 flex flex-col min-w-0`}
+        className={`flex-1 min-h-screen transition-all duration-300 flex flex-col min-w-0 ${
+          isMobile
+            ? 'ml-0'
+            : isCollapsed
+              ? 'ml-20'
+              : 'ml-70'
+        }`}
       >
         {/* Top Navigation */}
         <header className="h-16 sticky top-0 z-40 w-full bg-white">

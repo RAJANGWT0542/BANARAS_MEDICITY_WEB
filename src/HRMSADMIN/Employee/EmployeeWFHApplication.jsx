@@ -27,12 +27,11 @@ import GlobalLoader from '../../components/GlobalLoader';
 function EmployeeWFHApplication() {
   const [wfhData, setWfhData] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [filterStatus, setFilterStatus] = useState('all');
-  const { fromDate, toDate, user, refreshApp, setDateRange } = useAuth();
+  const { fromDate, toDate, user, refreshApp, setDateRange, globalSearch, setGlobalSearch } = useAuth();
 
   // Effect to fetch data when dates change
   useEffect(() => {
@@ -85,8 +84,9 @@ function EmployeeWFHApplication() {
       );
     }
 
-    if (searchTerm.trim()) {
-      const searchLower = searchTerm.toLowerCase().trim();
+    const searchVal = (globalSearch || '').trim();
+    if (searchVal) {
+      const searchLower = searchVal.toLowerCase();
       data = data.filter((item) => {
         const employeeName = (item.EmployeeName || '').toLowerCase();
         const employeeCode = (item.EmployeeCode || '').toLowerCase();
@@ -105,7 +105,7 @@ function EmployeeWFHApplication() {
     }
 
     return data;
-  }, [wfhData, searchTerm, filterStatus]);
+  }, [wfhData, globalSearch, filterStatus]);
 
   const formatDate = (dateTime) => {
     if (!dateTime) return '-';
@@ -194,7 +194,7 @@ function EmployeeWFHApplication() {
   };
 
   const clearSearch = () => {
-    setSearchTerm('');
+    if (setGlobalSearch) setGlobalSearch('');
   };
 
   // Details Modal Component
@@ -341,48 +341,34 @@ function EmployeeWFHApplication() {
 
   return (
     <div className="mx-auto">
-      <div className="mb-6">
-        <h1 className="text-md font-bold text-gray-800">Work From Home Applications</h1>
-        <p className="text-xs text-gray-600 mt-1">Total Applications: {wfhData.length}</p>
-      </div>
+      <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+  {/* Left: title */}
+        <div>
+          <h1 className="text-md font-bold text-gray-800">
+            Work From Home Applications
+          </h1>
+          <p className="text-xs text-gray-600 mt-1">
+            Total Applications: {wfhData.length}
+          </p>
+        </div>
 
-      <div className="bg-white rounded-lg shadow-sm p-4 mb-4 border border-gray-200">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-          {/* Date Range Picker */}
-          <div className="md:col-span-1">
-            <DateRangePicker fromDate={fromDate} toDate={toDate} onDateChange={handleDateChange} />
-          </div>
+        {/* Right: filters */}
+        <div className="flex flex-wrap items-center gap-3">
+          <DateRangePicker
+            fromDate={fromDate}
+            toDate={toDate}
+            onDateChange={handleDateChange}
+            modal={true}
+          />
 
-          <div className="relative md:col-span-1">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Search size={16} className="text-gray-400" />
-            </div>
-            <input
-              type="text"
-              placeholder="Search by Name, Code, Department..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-8 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#042E41] focus:border-[#042E41] outline-none transition-colors text-sm"
-            />
-            {searchTerm && (
-              <button
-                type="button"
-                onClick={clearSearch}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
-              >
-                <X size={16} />
-              </button>
-            )}
-          </div>
-
-          <div className="relative md:col-span-1">
+          <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <Filter size={16} className="text-gray-400" />
             </div>
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="w-full pl-9 pr-8 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#042E41] focus:border-[#042E41] outline-none transition-colors text-sm appearance-none bg-white"
+              className="pl-9 pr-8 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#042E41] focus:border-[#042E41] outline-none transition-colors text-sm appearance-none bg-white"
             >
               <option value="all">All Status</option>
               <option value="pending">Pending</option>
@@ -393,20 +379,15 @@ function EmployeeWFHApplication() {
 
           <button
             onClick={getAllWFHapplication}
-            className="px-4 py-2 bg-[#042E41] text-white rounded-lg hover:bg-[#063a52] transition-colors text-sm font-medium flex items-center justify-center gap-2 md:col-span-1"
+            className="px-4 py-2 bg-[#042E41] text-white rounded-lg hover:bg-[#063a52] transition-colors text-sm font-medium flex items-center justify-center gap-2"
           >
             <Calendar size={16} />
             Refresh
           </button>
         </div>
-
-        {searchTerm && (
-          <div className="mt-3 text-sm text-gray-500">
-            Found {filteredData.length} application{filteredData.length !== 1 ? 's' : ''}
-            {filteredData.length === 0 && ' matching your search'}
-          </div>
-        )}
       </div>
+
+    
 
       <div className="bg-white rounded-lg shadow overflow-hidden">
         <div className="overflow-x-auto">
@@ -448,7 +429,7 @@ function EmployeeWFHApplication() {
                               }}
                             />
                           ) : (
-                            <span className="text-xs">
+                            <span className="text-xs !text-white">
                               {item?.EmployeeName?.charAt(0)?.toUpperCase() || '?'}
                             </span>
                           )}
