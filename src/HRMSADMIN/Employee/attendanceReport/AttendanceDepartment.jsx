@@ -9,7 +9,7 @@ const AttendanceDepartment = ({
     return (
       <tr>
         <td
-          colSpan={4 + attendanceDays.length + 5}
+          colSpan={4 + attendanceDays.length + 13}
           className="border border-slate-300 py-4 text-center text-[10px] text-slate-500"
         >
           No attendance data found.
@@ -18,9 +18,6 @@ const AttendanceDepartment = ({
     );
   }
 
-  // =====================================================
-  // GROUP EMPLOYEES BY DEPARTMENT
-  // =====================================================
   const departmentMap = new Map();
 
   attendance.forEach((employee) => {
@@ -50,14 +47,13 @@ const AttendanceDepartment = ({
   );
 
   const totalColumns =
-    4 + attendanceDays.length + 5;
+     4 + attendanceDays.length + 13;
 
   return (
     <>
       {departments.map((department, departmentIndex) => (
         <React.Fragment key={department.id}>
 
-          {/* ================= DEPARTMENT HEADER ================= */}
           <tr>
             <td
               colSpan={totalColumns}
@@ -77,7 +73,6 @@ const AttendanceDepartment = ({
             </td>
           </tr>
 
-          {/* ================= EMPLOYEES ================= */}
           {department.employees.map((employee) => (
             <AttendanceEmployeeRow
               key={employee.EmployeeId}

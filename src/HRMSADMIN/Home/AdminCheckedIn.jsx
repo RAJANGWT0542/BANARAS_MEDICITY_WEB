@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { getAllEmployeeDetailsApi, adminCheckInApi, adminCheckOutApi } from "../../../Api/hrms";
+import { adminCheckInApi, adminCheckOutApi } from "../../../Api/hrms";
 import { useAuth } from "../../../hook/AuthContext";
 import { FaCamera, FaCheckCircle, FaMapMarkerAlt, FaDesktop, FaNetworkWired, FaSync, FaSignOutAlt } from "react-icons/fa";
 
@@ -16,8 +16,6 @@ const getNowLocalDateTimeString = () => {
 
 function AdminCheckedIn({ isOpen, onClose, onSuccess, isCheckOut = false }) {
   const { user } = useAuth();
-  const [employees, setEmployees] = useState([]);
-  const [loadingEmployees, setLoadingEmployees] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   // Geolocation & Device States
@@ -31,8 +29,8 @@ function AdminCheckedIn({ isOpen, onClose, onSuccess, isCheckOut = false }) {
   // Form State matching requested payload
   const [form, setForm] = useState({
     employeeId: user?.EmployeeId || 0,
-    checkInTime: getNowLocalDateTimeString(),
-    checkOutTime: getNowLocalDateTimeString(),
+    checkInTime: null,
+    checkOutTime: null,
     remarks: "",
     createdBy: user?.UserId || user?.EmployeeId || 0,
     modifiedBy: user?.UserId || user?.EmployeeId || 0,
@@ -51,36 +49,21 @@ function AdminCheckedIn({ isOpen, onClose, onSuccess, isCheckOut = false }) {
       const now = getNowLocalDateTimeString();
       setForm((prev) => ({
         ...prev,
+        employeeId: user?.EmployeeId || 0,
         checkInTime: now,
         checkOutTime: now,
+        createdBy: user?.UserId || user?.EmployeeId || 0,
+        modifiedBy: user?.UserId || user?.EmployeeId || 0,
         currentLatitude: 25.298803,
         currentLongitude: 82.958184,
         address: "admin login address",
       }));
-      fetchEmployees();
       detectDeviceAndIP();
       getLocationAndAddress();
     } else {
       stopCamera();
     }
-  }, [isOpen]);
-
-  const fetchEmployees = async () => {
-    try {
-      setLoadingEmployees(true);
-      const res = await getAllEmployeeDetailsApi({ status: "AllEmployees" });
-      if (res?.data && Array.isArray(res.data)) {
-        setEmployees(res.data);
-        if (!form.employeeId && res.data.length > 0) {
-          setForm((prev) => ({ ...prev, employeeId: res.data[0].EmployeeId }));
-        }
-      }
-    } catch (err) {
-      console.error("Failed to fetch employees:", err);
-    } finally {
-      setLoadingEmployees(false);
-    }
-  };
+  }, [isOpen, user]);
 
   const detectDeviceAndIP = async () => {
     const platform = navigator.userAgentData?.platform || navigator.platform || "Web Device";
@@ -90,7 +73,6 @@ function AdminCheckedIn({ isOpen, onClose, onSuccess, isCheckOut = false }) {
     else if (ua.includes("Safari")) browser = "Safari";
     else if (ua.includes("Firefox")) browser = "Firefox";
     else if (ua.includes("Edg")) browser = "Edge";
-
     const devName = `${platform} - ${browser}`;
     setForm((prev) => ({ ...prev, deviceName: devName }));
 
@@ -229,8 +211,10 @@ function AdminCheckedIn({ isOpen, onClose, onSuccess, isCheckOut = false }) {
     e.preventDefault();
     setMessage({ type: "", text: "" });
 
-    if (!form.employeeId) {
-      setMessage({ type: "error", text: "Please select an employee." });
+    const targetEmployeeId = Number(user?.EmployeeId || form.employeeId);
+
+    if (!targetEmployeeId) {
+      setMessage({ type: "error", text: "Logged in employee ID not found." });
       return;
     }
 
@@ -239,7 +223,7 @@ function AdminCheckedIn({ isOpen, onClose, onSuccess, isCheckOut = false }) {
 
       if (isCheckOut) {
         const payload = {
-          employeeId: Number(form.employeeId),
+          employeeId: targetEmployeeId,
           checkOutTime: null,
           remarks: form.remarks || "",
           modifiedBy: Number(user?.UserId || user?.EmployeeId || form.modifiedBy || 0),
@@ -257,7 +241,7 @@ function AdminCheckedIn({ isOpen, onClose, onSuccess, isCheckOut = false }) {
         setMessage({ type: "success", text: "Employee check-out successful!" });
       } else {
         const payload = {
-          employeeId: Number(form.employeeId),
+          employeeId: targetEmployeeId,
           checkInTime: null,
           remarks: form.remarks || "",
           createdBy: Number(user?.UserId || user?.EmployeeId || form.createdBy || 0),
@@ -270,7 +254,6 @@ function AdminCheckedIn({ isOpen, onClose, onSuccess, isCheckOut = false }) {
         };
 
         console.log("Admin CheckIn Payload:", payload);
-        // return;
         const res = await adminCheckInApi(payload);
         console.log("Admin CheckIn Response:", res);
         setMessage({ type: "success", text: "Employee check-in successful!" });
@@ -312,7 +295,7 @@ function AdminCheckedIn({ isOpen, onClose, onSuccess, isCheckOut = false }) {
             )}
             <div>
               <h3 className="text-base font-bold">
-                {isCheckOut ? "Admin Employee Check-Out" : "Admin Employee Check-In"}
+                {isCheckOut ? "Employee Check-Out" : "Employee Check-In"}
               </h3>
               <p className="text-[11px] text-sky-100">
                 Capture location, selfie & details for check-{isCheckOut ? "out" : "in"}
@@ -349,30 +332,6 @@ function AdminCheckedIn({ isOpen, onClose, onSuccess, isCheckOut = false }) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {/* Left Column: Details & Inputs */}
               <div className="space-y-4">
-                {/* Employee Select */}
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                    Select Employee <span className="text-rose-500">*</span>
-                  </label>
-                  {loadingEmployees ? (
-                    <div className="text-xs text-slate-400 py-1.5">Loading employees list…</div>
-                  ) : (
-                    <select
-                      name="employeeId"
-                      value={form.employeeId}
-                      onChange={handleChange}
-                      required
-                      className="w-full inputBox px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-[#0A5878]"
-                    >
-                      <option value="">-- Select Employee --</option>
-                      {employees.map((emp) => (
-                        <option key={emp.EmployeeId} value={emp.EmployeeId}>
-                          {emp.EmployeeName} ({emp.EmployeeCode}) - {emp.DepartmentName || "N/A"}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
 
                 {/* Check-In / Check-Out Time */}
                 <div>

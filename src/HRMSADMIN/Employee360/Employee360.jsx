@@ -10,103 +10,61 @@ import PerformanceOverview from './PerformanceOverview';
 import TrainingDevelopment from './TrainingDevelopment';
 import RecentActivities from './RecentActivities';
 import { useAuth } from '../../../hook/AuthContext';
-import { getAllEmployeeListApi, getEmployeeDeatilsByEmployeeId } from '../../../Api/hrms';
+import { getAllEmployeeListApi, getEmployee360AttendanceApi, getEmployee360LeaveBalanceApi, getEmployee360StatsCardApi, getEmployeeDeatilsByEmployeeId } from '../../../Api/hrms';
 
-/* =====================================================
-   STATIC DEMO DATA (swap with API later)
-===================================================== */
-const attendance = {
-  percentage: 92,
-  present: 22,
-  absent: 1,
-  onLeave: 2,
-  halfDay: 1,
-  weeklyOff: 4,
-  workingDays: 26,
-};
 
-const salary = {
-  month: 'Sep 2025',
-  totalEarnings: 485000,
-  monthlyAverage: 40417,
-  totalDeductions: 48500,
-  earnings: [
-    { name: 'Basic Salary', amount: 28500 },
-    { name: 'HRA', amount: 4250 },
-    { name: 'Conveyance', amount: 2000 },
-    { name: 'Medical Allowance', amount: 2000 },
-    { name: 'Other Allowance', amount: 3000 },
-  ],
-  deductions: [
-    { name: 'Provident Fund (PF)', amount: 800 },
-    { name: 'ESI', amount: 200 },
-    { name: 'Professional Tax', amount: 200 },
-    { name: 'Income Tax (TDS)', amount: 1500 },
-    { name: 'Other Deductions', amount: 500 },
-  ],
-  netPay: 34750,
-};
 
-const leaves = [
-  { id: 1, name: 'Casual Leave (CL)', used: 4, total: 8 },
-  { id: 2, name: 'Sick Leave (SL)', used: 6, total: 8 },
-  { id: 3, name: 'Earned Leave (EL)', used: 10, total: 15 },
-  { id: 4, name: 'Maternity/Paternity', used: 0, total: 0 },
-  { id: 5, name: 'Other Leave', used: 2, total: 5 },
-];
-
-const performance = {
-  rating: 4.2,
-  ratingLabel: 'Good Performer',
-  lastAppraisal: 'Apr 2025',
-  monthlyScores: [
-    { month: 'Jan', score: 2.5 },
-    { month: 'Feb', score: 2.8 },
-    { month: 'Mar', score: 3.2 },
-    { month: 'Apr', score: 3.0 },
-    { month: 'May', score: 3.3 },
-    { month: 'Jun', score: 3.8 },
-    { month: 'Jul', score: 3.5 },
-    { month: 'Aug', score: 3.5 },
-    { month: 'Sep', score: 4.2 },
-  ],
-};
-
-const trainings = [
-  { id: 1, date: '15 Mar 2025', program: 'Infection Control Training', status: 'Completed' },
-  { id: 2, date: '12 Jun 2025', program: 'BLS (Basic Life Support)', status: 'Completed' },
-  { id: 3, date: '20 Aug 2025', program: 'Nursing Care Update', status: 'In Progress' },
-  { id: 4, date: '05 Sep 2025', program: 'Patient Safety Workshop', status: 'Scheduled' },
-];
-
-const activities = [
-  { id: 1, date: '22 Sep 2025', time: '09:02 AM', title: 'In-time', description: 'In-time Approved' },
-  { id: 2, date: '20 Sep 2025', time: '', title: 'Leave Approved', description: 'Casual Leave (2 Days)' },
-  { id: 3, date: '15 Sep 2025', time: '', title: 'Training Completed', description: 'Infection Control' },
-  { id: 4, date: '05 Sep 2025', time: '', title: 'Salary Processed', description: 'Sep 2025' },
-  { id: 5, date: '01 Sep 2025', time: '', title: 'Document Updated', description: 'Experience Certificate' },
-];
-
-/* =====================================================
-   MAIN PAGE
-===================================================== */
 const Employee360ProfilePage = () => {
   const { user } = useAuth();
   const CompanyId = user?.CompanyId;
   const BranchId = user?.BranchId;
 
+  const currentD = new Date();
+  const currentYear = currentD.getFullYear();
+  const [month, setMonth] = useState(currentD.getMonth() + 1);
+  const [year, setYear] = useState(currentYear);
+
+  // Generate 5 years before and 5 years after current year (11 years in total)
+  const years = Array.from({ length: 11 }, (_, i) => currentYear - 5 + i);
+
+  const months = [
+    { value: 1, label: 'January' },
+    { value: 2, label: 'February' },
+    { value: 3, label: 'March' },
+    { value: 4, label: 'April' },
+    { value: 5, label: 'May' },
+    { value: 6, label: 'June' },
+    { value: 7, label: 'July' },
+    { value: 8, label: 'August' },
+    { value: 9, label: 'September' },
+    { value: 10, label: 'October' },
+    { value: 11, label: 'November' },
+    { value: 12, label: 'December' },
+  ];
+
   const [employees, setEmployees] = useState([]);
   const [employeesLoading, setEmployeesLoading] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
-
+  const [attendanceSummaryData, setAttendanceSummaryData] = useState({});
+  const [attendanceData, setAttendanceData] = useState(null);
+  const [leaveBalance, setLeaveBalance] = useState([]);
   const [activeTab, setActiveTab] = useState('overview');
   const [search, setSearch] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
-  /* ---------- Fetch ---------- */
+  /* ---------- Fetch Employee List ---------- */
   useEffect(() => {
     if (CompanyId && BranchId) fetchEmployees();
   }, [CompanyId, BranchId]);
+
+  /* ---------- Fetch Employee Data on Selected Employee / Month / Year Change ---------- */
+  useEffect(() => {
+    if (selectedEmployee?.EmployeeId) {
+      fetchAttendanceDataemployee360(selectedEmployee.EmployeeId, month, year);
+      fetchStatsdataemployee360(selectedEmployee.EmployeeId, month, year);
+      fetchLeaveBalanceemployee360(selectedEmployee.EmployeeId, year);
+    }
+  }, [selectedEmployee, month, year]);
 
   const fetchEmployees = async () => {
     try {
@@ -146,108 +104,114 @@ const Employee360ProfilePage = () => {
   /* ---------- Handlers ---------- */
   const handleSelectEmployee = (emp) => {
     setSelectedEmployee(emp);
-    console.log('emp', emp);
-    getEmployeeDetailsById(emp.EmployeeId)
+    console.log('Selected employee:', emp);
+    fetchAttendanceDataemployee360(emp?.EmployeeId, month, year);
+    fetchStatsdataemployee360(emp?.EmployeeId, month, year);
+    fetchLeaveBalanceemployee360(emp?.EmployeeId, year);
     setDropdownOpen(false);
     setSearch('');
     setActiveTab('overview');
   };
 
+  const fetchStatsdataemployee360 = async (employeeId, m = month, y = year) => {
+    if (!employeeId) return;
+    try {
+      const response = await getEmployee360StatsCardApi(CompanyId, BranchId, employeeId, m, y);
+      setAttendanceSummaryData(response?.data || {});
+      console.log("attendance summary::", response);
+    } catch (error) {
+      console.log("error 360:", error);
+    }
+  };
+
+  const fetchAttendanceDataemployee360 = async (employeeId, m = month, y = year) => {
+    if (!employeeId) return;
+    try {
+      const response = await getEmployee360AttendanceApi(CompanyId, BranchId, employeeId, m, y);
+      setAttendanceData(response?.data || null);
+      console.log("attendance 360:", response);
+    } catch (error) {
+      console.log("error 360:", error);
+    }
+  };
+
+  const fetchLeaveBalanceemployee360 = async (employeeId, y = year) => {
+    if (!employeeId) return;
+    try {
+      const response = await getEmployee360LeaveBalanceApi(CompanyId, BranchId, employeeId, y);
+      setLeaveBalance(response?.data?.[0] || response?.data || []);
+      console.log("leave balance 360:", response);
+    } catch (error) {
+      console.log("error 360:", error);
+    }
+  };
+
   const handleClearSelection = () => {
     setSelectedEmployee(null);
+    setAttendanceSummaryData({});
+    setAttendanceData(null);
+    setLeaveBalance([]);
     setSearch('');
     setActiveTab('overview');
   };
 
-  const handleQuickAction = (actionId) => {
-    console.log('Selected quick action:', actionId);
-  };
-
-
-  const getEmployeeDetailsById=async(employeeId)=>{
-    try {
-      setDetailsLoading(true);
-      const response = await getEmployeeDeatilsByEmployeeId(employeeId);
-      if (response?.status === 1) {
-        setEmployees(response.data || []);
-      } else {
-        setEmployees([]);
-      }
-    } catch (error) {
-      console.error('Error fetching employees:', error);
-      setEmployees([]);
-    } finally {
-      setEmployeesLoading(false);
-    }
-  }
-
-
-
-
-  /* ---------- Derived employee object for header ---------- */
-  const employeeForHeader = selectedEmployee
-    ? {
-        name: selectedEmployee.EmployeeName?.trim() || '—',
-        employeeId: selectedEmployee.EmployeeCode || '—',
-        designation: selectedEmployee.DesignationName || '—',
-        department: selectedEmployee.DepartmentName || '—',
-        status: selectedEmployee.EmploymentStatus || '—',
-        phone: selectedEmployee.MobileNo || '—',
-        email: selectedEmployee.UserEmail || selectedEmployee.Email || '—',
-        joiningDate: formatDate(selectedEmployee.JoiningDate),
-        reportingTo: selectedEmployee.RoleName || '—',
-        dateOfBirth: '—',
-        gender: '—',
-        bloodGroup: '—',
-        employmentType: selectedEmployee.EmployeeType || '—',
-        maritalStatus: '—',
-        address: selectedEmployee.BranchName || '—',
-        currentDate: new Date().toLocaleDateString('en-GB', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-        }),
-        currentTime: new Date().toLocaleTimeString('en-US', {
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-        quote: 'Dedicated to Care, Committed to People.',
-        leaveTaken: 12,
-        leaveAllowance: 24,
-      }
-    : null;
-
-  /* =====================================================
-     RENDER
-  ===================================================== */
   return (
-    <main className="min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-7xl p-4 space-y-3">
-
-        {/* ============ STEP 1: EMPLOYEE SELECTOR ============ */}
+    <main className="min-h-screen">
+      <div className="space-y-3">
+        {/* ============ STEP 1: EMPLOYEE SELECTOR & MONTH/YEAR ============ */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-xl bg-[#042e41]/10 flex items-center justify-center text-[#042e41]">
-              <FaUser size={18} />
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#042e41]/10 flex items-center justify-center text-[#042e41]">
+                <FaUser size={18} />
+              </div>
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Select Employee & Period
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Choose an employee and select month/year to view 360° profile
+                </p>
+              </div>
             </div>
-            <div className="flex-1">
-              <h2 className="text-sm font-semibold text-slate-900">
-                Select Employee
-              </h2>
-              <p className="text-xs text-slate-500">
-                Choose an employee to view their 360° profile
-              </p>
-            </div>
-            {selectedEmployee && (
-              <button
-                type="button"
-                onClick={handleClearSelection}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 transition"
+
+            {/* Month & Year Selectors (5 years before & after current year) */}
+            <div className="flex items-center gap-2">
+              <select
+                value={month}
+                onChange={(e) => setMonth(Number(e.target.value))}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-[#042e41] shadow-sm cursor-pointer"
               >
-                <FaTimes size={10} />
-                Clear
-              </button>
-            )}
+                {months.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={year}
+                onChange={(e) => setYear(Number(e.target.value))}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-[#042e41] shadow-sm cursor-pointer"
+              >
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+
+              {selectedEmployee && (
+                <button
+                  type="button"
+                  onClick={handleClearSelection}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 transition"
+                >
+                  <FaTimes size={10} />
+                  Clear
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Searchable Select */}
@@ -384,47 +348,38 @@ const Employee360ProfilePage = () => {
           <EmptyProfileState loading={employeesLoading} />
         ) : (
           <>
-            {/* Back button */}
-            <button
-              type="button"
-              onClick={handleClearSelection}
-              className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-[#042e41] transition"
-            >
-              <FaArrowLeft size={12} />
-              Back to employee list
-            </button>
-
+            
             {/* Profile header */}
             <ProfileHeader
-              employee={employeeForHeader}
               onBack={handleClearSelection}
               onEdit={() => console.log('Edit Profile')}
               onDownload={() => console.log('Download Profile')}
               onMore={() => console.log('More options')}
+              employeeId={selectedEmployee.EmployeeId}
             />
 
             {/* Summary Cards */}
-            <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard
                 icon="▦"
                 title="Attendance (YTD)"
-                value={`${attendance.percentage}%`}
-                subtitle={`${attendance.present} / ${attendance.workingDays} Days`}
+                value={`${attendanceSummaryData?.AttendancePercentage}%`}
+                subtitle={`${attendanceSummaryData?.PresentDays} / ${attendanceSummaryData?.TotalWorkingDays} Days`}
                 iconBg="bg-sky-100"
                 iconColor="text-sky-600"
               />
               <StatCard
                 icon="₹"
                 title="Total Earnings (YTD)"
-                value={`₹ ${salary.totalEarnings.toLocaleString('en-IN')}`}
-                subtitle={`Avg. Monthly: ₹ ${salary.monthlyAverage.toLocaleString('en-IN')}`}
+                value={`₹ ${attendanceData?.TotalEarnings.toLocaleString('en-IN')}`}
+                // subtitle={`Avg. Monthly: ₹ ${salary.monthlyAverage.toLocaleString('en-IN')}`}
                 iconBg="bg-emerald-100"
                 iconColor="text-emerald-600"
               />
               <StatCard
                 icon="▣"
                 title="Total Deductions (YTD)"
-                value={`₹ ${salary.totalDeductions.toLocaleString('en-IN')}`}
+                value={`₹ ${attendanceData?.TotalDeductions.toLocaleString('en-IN')}`}
                 subtitle="Tax, PF, ESI etc."
                 iconBg="bg-rose-100"
                 iconColor="text-rose-600"
@@ -432,33 +387,26 @@ const Employee360ProfilePage = () => {
               <StatCard
                 icon="▣"
                 title="Leave Taken (YTD)"
-                value={`${employeeForHeader.leaveTaken} Days`}
-                subtitle={`of ${employeeForHeader.leaveAllowance} Days`}
+                value={`${attendanceData?.LeaveDays} Days`}
+                // subtitle={`of ${attendanceData?.leaveAllowance} Days`}
                 iconBg="bg-violet-100"
                 iconColor="text-violet-600"
               />
-              <StatCard
-                icon="★"
-                title="Performance Rating"
-                value={`${performance.rating} / 5`}
-                subtitle={performance.ratingLabel}
-                iconBg="bg-amber-100"
-                iconColor="text-amber-600"
-              />
+             
             </section>
 
             {/* Main Dashboard */}
             <section className="grid grid-cols-1 gap-3 xl:grid-cols-3">
-              <AttendanceSummary attendance={attendance} />
-              <SalaryDetails salary={salary} />
+              <AttendanceSummary attendance={attendanceSummaryData || {}} />
+              <SalaryDetails  employeeId={selectedEmployee?.EmployeeId} companyId={CompanyId} branchIds={BranchId} />
               <LeaveBalance
-                leaves={leaves}
+                leaveBalance={leaveBalance}
                 onViewAll={() => setActiveTab('leave')}
               />
             </section>
 
             {/* Performance / Training / Activities */}
-            <section className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+            {/* <section className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
               <PerformanceOverview
                 performance={performance}
                 onViewDetails={() => setActiveTab('performance')}
@@ -471,7 +419,7 @@ const Employee360ProfilePage = () => {
                 activities={activities}
                 onViewAll={() => setActiveTab('timeline')}
               />
-            </section>
+            </section> */}
           </>
         )}
       </div>

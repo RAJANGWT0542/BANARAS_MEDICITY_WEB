@@ -1,12 +1,6 @@
 import AttendanceCell from "./AttendanceCell";
 
-const AttendanceEmployeeRow = ({
-  employee,
-  attendanceDays = [],
-}) => {
-  // =====================================================
-  // CONVERT API STATUS TO UI STATUS
-  // =====================================================
+const AttendanceEmployeeRow = ({ employee, attendanceDays = [] }) => {
   const getAttendanceCode = (status) => {
     const value = String(status ?? "")
       .trim()
@@ -24,21 +18,33 @@ const AttendanceEmployeeRow = ({
       return "L";
     }
 
-    if (
-      value === "H" ||
-      value === "HALF DAY" ||
-      value === "HALFDAY"
-    ) {
+    if (value === "H" || value === "HALF DAY" || value === "HALFDAY") {
       return "H";
     }
 
+    // Week Off
     if (
-      value === "R" ||
-      value === "HOLIDAY" ||
+      value === "WO" ||
+      value === "W/O" ||
       value === "WEEK OFF" ||
-      value === "WEEKLY OFF"
+      value === "WEEKLY OFF" ||
+      value === "WEEKOFF"
     ) {
+      return "WO";
+    }
+
+    // Holiday
+    if (value === "R" || value === "HOLIDAY") {
       return "R";
+    }
+
+    // Work From Home
+    if (
+      value === "WFH" ||
+      value === "WORK FROM HOME" ||
+      value === "WORKFROMHOME"
+    ) {
+      return "WFH";
     }
 
     return "";
@@ -46,7 +52,6 @@ const AttendanceEmployeeRow = ({
 
   return (
     <tr className="bg-white hover:bg-slate-50 border-b border-[#cfd6da]">
-
       {/* ================= S.NO. ================= */}
       <td className="sticky left-0 z-10 w-[45px] min-w-[45px] border border-[#cfd6da] bg-white px-1 py-1.5 text-center align-middle text-[10px] font-medium text-slate-800 shadow-[1px_0_0_0_#cfd6da]">
         {employee?.SNo ?? employee?.EmployeeId ?? "-"}
@@ -71,9 +76,7 @@ const AttendanceEmployeeRow = ({
       {attendanceDays.map((day) => {
         const dayKey = `Day${String(day).padStart(2, "0")}`;
 
-        const status = getAttendanceCode(
-          employee?.[dayKey]
-        );
+        const status = getAttendanceCode(employee?.[dayKey]);
 
         const isWeekend = status === "R";
 
@@ -106,11 +109,65 @@ const AttendanceEmployeeRow = ({
         {employee?.HalfDays ?? 0}
       </td>
 
+      {/* ================= WEEK OFF ================= */}
+      <td className="w-[55px] min-w-[55px] border border-[#cfd6da] bg-white px-1 py-1.5 text-center align-middle text-[10px] font-semibold text-slate-800">
+        {employee?.WeekOffDays ?? 0}
+      </td>
+
+      {/* ================= HOLIDAY ================= */}
+      <td className="w-[55px] min-w-[55px] border border-[#cfd6da] bg-white px-1 py-1.5 text-center align-middle text-[10px] font-semibold text-slate-800">
+        {employee?.HolidayDays ?? 0}
+      </td>
+
       {/* ================= TOTAL DAYS ================= */}
       <td className="w-[55px] min-w-[55px] border border-[#cfd6da] bg-white px-1 py-1.5 text-center align-middle text-[10px] font-semibold text-slate-800">
         {employee?.TotalDays ?? attendanceDays.length}
       </td>
 
+      {/* ================= PAYABLE DAYS ================= */}
+      <td className="w-[65px] min-w-[65px] border border-[#cfd6da] bg-white px-1 py-1.5 text-center align-middle text-[10px] font-semibold text-slate-800">
+        {employee?.PayableDays ?? 0}
+      </td>
+
+      {/* GROSS SALARY */}
+      <td className="w-[85px] min-w-[85px] border border-[#cfd6da] bg-white px-1 py-1.5 text-center align-middle text-[10px] font-semibold text-slate-800">
+        {Number(employee?.GrossSalary ?? 0).toLocaleString("en-IN", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}
+      </td>
+
+      {/* PF */}
+      <td className="w-[65px] min-w-[65px] border border-[#cfd6da] bg-white px-1 py-1.5 text-center align-middle text-[10px] font-semibold text-slate-800">
+        {Number(employee?.PFEmployee ?? 0).toLocaleString("en-IN", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}
+      </td>
+
+      {/* ESIC */}
+      <td className="w-[65px] min-w-[65px] border border-[#cfd6da] bg-white px-1 py-1.5 text-center align-middle text-[10px] font-semibold text-slate-800">
+        {Number(employee?.ESICEmployee ?? 0).toLocaleString("en-IN", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}
+      </td>
+
+      {/* TOTAL DEDUCTION */}
+      <td className="w-[90px] min-w-[90px] border border-[#cfd6da] bg-white px-1 py-1.5 text-center align-middle text-[10px] font-semibold text-slate-800">
+        {Number(employee?.TotalDeduction ?? 0).toLocaleString("en-IN", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}
+      </td>
+
+      {/* NET SALARY */}
+      <td className="w-[85px] min-w-[85px] border border-[#cfd6da] bg-white px-1 py-1.5 text-center align-middle text-[10px] font-semibold text-slate-800">
+        {Number(employee?.NetSalary ?? 0).toLocaleString("en-IN", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}
+      </td>
     </tr>
   );
 };

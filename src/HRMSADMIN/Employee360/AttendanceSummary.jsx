@@ -1,15 +1,17 @@
 const AttendanceSummary = ({ attendance = {} }) => {
+
+  console.log("kkkkkkk",attendance)
   const percentage = Math.min(
     100,
-    Math.max(0, Number(attendance.percentage) || 0)
+    Math.max(0, Number(attendance?.percentage) || 0)
   );
 
   const segments = [
-    { label: "Present", value: attendance.present ?? 0, color: "bg-emerald-500" },
-    { label: "Absent", value: attendance.absent ?? 0, color: "bg-rose-500" },
-    { label: "On Leave", value: attendance.onLeave ?? 0, color: "bg-amber-400" },
-    { label: "Half Day", value: attendance.halfDay ?? 0, color: "bg-blue-500" },
-    { label: "Weekly Off", value: attendance.weeklyOff ?? 0, color: "bg-violet-500" },
+    { label: "Present", value: attendance.PresentDays ?? 0, color: "bg-emerald-500" },
+    { label: "Absent", value: attendance.AbsentDays ?? 0, color: "bg-rose-500" },
+    { label: "On Leave", value: attendance.LeaveDays ?? 0, color: "bg-amber-400" },
+    { label: "Half Day", value: attendance.HalfDays ?? 0, color: "bg-blue-500" },
+    { label: "Weekly Off", value: attendance.WeekOffDays ?? 0, color: "bg-violet-500" }
   ];
 
   const total = segments.reduce((sum, item) => sum + Number(item.value || 0), 0);
@@ -32,7 +34,7 @@ const AttendanceSummary = ({ attendance = {} }) => {
           >
             <div className="flex h-24 w-24 flex-col items-center justify-center rounded-full bg-white">
               <span className="text-2xl font-bold text-slate-800">
-                {attendance.percentage != null ? `${percentage}%` : "—"}
+                {attendance.PresentDays != null ? `${attendance.AttendancePercentage}%` : "—"}
               </span>
               <span className="text-[10px] text-slate-500">Present</span>
             </div>
@@ -59,13 +61,13 @@ const AttendanceSummary = ({ attendance = {} }) => {
 
         <div className="mt-4 flex flex-wrap justify-between gap-2 border-t border-slate-100 pt-3 text-[10px] text-slate-600">
           <span>
-            Total Working Days: <b>{attendance.workingDays ?? "—"}</b>
+            Total Working Days: <b>{attendance.TotalWorkingDays ?? "—"}</b>
           </span>
           <span>
-            Present: <b>{attendance.present ?? "—"}</b>
+            Present: <b>{attendance.PresentDays ?? "—"}</b>
           </span>
           <span>
-            Attendance: <b>{attendance.percentage != null ? `${percentage}%` : "—"}</b>
+            Attendance: <b>{attendance.AttendancePercentage != null ? `${attendance.AttendancePercentage}%` : "—"}</b>
           </span>
         </div>
       </div>

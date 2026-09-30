@@ -156,7 +156,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
             <input
               type="text"
               placeholder="Search by name, email, code, department..."
-              value={globalSearch}
+              value={globalSearch || ''}
               onChange={(e) => setGlobalSearch(e.target.value)}
               className="w-full pl-10 pr-10 py-2.5 inputBox text-sm"
             />

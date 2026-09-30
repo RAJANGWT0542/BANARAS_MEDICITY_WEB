@@ -1,5 +1,10 @@
+import { getEmployeeStructureByEmployeeIdApi } from "../../../Api/hrms.js";
+import { useEffect, useState } from "react";
+
 const formatCurrency = (value) => {
-  if (value == null || value === "") return "—";
+  if (value == null || value === "") {
+    return "—";
+  }
 
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -8,7 +13,7 @@ const formatCurrency = (value) => {
   }).format(Number(value) || 0);
 };
 
-const AmountList = ({ title, items = [], type }) => {
+const AmountList = ({ title, items = [], type, total }) => {
   const isEarning = type === "earning";
 
   return (
@@ -24,6 +29,7 @@ const AmountList = ({ title, items = [], type }) => {
           className="flex items-center justify-between gap-2 border-t border-slate-100 px-3 py-2 text-[11px]"
         >
           <span className="text-slate-600">{item.name}</span>
+
           <span className="font-medium text-slate-700">
             {formatCurrency(item.amount)}
           </span>
@@ -38,38 +44,133 @@ const AmountList = ({ title, items = [], type }) => {
         }`}
       >
         <span>Total {isEarning ? "Earnings" : "Deductions"}</span>
-        <span>{formatCurrency(items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0))}</span>
+        <span>{formatCurrency(total)}</span>
       </div>
     </div>
   );
 };
 
-const SalaryDetails = ({ salary = {} }) => {
-  const earnings = salary.earnings || [];
-  const deductions = salary.deductions || [];
+const SalaryDetails = ({ employeeId, companyId, branchIds, month, year }) => {
+  const [salaryData, setSalaryData] = useState([]);
+  useEffect(() => {
+    const fetchEmployeeSalaryDetails = async () => {
+      if (!employeeId) return;
+      try {
+        const response = await getEmployeeStructureByEmployeeIdApi(Number(companyId), String(branchIds), Number(employeeId));
+        console.log("Employee Salary API Response:", response.data);
+        const apiSalary = response?.data?.[0];
+        console.log("Employee Salary Details:", apiSalary);
+        if (!apiSalary) {
+          console.warn("Salary details not found.");
+          return;
+        }
 
-  const totalEarnings = earnings.reduce(
-    (sum, item) => sum + (Number(item.amount) || 0),
-    0
-  );
+        const mappedSalary = {
+          month: apiSalary.SalaryPeriod,
 
-  const totalDeductions = deductions.reduce(
-    (sum, item) => sum + (Number(item.amount) || 0),
-    0
-  );
+          earnings: [
+            {
+              name: "Basic Salary",
+              amount: apiSalary.BasicSalary,
+            },
+            {
+              name: "DA",
+              amount: apiSalary.DA,
+            },
+            {
+              name: "HRA",
+              amount: apiSalary.HRA,
+            },
+            {
+              name: "Conveyance",
+              amount: apiSalary.ConveyanceAllowance,
+            },
+            {
+              name: "Medical Allowance",
+              amount: apiSalary.MedicalAllowance,
+            },
+            {
+              name: "Other Allowance",
+              amount: apiSalary.OtherAllowance,
+            },
+          ],
+
+          deductions: [
+            {
+              name: "Provident Fund (PF)",
+              amount: apiSalary.PFEmployee,
+            },
+            {
+              name: "ESI",
+              amount: apiSalary.ESICEmployee,
+            },
+            {
+              name: "Professional Tax",
+              amount: apiSalary.ProfessionalTax,
+            },
+            {
+              name: "Income Tax (TDS)",
+              amount: apiSalary.TDS,
+            },
+            {
+              name: "Other Deductions",
+              amount: apiSalary.OtherDeduction,
+            },
+          ],
+
+          totalEarnings: apiSalary.GrossSalary,
+          totalDeductions: apiSalary.TotalDeduction,
+          netPay: apiSalary.NetSalary,
+        };
+
+        console.log("Mapped Salary:", mappedSalary);
+
+        setSalaryData(mappedSalary);
+      } catch (error) {
+        console.error("Employee Salary API Error:", error);
+      }
+    };
+
+    fetchEmployeeSalaryDetails();
+  }, [employeeId, companyId, branchIds, month, year]);
+
+  const earnings = salaryData?.earnings || [];
+
+  const deductions = salaryData?.deductions || [];
+
+  const totalEarnings =
+    salaryData?.totalEarnings ??
+    earnings.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+
+  const totalDeductions =
+    salaryData?.totalDeductions ??
+    deductions.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+
+  const netPay = salaryData?.netPay ?? totalEarnings - totalDeductions;
 
   return (
     <section className="h-full rounded-lg border border-slate-200 bg-white shadow-sm">
       <div className="border-b border-slate-100 px-3 py-3">
         <h3 className="text-sm font-bold text-slate-800">
-          Salary Details ({salary.month || "Current Month"})
+          Salary Details ({salaryData?.month || "Current Month"})
         </h3>
       </div>
 
       <div className="space-y-3 p-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <AmountList title="Earnings" items={earnings} type="earning" />
-          <AmountList title="Deductions" items={deductions} type="deduction" />
+          <AmountList
+            title="Earnings"
+            items={earnings}
+            type="earning"
+            total={totalEarnings}
+          />
+
+          <AmountList
+            title="Deductions"
+            items={deductions}
+            type="deduction"
+            total={totalDeductions}
+          />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-emerald-50 px-3 py-3">
@@ -77,17 +178,14 @@ const SalaryDetails = ({ salary = {} }) => {
             <p className="text-xs font-semibold text-emerald-800">
               Net Pay (Take Home)
             </p>
+
             <p className="text-[10px] text-emerald-700">
               Earnings − Deductions
             </p>
           </div>
 
           <p className="text-xl font-bold text-emerald-800">
-            {formatCurrency(
-              salary.netPay != null
-                ? salary.netPay
-                : totalEarnings - totalDeductions
-            )}
+            {formatCurrency(netPay)}
           </p>
         </div>
       </div>

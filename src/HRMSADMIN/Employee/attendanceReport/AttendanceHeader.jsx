@@ -1,5 +1,4 @@
 
-import React from "react";
 import logo from '../../../assets/logotrsp.png';
 
 const MONTH_NAMES = [
@@ -29,7 +28,6 @@ const AttendanceHeader = ({
   return (
     <header className="w-full bg-white py-2">
       <div className="grid grid-cols-1 items-center px-3 gap-2 lg:grid-cols-[285px_1fr_285px] lg:px-4">
-        {/* ================= LEFT : LOGO ================= */}
         <div className="flex items-center justify-center lg:justify-start">
           <img src={logo} alt="Gravity Web Technologies" className="h-12 object-contain" />
         </div>

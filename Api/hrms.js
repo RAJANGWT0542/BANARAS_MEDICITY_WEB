@@ -968,7 +968,46 @@ export const getEmployeeByDepartmentWiseApi = async (departmentId) => {
   const response = await axiosInstance.get(`AdminHr/employees-by-departmentId?departmentId=${departmentId}`,);  
   return response.data;
 }
+
+
+// get employee 360 data
+
+export const getEmployee360DataApi=async(employeeId,month,year)=>{
+  const response = await axiosInstance.get(`Employee/employee-360?employeeId=${employeeId}&month=${month}&year=${year}`)
+  return response.data;
+}
+
+// get 360 stats card data 
+
+
+
+export const getEmployee360StatsCardApi=async(companyId,branchId,employeeId,month,year)=>{
+  const response = await axiosInstance.get(`Employee360/monthly-attendance-summary?companyId=${companyId}&branchId=${branchId}&employeeId=${employeeId}&month=${month}&year=${year}`)
+ return response.data;
+}
+
+
+
+export const getEmployee360AttendanceApi=async(companyId,branchId,employeeId,month,year)=>{
+  const response = await axiosInstance.get(`Employee360/monthly?companyId=${companyId}&branchId=${branchId}&employeeId=${employeeId}&month=${month}&year=${year}`)
+ return response.data;
+}
+
+
+// 360 leave balance employee
+
+export const getEmployee360LeaveBalanceApi=async(companyId,branchId,employeeId,year)=>{
+  const response = await axiosInstance.get(`Employee360/leave-balance-dashboard?companyId=${companyId}&branchId=${branchId}&year=${year}&employeeId=${employeeId}`)
+  return response.data;
+}
   
+
+// get employee salary structure by employeeId
+
+export const getEmployeeStructureByEmployeeIdApi=async(companyId,branchIds,employeeId)=>{
+  const response = await axiosInstance.get(`AdminHr/employee-salary-structure?CompanyId=${companyId}&BranchIds=${branchIds}&EmployeeId=${employeeId}`)
+  return response.data;
+}
 
 
 

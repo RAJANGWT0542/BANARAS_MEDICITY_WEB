@@ -1,9 +1,6 @@
 import AttendanceDepartment from "./AttendanceDepartment";
 
 const AttendanceTable = ({ attendance = [] }) => {
-  // =====================================================
-  // GET TOTAL DAYS FROM API
-  // =====================================================
   const getTotalDays = () => {
     if (!attendance.length) {
       return 0;
@@ -28,37 +25,79 @@ const AttendanceTable = ({ attendance = [] }) => {
 
   const totalDays = getTotalDays();
 
-  // =====================================================
-  // GENERATE DATE COLUMNS
-  // =====================================================
   const attendanceDays = Array.from(
     { length: totalDays },
     (_, index) => index + 1
   );
 
   return (
-    <div className="w-full overflow-x-auto">
-      <table className="w-full min-w-[1486px] table-fixed border-collapse">
+    <div className="max-h-[calc(100vh-2rem)] w-full overflow-auto">
+      <table className="w-full min-w-[2051px] table-fixed border-collapse">
         <colgroup>
-          <col style={{ width: '45px' }} />
-          <col style={{ width: '140px' }} />
-          <col style={{ width: '90px' }} />
-          <col style={{ width: '120px' }} />
+          {/* S.No */}
+          <col style={{ width: "45px" }} />
+
+          {/* Employee Name */}
+          <col style={{ width: "140px" }} />
+
+          {/* Employee ID */}
+          <col style={{ width: "90px" }} />
+
+          {/* Designation */}
+          <col style={{ width: "120px" }} />
+
+          {/* Date Columns */}
           {attendanceDays.map((day) => (
-            <col key={day} style={{ width: '28px' }} />
+            <col
+              key={day}
+              style={{ width: "28px" }}
+            />
           ))}
-          <col style={{ width: '48px' }} />
-          <col style={{ width: '48px' }} />
-          <col style={{ width: '48px' }} />
-          <col style={{ width: '52px' }} />
-          <col style={{ width: '55px' }} />
+
+          {/* Present */}
+          <col style={{ width: "48px" }} />
+
+          {/* Absent */}
+          <col style={{ width: "48px" }} />
+
+          {/* Leave */}
+          <col style={{ width: "48px" }} />
+
+          {/* Half Day */}
+          <col style={{ width: "52px" }} />
+
+          {/* Week Off */}
+          <col style={{ width: "55px" }} />
+
+          {/* Holiday */}
+          <col style={{ width: "55px" }} />
+
+          {/* Total Days */}
+          <col style={{ width: "55px" }} />
+
+          {/* Payable Days */}
+          <col style={{ width: "65px" }} />
+
+          {/* Gross Salary */}
+          <col style={{ width: "85px" }} />
+
+          {/* PF */}
+          <col style={{ width: "65px" }} />
+
+          {/* ESIC */}
+          <col style={{ width: "65px" }} />
+
+          {/* Total Deduction */}
+          <col style={{ width: "90px" }} />
+
+          {/* Net Salary */}
+          <col style={{ width: "85px" }} />
         </colgroup>
 
         {/* =====================================================
             TABLE HEADER
         ====================================================== */}
         <thead>
-
           {/* ================= FIRST HEADER ROW ================= */}
           <tr className="bg-[#063b67] text-white">
 
@@ -105,7 +144,7 @@ const AttendanceTable = ({ attendance = [] }) => {
             {/* Date */}
             <th
               colSpan={attendanceDays.length}
-              className="h-[25px] border border-[#9db3c4] bg-[#063b67] px-1 text-center align-middle text-[11px] font-bold text-white"
+              className="sticky top-0 z-20 h-[25px] border border-[#9db3c4] bg-[#063b67] px-1 text-center align-middle text-[11px] font-bold text-white"
             >
               Date (1 - {totalDays})
             </th>
@@ -113,7 +152,7 @@ const AttendanceTable = ({ attendance = [] }) => {
             {/* Present */}
             <th
               rowSpan={2}
-              className="w-[48px] min-w-[48px] border border-[#9db3c4] bg-[#063b67] p-0 text-center align-middle"
+              className="sticky top-0 z-20 w-[48px] min-w-[48px] border border-[#9db3c4] bg-[#063b67] p-0 text-center align-middle"
             >
               <div className="relative z-10 flex h-full min-h-[50px] items-center justify-center px-1 text-center text-[9px] font-bold text-white">
                 Present
@@ -123,7 +162,7 @@ const AttendanceTable = ({ attendance = [] }) => {
             {/* Absent */}
             <th
               rowSpan={2}
-              className="w-[48px] min-w-[48px] border border-[#9db3c4] bg-[#063b67] p-0 text-center align-middle"
+              className="sticky top-0 z-20 w-[48px] min-w-[48px] border border-[#9db3c4] bg-[#063b67] p-0 text-center align-middle"
             >
               <div className="relative z-10 flex h-full min-h-[50px] items-center justify-center px-1 text-center text-[9px] font-bold text-white">
                 Absent
@@ -133,7 +172,7 @@ const AttendanceTable = ({ attendance = [] }) => {
             {/* Leave */}
             <th
               rowSpan={2}
-              className="w-[48px] min-w-[48px] border border-[#9db3c4] bg-[#063b67] p-0 text-center align-middle"
+              className="sticky top-0 z-20 w-[48px] min-w-[48px] border border-[#9db3c4] bg-[#063b67] p-0 text-center align-middle"
             >
               <div className="relative z-10 flex h-full min-h-[50px] items-center justify-center px-1 text-center text-[9px] font-bold text-white">
                 Leave
@@ -143,21 +182,106 @@ const AttendanceTable = ({ attendance = [] }) => {
             {/* Half Day */}
             <th
               rowSpan={2}
-              className="w-[52px] min-w-[52px] border border-[#9db3c4] bg-[#063b67] p-0 text-center align-middle"
+              className="sticky top-0 z-20 w-[52px] min-w-[52px] border border-[#9db3c4] bg-[#063b67] p-0 text-center align-middle"
             >
               <div className="relative z-10 flex h-full min-h-[50px] items-center justify-center px-1 text-center text-[9px] font-bold text-white leading-tight">
                 Half Day
               </div>
             </th>
 
+            {/* Week Off */}
+            <th
+              rowSpan={2}
+              className="sticky top-0 z-20 w-[55px] min-w-[55px] border border-[#9db3c4] bg-[#063b67] p-0 text-center align-middle"
+            >
+              <div className="relative z-10 flex h-full min-h-[50px] flex-col items-center justify-center px-1 text-center text-[9px] font-bold text-white leading-tight">
+                <span>Week</span>
+                <span>Off</span>
+              </div>
+            </th>
+
+            {/* Holiday */}
+            <th
+              rowSpan={2}
+              className="sticky top-0 z-20 w-[55px] min-w-[55px] border border-[#9db3c4] bg-[#063b67] p-0 text-center align-middle"
+            >
+              <div className="relative z-10 flex h-full min-h-[50px] flex-col items-center justify-center px-1 text-center text-[9px] font-bold text-white leading-tight">
+                <span>Holiday</span>
+              </div>
+            </th>
+
             {/* Total Days */}
             <th
               rowSpan={2}
-              className="w-[55px] min-w-[55px] border border-[#9db3c4] bg-[#063b67] p-0 text-center align-middle"
+              className="sticky top-0 z-20 w-[55px] min-w-[55px] border border-[#9db3c4] bg-[#063b67] p-0 text-center align-middle"
             >
               <div className="relative z-10 flex h-full min-h-[50px] flex-col items-center justify-center px-1 text-center text-[9px] font-bold text-white leading-tight">
                 <span>Total</span>
                 <span>Days</span>
+              </div>
+            </th>
+
+            {/* Payable Days */}
+            <th
+              rowSpan={2}
+              className="sticky top-0 z-20 w-[65px] min-w-[65px] border border-[#9db3c4] bg-[#063b67] p-0 text-center align-middle"
+            >
+              <div className="relative z-10 flex h-full min-h-[50px] flex-col items-center justify-center px-1 text-center text-[9px] font-bold text-white leading-tight">
+                <span>Payable</span>
+                <span>Days</span>
+              </div>
+            </th>
+
+            {/* Gross Salary */}
+            <th
+              rowSpan={2}
+              className="sticky top-0 z-20 w-[85px] min-w-[85px] border border-[#9db3c4] bg-[#063b67] p-0 text-center align-middle"
+            >
+              <div className="relative z-10 flex h-full min-h-[50px] flex-col items-center justify-center px-1 text-center text-[9px] font-bold text-white leading-tight">
+                <span>Gross</span>
+                <span>Salary</span>
+              </div>
+            </th>
+
+            {/* PF */}
+            <th
+              rowSpan={2}
+              className="sticky top-0 z-20 w-[65px] min-w-[65px] border border-[#9db3c4] bg-[#063b67] p-0 text-center align-middle"
+            >
+              <div className="relative z-10 flex h-full min-h-[50px] items-center justify-center px-1 text-center text-[9px] font-bold text-white">
+                PF
+              </div>
+            </th>
+
+            {/* ESIC */}
+            <th
+              rowSpan={2}
+              className="sticky top-0 z-20 w-[65px] min-w-[65px] border border-[#9db3c4] bg-[#063b67] p-0 text-center align-middle"
+            >
+              <div className="relative z-10 flex h-full min-h-[50px] items-center justify-center px-1 text-center text-[9px] font-bold text-white">
+                ESIC
+              </div>
+            </th>
+
+            {/* Total Deduction */}
+            <th
+              rowSpan={2}
+              className="sticky top-0 z-20 w-[90px] min-w-[90px] border border-[#9db3c4] bg-[#063b67] p-0 text-center align-middle"
+            >
+              <div className="relative z-10 flex h-full min-h-[50px] flex-col items-center justify-center px-1 text-center text-[9px] font-bold text-white leading-tight">
+                <span>Total</span>
+                <span>Deduction</span>
+              </div>
+            </th>
+
+            {/* Net Salary */}
+            <th
+              rowSpan={2}
+              className="sticky top-0 z-20 w-[85px] min-w-[85px] border border-[#9db3c4] bg-[#063b67] p-0 text-center align-middle"
+            >
+              <div className="relative z-10 flex h-full min-h-[50px] flex-col items-center justify-center px-1 text-center text-[9px] font-bold text-white leading-tight">
+                <span>Net</span>
+                <span>Salary</span>
               </div>
             </th>
           </tr>
@@ -167,7 +291,7 @@ const AttendanceTable = ({ attendance = [] }) => {
             {attendanceDays.map((day) => (
               <th
                 key={day}
-                className="h-[24px] w-[28px] min-w-[28px] border border-[#9db3c4] bg-[#063b67] p-0 text-center align-middle text-[9px] font-bold text-white"
+                className="sticky top-[25px] z-20 h-[24px] w-[28px] min-w-[28px] border border-[#9db3c4] bg-[#063b67] p-0 text-center align-middle text-[9px] font-bold text-white"
               >
                 {day}
               </th>
@@ -184,7 +308,6 @@ const AttendanceTable = ({ attendance = [] }) => {
             attendanceDays={attendanceDays}
           />
         </tbody>
-
       </table>
     </div>
   );
