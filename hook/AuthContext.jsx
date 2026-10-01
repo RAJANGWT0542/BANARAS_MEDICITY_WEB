@@ -63,6 +63,7 @@ export const AuthProvider = ({ children }) => {
     const [profileData, setProfileData] = useState(null)
     const [allEmployees, setAllEmployees] = useState([])
     const [download, setDownload] = useState(false);
+    const [downloadExcel,setDownloadExcel] = useState(false)
     const [isDownloading, setIsDownloading] = useState(false);
     const [attendanceMonth, setAttendanceMonth] = useState(9);
     const [attendanceYear, setAttendanceYear] = useState(2026);
@@ -286,6 +287,7 @@ export const AuthProvider = ({ children }) => {
                 profileData, setProfileData,
                 allEmployees, setAllEmployees,
                 download, setDownload,
+                downloadExcel,setDownloadExcel,
                 isDownloading, setIsDownloading,
                 attendanceMonth, setAttendanceMonth,
                 attendanceYear, setAttendanceYear,

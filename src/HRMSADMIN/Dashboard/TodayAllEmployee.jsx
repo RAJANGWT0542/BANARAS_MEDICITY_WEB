@@ -256,11 +256,11 @@ function TodayAllEmployee() {
                       </div>
                       <div className="min-w-0">
                         <p className="truncate font-semibold text-gray-800">
-                          {employee.EmployeeName ||
+                          {employee.EmployeeName.toUpperCase() ||
                             `${employee.FirstName || ""} ${employee.LastName || ""}`}
                         </p>
                         <p className="truncate text-xs text-gray-500">
-                          {employee.Email || "N/A"}
+                          {employee.Email.toLowerCase() || "N/A"}
                         </p>
                       </div>
                     </div>

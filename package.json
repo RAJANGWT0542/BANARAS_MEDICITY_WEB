@@ -42,7 +42,8 @@
     "recharts": "^3.10.1",
     "sweetalert2": "^11.26.25",
     "tailwindcss": "^4.3.3",
-    "ua-parser-js": "^2.0.10"
+    "ua-parser-js": "^2.0.10",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

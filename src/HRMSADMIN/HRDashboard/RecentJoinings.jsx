@@ -163,7 +163,7 @@ const RecentJoinings = () => {
                 </td>
               </tr>
             ) : employees.length > 0 ? (
-              employees.map((employee) => (
+              employees.slice(0,5).map((employee) => (
                 <tr
                   key={employee.EmployeeId}
                   className="border-t border-slate-100 transition-colors hover:bg-sky-50"

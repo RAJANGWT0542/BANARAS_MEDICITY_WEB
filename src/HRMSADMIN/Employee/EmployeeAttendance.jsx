@@ -103,12 +103,22 @@ const EmployeeAttendance = () => {
       const searchLower = searchVal.toLowerCase();
       filtered = filtered.filter(
         (item) =>
-          String(item?.EmployeeName || '').toLowerCase().includes(searchLower) ||
-          String(item?.EmployeeCode || '').toLowerCase().includes(searchLower) ||
-          String(item?.Email || '').toLowerCase().includes(searchLower) ||
+          String(item?.EmployeeName || '')
+            .toLowerCase()
+            .includes(searchLower) ||
+          String(item?.EmployeeCode || '')
+            .toLowerCase()
+            .includes(searchLower) ||
+          String(item?.Email || '')
+            .toLowerCase()
+            .includes(searchLower) ||
           String(item?.MobileNo || '').includes(searchVal) ||
-          String(item?.DepartmentName || '').toLowerCase().includes(searchLower) ||
-          String(item?.DesignationName || '').toLowerCase().includes(searchLower) ||
+          String(item?.DepartmentName || '')
+            .toLowerCase()
+            .includes(searchLower) ||
+          String(item?.DesignationName || '')
+            .toLowerCase()
+            .includes(searchLower) ||
           getStatusLabel(item).toLowerCase().includes(searchLower)
       );
     }
@@ -250,8 +260,8 @@ const EmployeeAttendance = () => {
             </div>
 
             <div className="min-w-0 flex-1">
-              <h3 className="text-sm md:text-md">
-                {item?.EmployeeName || `${item?.FirstName || ''} ${item?.LastName || ''}`}
+              <h3 className="text-sm md:text-md empName ">
+                {item?.EmployeeName.toUpperCase() || `${item?.FirstName || ''} ${item?.LastName || ''}`}
               </h3>
               <p className="text-sm md:text-md">{item?.EmployeeCode || 'N/A'}</p>
               <p className="text-sm md:text-md">{item?.Email || 'N/A'}</p>
@@ -262,7 +272,9 @@ const EmployeeAttendance = () => {
         {/* Card Body */}
         <div className="px-7 py-2">
           <div className="flex flex-wrap gap-2 mb-2">
-            <span className={`px-4 py-1 rounded-full text-xs ${getAttendanceStyle(attendanceStatus)}`}>
+            <span
+              className={`px-4 py-1 rounded-full text-xs ${getAttendanceStyle(attendanceStatus)}`}
+            >
               {attendanceStatus}
             </span>
             <span className="px-4 py-1 rounded-full text-xs bg-[#c7d0d9]">
@@ -308,134 +320,132 @@ const EmployeeAttendance = () => {
     );
   };
 
-const EmployeeTable = () => (
-  <div className="bg-white rounded-xl border border-blue-200 shadow-sm overflow-hidden">
-    {/* Scrollable wrapper: max height + vertical & horizontal scroll */}
-    <div className="max-h-[calc(100vh-150px)] overflow-y-auto overflow-x-auto">
-      <table className="w-full text-sm border-collapse">
-        {/* Sticky header */}
-        <thead className="sticky top-0 z-10 bg-gray-100">
-          <tr>
-            <th className="text-left px-4 py-3 font-semibold whitespace-nowrap bg-gray-100 border-b border-gray-200">
-              Employee
-            </th>
-            <th className="text-left px-4 py-3 font-semibold whitespace-nowrap bg-gray-100 border-b border-gray-200">
-              Code
-            </th>
-            <th className="text-left px-4 py-3 font-semibold whitespace-nowrap bg-gray-100 border-b border-gray-200">
-              Designation
-            </th>
-            <th className="text-left px-4 py-3 font-semibold whitespace-nowrap bg-gray-100 border-b border-gray-200">
-              Department
-            </th>
-            <th className="text-left px-4 py-3 font-semibold whitespace-nowrap bg-gray-100 border-b border-gray-200">
-              Mobile
-            </th>
-            <th className="text-left px-4 py-3 font-semibold whitespace-nowrap bg-gray-100 border-b border-gray-200">
-              Attendance
-            </th>
-            <th className="text-left px-4 py-3 font-semibold whitespace-nowrap bg-gray-100 border-b border-gray-200">
-              Status
-            </th>
-          </tr>
-        </thead>
+  const EmployeeTable = () => (
+    <div className="bg-white rounded-xl border border-blue-200 shadow-sm overflow-hidden">
+      {/* Scrollable wrapper: max height + vertical & horizontal scroll */}
+      <div className="max-h-[calc(100vh-150px)] overflow-y-auto overflow-x-auto">
+        <table className="w-full text-sm border-collapse">
+          {/* Sticky header */}
+          <thead className="sticky top-0 z-10 bg-gray-100">
+            <tr>
+              <th className="text-left px-4 py-3 font-semibold whitespace-nowrap bg-gray-100 border-b border-gray-200">
+                Employee
+              </th>
+              <th className="text-left px-4 py-3 font-semibold whitespace-nowrap bg-gray-100 border-b border-gray-200">
+                Code
+              </th>
+              <th className="text-left px-4 py-3 font-semibold whitespace-nowrap bg-gray-100 border-b border-gray-200">
+                Designation
+              </th>
+              <th className="text-left px-4 py-3 font-semibold whitespace-nowrap bg-gray-100 border-b border-gray-200">
+                Department
+              </th>
+              <th className="text-left px-4 py-3 font-semibold whitespace-nowrap bg-gray-100 border-b border-gray-200">
+                Mobile
+              </th>
+              <th className="text-left px-4 py-3 font-semibold whitespace-nowrap bg-gray-100 border-b border-gray-200">
+                Attendance
+              </th>
+              <th className="text-left px-4 py-3 font-semibold whitespace-nowrap bg-gray-100 border-b border-gray-200">
+                Status
+              </th>
+            </tr>
+          </thead>
 
-        <tbody>
-          {filteredData.map((item, index) => {
-            const attendanceStatus = getAttendanceLabel(item);
-            const isActive = item?.IsActive;
+          <tbody>
+            {filteredData.map((item, index) => {
+              const attendanceStatus = getAttendanceLabel(item);
+              const isActive = item?.IsActive;
 
-            return (
-              <tr
-                key={item?.EmployeeCode || item?.EmployeeId || index}
-                onClick={() => handleCardClick(item)}
-                className="cursor-pointer border-b border-gray-100 hover:bg-blue-50/50 transition-colors"
-              >
-                {/* Employee */}
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-3 min-w-[220px]">
-                    <div className="relative flex-shrink-0">
-                      <div className="w-9 h-9 rounded-full overflow-hidden bg-gray-200 flex items-center justify-center">
-                        {item?.ProfileImageBase64 ? (
-                          <img
-                            src={`data:${item?.ProfileImageContentType || 'image/jpeg'};base64,${item?.ProfileImageBase64}`}
-                            alt={item?.EmployeeName || 'Employee'}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <span className="text-sm font-bold text-gray-600">
-                            {item?.EmployeeName?.charAt(0)?.toUpperCase() || 'E'}
-                          </span>
-                        )}
+              return (
+                <tr
+                  key={item?.EmployeeCode || item?.EmployeeId || index}
+                  onClick={() => handleCardClick(item)}
+                  className="cursor-pointer border-b border-gray-100 hover:bg-blue-50/50 transition-colors"
+                >
+                  {/* Employee */}
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3 min-w-[220px]">
+                      <div className="relative flex-shrink-0">
+                        <div className="w-9 h-9 rounded-full overflow-hidden bg-gray-200 flex items-center justify-center">
+                          {item?.ProfileImageBase64 ? (
+                            <img
+                              src={`data:${item?.ProfileImageContentType || 'image/jpeg'};base64,${item?.ProfileImageBase64}`}
+                              alt={item?.EmployeeName || 'Employee'}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span className="text-sm font-bold text-gray-600">
+                              {item?.EmployeeName?.charAt(0)?.toUpperCase() || 'E'}
+                            </span>
+                          )}
+                        </div>
+                        <span
+                          className={`absolute right-0 bottom-0 w-2.5 h-2.5 rounded-full border-2 border-white ${
+                            isActive ? 'bg-green-500' : 'bg-red-500'
+                          }`}
+                        />
                       </div>
-                      <span
-                        className={`absolute right-0 bottom-0 w-2.5 h-2.5 rounded-full border-2 border-white ${
-                          isActive ? 'bg-green-500' : 'bg-red-500'
-                        }`}
-                      />
+                      <div className="min-w-0">
+                        <p className="font-semibold text-gray-800 truncate max-w-[200px]">
+                          {item?.EmployeeName || 'N/A'}
+                        </p>
+                        <p className="text-xs text-gray-500 truncate max-w-[200px]">
+                          {item?.Email || '—'}
+                        </p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <p className="font-semibold text-gray-800 truncate max-w-[200px]">
-                        {item?.EmployeeName || 'N/A'}
-                      </p>
-                      <p className="text-xs text-gray-500 truncate max-w-[200px]">
-                        {item?.Email || '—'}
-                      </p>
-                    </div>
-                  </div>
-                </td>
+                  </td>
 
-                {/* Code */}
-                <td className="px-4 py-3 text-gray-700 whitespace-nowrap">
-                  {item?.EmployeeCode || 'N/A'}
-                </td>
+                  {/* Code */}
+                  <td className="px-4 py-3 text-gray-700 whitespace-nowrap">
+                    {item?.EmployeeCode || 'N/A'}
+                  </td>
 
-                {/* Designation */}
-                <td className="px-4 py-3 text-gray-700 whitespace-nowrap">
-                  {item?.DesignationName || 'N/A'}
-                </td>
+                  {/* Designation */}
+                  <td className="px-4 py-3 text-gray-700 whitespace-nowrap">
+                    {item?.DesignationName || 'N/A'}
+                  </td>
 
-                {/* Department */}
-                <td className="px-4 py-3 text-gray-700 whitespace-nowrap">
-                  {item?.DepartmentName || 'N/A'}
-                </td>
+                  {/* Department */}
+                  <td className="px-4 py-3 text-gray-700 whitespace-nowrap">
+                    {item?.DepartmentName || 'N/A'}
+                  </td>
 
-                {/* Mobile */}
-                <td className="px-4 py-3 text-gray-700 whitespace-nowrap">
-                  {item?.MobileNo || 'N/A'}
-                </td>
+                  {/* Mobile */}
+                  <td className="px-4 py-3 text-gray-700 whitespace-nowrap">
+                    {item?.MobileNo || 'N/A'}
+                  </td>
 
-                {/* Attendance */}
-                <td className="px-4 py-3 whitespace-nowrap">
-                  <span
-                    className={`px-3 py-1 rounded-full text-xs font-medium ${getAttendanceStyle(
-                      attendanceStatus
-                    )}`}
-                  >
-                    {attendanceStatus}
-                  </span>
-                </td>
+                  {/* Attendance */}
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-medium ${getAttendanceStyle(
+                        attendanceStatus
+                      )}`}
+                    >
+                      {attendanceStatus}
+                    </span>
+                  </td>
 
-                {/* Active Status */}
-                <td className="px-4 py-3 whitespace-nowrap">
-                  <span
-                    className={`px-3 py-1 rounded-full text-xs font-medium ${
-                      isActive
-                        ? 'bg-green-100 text-green-700'
-                        : 'bg-red-100 text-red-700'
-                    }`}
-                  >
-                    {isActive ? 'Active' : 'Inactive'}
-                  </span>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                  {/* Active Status */}
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-medium ${
+                        isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                      }`}
+                    >
+                      {isActive ? 'Active' : 'Inactive'}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
-  </div>
-);
+  );
 
   // FILTER OPTION
   const FilterOption = ({ label, options, selected, onSelect }) => (
@@ -637,9 +647,7 @@ const EmployeeTable = () => (
                 onClick={() => setViewMode('card')}
                 title="Card view"
                 className={`flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium transition ${
-                  viewMode === 'card'
-                    ? 'bg-[#032e40] text-white'
-                    : 'text-gray-600 hover:bg-gray-50'
+                  viewMode === 'card' ? 'bg-[#032e40] text-white' : 'text-gray-600 hover:bg-gray-50'
                 }`}
               >
                 <FiGrid size={16} />
@@ -664,9 +672,7 @@ const EmployeeTable = () => (
           </div>
         </div>
 
-        <p className="text-xs text-gray-500 mt-1 ml-1">
-          {filteredData.length} employees found
-        </p>
+        <p className="text-xs text-gray-500 mt-1 ml-1">{filteredData.length} employees found</p>
 
         {/* Employee List */}
         {loading ? (

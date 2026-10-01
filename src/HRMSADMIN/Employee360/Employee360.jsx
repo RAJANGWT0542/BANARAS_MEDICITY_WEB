@@ -57,14 +57,15 @@ const Employee360ProfilePage = () => {
     if (CompanyId && BranchId) fetchEmployees();
   }, [CompanyId, BranchId]);
 
-  /* ---------- Fetch Employee Data on Selected Employee / Month / Year Change ---------- */
+  /* ---------- Fetch Employee Data on Month / Year Change ---------- */
   useEffect(() => {
-    if (selectedEmployee?.EmployeeId) {
-      fetchAttendanceDataemployee360(selectedEmployee.EmployeeId, month, year);
-      fetchStatsdataemployee360(selectedEmployee.EmployeeId, month, year);
-      fetchLeaveBalanceemployee360(selectedEmployee.EmployeeId, year);
+    const empId = selectedEmployee?.EmployeeId || selectedEmployee?.employeeId;
+    if (empId) {
+      fetchAttendanceDataemployee360(empId, month, year);
+      fetchStatsdataemployee360(empId, month, year);
+      fetchLeaveBalanceemployee360(empId, year);
     }
-  }, [selectedEmployee, month, year]);
+  }, [month, year]);
 
   const fetchEmployees = async () => {
     try {
@@ -103,14 +104,20 @@ const Employee360ProfilePage = () => {
 
   /* ---------- Handlers ---------- */
   const handleSelectEmployee = (emp) => {
+    const empId = emp?.EmployeeId || emp?.employeeId;
     setSelectedEmployee(emp);
-    console.log('Selected employee:', emp);
-    fetchAttendanceDataemployee360(emp?.EmployeeId, month, year);
-    fetchStatsdataemployee360(emp?.EmployeeId, month, year);
-    fetchLeaveBalanceemployee360(emp?.EmployeeId, year);
+    setAttendanceSummaryData({});
+    setAttendanceData(null);
+    setLeaveBalance([]);
     setDropdownOpen(false);
     setSearch('');
     setActiveTab('overview');
+
+    if (empId) {
+      fetchAttendanceDataemployee360(empId, month, year);
+      fetchStatsdataemployee360(empId, month, year);
+      fetchLeaveBalanceemployee360(empId, year);
+    }
   };
 
   const fetchStatsdataemployee360 = async (employeeId, m = month, y = year) => {
@@ -355,7 +362,7 @@ const Employee360ProfilePage = () => {
               onEdit={() => console.log('Edit Profile')}
               onDownload={() => console.log('Download Profile')}
               onMore={() => console.log('More options')}
-              employeeId={selectedEmployee.EmployeeId}
+              employeeId={selectedEmployee?.EmployeeId || selectedEmployee?.employeeId}
             />
 
             {/* Summary Cards */}
@@ -371,7 +378,7 @@ const Employee360ProfilePage = () => {
               <StatCard
                 icon="₹"
                 title="Total Earnings (YTD)"
-                value={`₹ ${attendanceData?.TotalEarnings.toLocaleString('en-IN')}`}
+                value={`₹ ${attendanceData?.TotalEarnings.toLocaleString('en-IN') || 0}`}
                 // subtitle={`Avg. Monthly: ₹ ${salary.monthlyAverage.toLocaleString('en-IN')}`}
                 iconBg="bg-emerald-100"
                 iconColor="text-emerald-600"
@@ -379,7 +386,7 @@ const Employee360ProfilePage = () => {
               <StatCard
                 icon="▣"
                 title="Total Deductions (YTD)"
-                value={`₹ ${attendanceData?.TotalDeductions.toLocaleString('en-IN')}`}
+                value={`₹ ${attendanceData?.TotalDeductions.toLocaleString('en-IN') || 0}`}
                 subtitle="Tax, PF, ESI etc."
                 iconBg="bg-rose-100"
                 iconColor="text-rose-600"
@@ -387,7 +394,7 @@ const Employee360ProfilePage = () => {
               <StatCard
                 icon="▣"
                 title="Leave Taken (YTD)"
-                value={`${attendanceData?.LeaveDays} Days`}
+                value={`${attendanceData?.LeaveDays ||0} Days`}
                 // subtitle={`of ${attendanceData?.leaveAllowance} Days`}
                 iconBg="bg-violet-100"
                 iconColor="text-violet-600"
@@ -398,7 +405,13 @@ const Employee360ProfilePage = () => {
             {/* Main Dashboard */}
             <section className="grid grid-cols-1 gap-3 xl:grid-cols-3">
               <AttendanceSummary attendance={attendanceSummaryData || {}} />
-              <SalaryDetails  employeeId={selectedEmployee?.EmployeeId} companyId={CompanyId} branchIds={BranchId} />
+              <SalaryDetails
+                employeeId={selectedEmployee?.EmployeeId || selectedEmployee?.employeeId}
+                companyId={CompanyId}
+                branchIds={BranchId}
+                month={month}
+                year={year}
+              />
               <LeaveBalance
                 leaveBalance={leaveBalance}
                 onViewAll={() => setActiveTab('leave')}

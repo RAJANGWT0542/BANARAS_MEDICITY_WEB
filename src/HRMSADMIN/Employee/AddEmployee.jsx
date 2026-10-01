@@ -32,7 +32,9 @@ import {
 import { useAuth } from '../../../hook/AuthContext';
 
 const AddEmployee = () => {
-  useEffect(()=>{window.scrollTo(0,0)},[])
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
   const navigate = useNavigate();
   const { user } = useAuth();
   const companyId = user?.CompanyId;
@@ -44,7 +46,7 @@ const AddEmployee = () => {
   const [currentStep, setCurrentStep] = useState(0);
   const [responseData, setResponseData] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
-  const [isSameAsJoining, setIsSameAsJoining] = useState(false);
+  const [isSameAsJoining, setIsSameAsJoining] = useState(true);
 
   // Data states
   const [companyData, setCompanyData] = useState([]);
@@ -144,7 +146,6 @@ const AddEmployee = () => {
     } else {
       setDesignationData([]);
       setSelectedDesignation(null);
-   
     }
   }, [selectedDepartment]);
 
@@ -171,7 +172,8 @@ const AddEmployee = () => {
         setCompanyData(compList);
 
         if (compList.length > 0 && !selectedCompany) {
-          const userComp = compList.find((c) => Number(c.CompanyId) === Number(user?.CompanyId)) || compList[0];
+          const userComp =
+            compList.find((c) => Number(c.CompanyId) === Number(user?.CompanyId)) || compList[0];
           setSelectedCompany(userComp);
           handleInputChange('companyId', userComp.CompanyId);
           fetchBranchData(userComp.CompanyId);
@@ -194,7 +196,8 @@ const AddEmployee = () => {
         const branches = response?.data || [];
         setBranchData(branches);
         if (branches.length > 0 && !selectedBranch) {
-          const userBranch = branches.find((b) => Number(b.BranchId) === Number(user?.BranchId)) || branches[0];
+          const userBranch =
+            branches.find((b) => Number(b.BranchId) === Number(user?.BranchId)) || branches[0];
           setSelectedBranch(userBranch);
           handleInputChange('branchId', userBranch.BranchId);
           fetchDepartmentData(cId, userBranch.BranchId);
@@ -387,8 +390,27 @@ const AddEmployee = () => {
     }
   }, [user]);
 
+  const calculateAgeAtJoining = (dobStr, joiningDateStr) => {
+    if (!dobStr || !joiningDateStr) return null;
+    const dob = new Date(dobStr);
+    const joining = new Date(joiningDateStr);
+    if (isNaN(dob.getTime()) || isNaN(joining.getTime())) return null;
+
+    let age = joining.getFullYear() - dob.getFullYear();
+    const monthDiff = joining.getMonth() - dob.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && joining.getDate() < dob.getDate())) {
+      age--;
+    }
+    return age;
+  };
+
   const handleInputChange = (field, value) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+    const normalized =
+      field === 'email' || field.toLowerCase().includes('email')
+        ? String(value).toLowerCase()
+        : value;
+
+    setFormData((prev) => ({ ...prev, [field]: normalized }));
   };
 
   const formatAadhaar = (text) => {
@@ -399,6 +421,7 @@ const AddEmployee = () => {
   };
 
   const nextStep = () => {
+    if (!validateStep(currentStep)) return;
     if (currentStep < 3) {
       setCurrentStep(currentStep + 1);
     }
@@ -410,64 +433,266 @@ const AddEmployee = () => {
     }
   };
 
-  const validateStep = () => {
+  const validateAllFields = () => {
     const currentRoleId = formData.roleId || selectedRole?.RoleId || selectedRole?.roleId;
     const currentShiftId = formData.shiftId || selectedShift?.ShiftId || selectedShift?.shiftId;
-    const currentCompanyId = selectedCompany?.CompanyId || selectedCompany?.companyId || formData.companyId;
-    const currentBranchId = selectedBranch?.BranchId || selectedBranch?.branchId || formData.branchId;
-    const currentDepartmentId = selectedDepartment?.DepartmentId || selectedDepartment?.departmentId || formData.departmentId;
-    const currentDesignationId = selectedDesignation?.DesignationId || selectedDesignation?.designationId || formData.designationId;
+    const currentCompanyId =
+      selectedCompany?.CompanyId || selectedCompany?.companyId || formData.companyId;
+    const currentBranchId =
+      selectedBranch?.BranchId || selectedBranch?.branchId || formData.branchId;
+    const currentDepartmentId =
+      selectedDepartment?.DepartmentId || selectedDepartment?.departmentId || formData.departmentId;
+    const currentDesignationId =
+      selectedDesignation?.DesignationId ||
+      selectedDesignation?.designationId ||
+      formData.designationId;
 
-    switch (currentStep) {
+    // Step 0 Fields (Personal Info)
+    if (!currentRoleId) {
+      toast.warning('Please select a Role');
+      setCurrentStep(0);
+      return false;
+    }
+    if (!currentShiftId) {
+      toast.warning('Please select a Shift');
+      setCurrentStep(0);
+      return false;
+    }
+    if (!formData.firstName?.trim()) {
+      toast.warning('First Name is required');
+      setCurrentStep(0);
+      return false;
+    }
+    if (!formData.lastName?.trim()) {
+      toast.warning('Last Name is required');
+      setCurrentStep(0);
+      return false;
+    }
+    if (!formData.email?.trim()) {
+      toast.warning('Email Address is required');
+      setCurrentStep(0);
+      return false;
+    }
+    if (!formData.mobileNo?.trim() || formData.mobileNo.length < 10) {
+      toast.warning('Valid 10-digit Mobile Number is required');
+      setCurrentStep(0);
+      return false;
+    }
+    if (!formData.dob) {
+      toast.warning('Date of Birth is required');
+      setCurrentStep(0);
+      return false;
+    }
+    if (!formData.gender) {
+      toast.warning('Gender is required');
+      setCurrentStep(0);
+      return false;
+    }
+    if (!formData.userName?.trim()) {
+      toast.warning('Username is required');
+      setCurrentStep(0);
+      return false;
+    }
+    if (!formData.passwordHash?.trim()) {
+      toast.warning('Password is required');
+      setCurrentStep(0);
+      return false;
+    }
+
+    // Step 1 Fields (Employment Info)
+    if (!currentCompanyId) {
+      toast.warning('Please select a Company');
+      setCurrentStep(1);
+      return false;
+    }
+    if (!currentBranchId) {
+      toast.warning('Please select a Branch');
+      setCurrentStep(1);
+      return false;
+    }
+    if (!currentDepartmentId) {
+      toast.warning('Please select a Department');
+      setCurrentStep(1);
+      return false;
+    }
+    if (!currentDesignationId) {
+      toast.warning('Please select a Designation');
+      setCurrentStep(1);
+      return false;
+    }
+    if (!formData.joiningDate) {
+      toast.warning('Joining Date is required');
+      setCurrentStep(1);
+      return false;
+    }
+    if (!formData.employeeType) {
+      toast.warning('Employee Type is required');
+      setCurrentStep(1);
+      return false;
+    }
+
+    // Age Check (18+)
+    if (formData.dob && formData.joiningDate) {
+      const age = calculateAgeAtJoining(formData.dob, formData.joiningDate);
+      if (age !== null && age < 18) {
+        toast.error(
+          `Employee must be at least 18 years old on joining date (Current age: ${age} years)`
+        );
+        setCurrentStep(1);
+        return false;
+      }
+    }
+
+    // Step 2 Fields (Official IDs)
+    if (!formData.aadhaarNo?.trim() || formData.aadhaarNo.replace(/-/g, '').length !== 12) {
+      toast.warning('Valid 12-digit Aadhaar Number is required');
+      setCurrentStep(2);
+      return false;
+    }
+    if (!formData.panNo?.trim() || formData.panNo.length !== 10) {
+      toast.warning('Valid 10-character PAN Number is required');
+      setCurrentStep(2);
+      return false;
+    }
+
+    return true;
+  };
+
+  const validateStep = (stepToValidate = currentStep) => {
+    const currentRoleId = formData.roleId || selectedRole?.RoleId || selectedRole?.roleId;
+    const currentShiftId = formData.shiftId || selectedShift?.ShiftId || selectedShift?.shiftId;
+    const currentCompanyId =
+      selectedCompany?.CompanyId || selectedCompany?.companyId || formData.companyId;
+    const currentBranchId =
+      selectedBranch?.BranchId || selectedBranch?.branchId || formData.branchId;
+    const currentDepartmentId =
+      selectedDepartment?.DepartmentId || selectedDepartment?.departmentId || formData.departmentId;
+    const currentDesignationId =
+      selectedDesignation?.DesignationId ||
+      selectedDesignation?.designationId ||
+      formData.designationId;
+
+    switch (stepToValidate) {
       case 0:
-        if (
-          !currentRoleId ||
-          !currentShiftId ||
-          !formData.firstName ||
-          !formData.lastName ||
-          !formData.email ||
-          !formData.mobileNo ||
-          !formData.gender ||
-          !formData.dob
-        ) {
-          toast.warning('Please fill all required fields');
+        if (!currentRoleId) {
+          toast.warning('Please select a Role');
           return false;
+        }
+        if (!currentShiftId) {
+          toast.warning('Please select a Shift');
+          return false;
+        }
+        if (!formData.firstName?.trim()) {
+          toast.warning('First Name is required');
+          return false;
+        }
+        if (!formData.lastName?.trim()) {
+          toast.warning('Last Name is required');
+          return false;
+        }
+        if (!formData.email?.trim()) {
+          toast.warning('Email Address is required');
+          return false;
+        }
+        if (!formData.mobileNo?.trim() || formData.mobileNo.length < 10) {
+          toast.warning('Valid 10-digit Mobile Number is required');
+          return false;
+        }
+        if (!formData.dob) {
+          toast.warning('Date of Birth is required');
+          return false;
+        }
+        if (!formData.gender) {
+          toast.warning('Gender is required');
+          return false;
+        }
+        if (!formData.userName?.trim()) {
+          toast.warning('Username is required');
+          return false;
+        }
+        if (!formData.passwordHash?.trim()) {
+          toast.warning('Password is required');
+          return false;
+        }
+        if (formData.dob && formData.joiningDate) {
+          const age = calculateAgeAtJoining(formData.dob, formData.joiningDate);
+          if (age !== null && age < 18) {
+            toast.error(
+              `Employee must be at least 18 years old on joining date (Current age: ${age} years)`
+            );
+            return false;
+          }
         }
         break;
       case 1:
-        if (
-          !currentCompanyId ||
-          !currentBranchId ||
-          !currentDepartmentId ||
-          !currentDesignationId ||
-          !formData.joiningDate ||
-          !formData.employeeType
-        ) {
-          toast.warning('Please fill all required fields');
+        if (!currentCompanyId) {
+          toast.warning('Please select a Company');
           return false;
+        }
+        if (!currentBranchId) {
+          toast.warning('Please select a Branch');
+          return false;
+        }
+        if (!currentDepartmentId) {
+          toast.warning('Please select a Department');
+          return false;
+        }
+        if (!currentDesignationId) {
+          toast.warning('Please select a Designation');
+          return false;
+        }
+        if (!formData.joiningDate) {
+          toast.warning('Joining Date is required');
+          return false;
+        }
+        if (!formData.employeeType) {
+          toast.warning('Employee Type is required');
+          return false;
+        }
+        if (formData.dob && formData.joiningDate) {
+          const age = calculateAgeAtJoining(formData.dob, formData.joiningDate);
+          if (age !== null && age < 18) {
+            toast.error(
+              `Employee must be at least 18 years old on joining date (Current age: ${age} years)`
+            );
+            return false;
+          }
         }
         break;
       case 2:
-        if (!formData.aadhaarNo || !formData.panNo) {
-          toast.warning('Aadhaar and PAN are required');
+        if (!formData.aadhaarNo?.trim() || formData.aadhaarNo.replace(/-/g, '').length !== 12) {
+          toast.warning('Valid 12-digit Aadhaar Number is required');
+          return false;
+        }
+        if (!formData.panNo?.trim() || formData.panNo.length !== 10) {
+          toast.warning('Valid 10-character PAN Number is required');
           return false;
         }
         break;
+      case 3:
+        return validateAllFields();
       default:
-        return true;
+        return validateAllFields();
     }
     return true;
   };
 
   const handleSubmit = async () => {
-    if (!validateStep()) return;
+    if (!validateAllFields()) return;
     setLoading(true);
     try {
       const rawRoleId = formData.roleId || selectedRole?.RoleId || selectedRole?.roleId;
-      const rawCompanyId = selectedCompany?.CompanyId || selectedCompany?.companyId || formData.companyId;
+      const rawCompanyId =
+        selectedCompany?.CompanyId || selectedCompany?.companyId || formData.companyId;
       const rawBranchId = selectedBranch?.BranchId || selectedBranch?.branchId || formData.branchId;
-      const rawDepartmentId = selectedDepartment?.DepartmentId || selectedDepartment?.departmentId || formData.departmentId;
-      const rawDesignationId = selectedDesignation?.DesignationId || selectedDesignation?.designationId || formData.designationId;
+      const rawDepartmentId =
+        selectedDepartment?.DepartmentId ||
+        selectedDepartment?.departmentId ||
+        formData.departmentId;
+      const rawDesignationId =
+        selectedDesignation?.DesignationId ||
+        selectedDesignation?.designationId ||
+        formData.designationId;
       const rawShiftId = formData.shiftId || selectedShift?.ShiftId || selectedShift?.shiftId || 1;
 
       const payload = {
@@ -564,12 +789,14 @@ const AddEmployee = () => {
           icon={<FiUser size={18} />}
           placeholder="Enter first name"
           value={formData.firstName}
+          className="capitalize w-full inputBox py-1 px-2"
           onChange={(e) => handleInputChange('firstName', e.target.value)}
         />
         <FormField
           label="Middle Name"
           icon={<FiUser size={18} />}
           placeholder="Enter middle name"
+          className="capitalize w-full inputBox py-1 px-2"
           value={formData.middleName}
           onChange={(e) => handleInputChange('middleName', e.target.value)}
         />
@@ -578,6 +805,7 @@ const AddEmployee = () => {
           required
           icon={<FiUser size={18} />}
           placeholder="Enter last name"
+          className="capitalize w-full inputBox py-1 px-2"
           value={formData.lastName}
           onChange={(e) => handleInputChange('lastName', e.target.value)}
         />
@@ -589,6 +817,7 @@ const AddEmployee = () => {
           required
           icon={<FiMail size={18} />}
           placeholder="Enter email address"
+          className=" w-full inputBox py-1 px-2"
           type="email"
           value={formData.email}
           onChange={(e) => handleInputChange('email', e.target.value)}
@@ -597,6 +826,7 @@ const AddEmployee = () => {
           label="Personal Email"
           icon={<FiMail size={18} />}
           placeholder="Enter personal email"
+          className=" w-full inputBox py-1 px-2"
           type="email"
           value={formData.personalEmail}
           onChange={(e) => handleInputChange('personalEmail', e.target.value)}
@@ -611,6 +841,7 @@ const AddEmployee = () => {
           placeholder="Enter mobile number"
           type="tel"
           maxLength={10}
+          className="capitalize w-full inputBox py-1 px-2"
           value={formData.mobileNo}
           onChange={(e) => {
             const cleaned = e.target.value.replace(/[^0-9]/g, '');
@@ -625,6 +856,7 @@ const AddEmployee = () => {
           placeholder="Enter alternate mobile"
           type="tel"
           maxLength={10}
+          className="capitalize w-full inputBox py-1 px-2"
           value={formData.alternateMobileNo}
           onChange={(e) => {
             const cleaned = e.target.value.replace(/[^0-9]/g, '');
@@ -643,17 +875,48 @@ const AddEmployee = () => {
           placeholder="Select DOB"
           type="date"
           value={formData.dob}
-          onChange={(e) => handleInputChange('dob', e.target.value)}
+          className="capitalize w-full inputBox py-1 px-2"
+          onChange={(e) => {
+            const selectedDob = e.target.value;
+            handleInputChange('dob', selectedDob);
+            if (formData.joiningDate && selectedDob) {
+              const age = calculateAgeAtJoining(selectedDob, formData.joiningDate);
+              if (age !== null && age < 18) {
+                toast.error(
+                  `Employee must be at least 18 years old on joining date (Current age: ${age} years)`
+                );
+              }
+            }
+          }}
         />
 
-        {/* Gender Select - Searchable */}
-        <SelectTrigger
-          label="Gender"
-          required
-          value={selectedGender}
-          placeholder="Select Gender"
-          onClick={() => setShowGenderModal(true)}
-        />
+        {/* Gender Select - Radio Buttons */}
+        <div className="mb-4">
+          <label className="text-sm font-medium text-gray-700 mb-1.5 block">
+            Gender <span className="text-red-500">*</span>
+          </label>
+          <div className="flex items-center gap-6 h-12 px-2">
+            {genderOptions.map((gender) => (
+              <label
+                key={gender}
+                className="flex items-center gap-2 cursor-pointer text-sm font-medium text-gray-700 hover:text-[#083a6d] transition"
+              >
+                <input
+                  type="radio"
+                  name="gender"
+                  value={gender}
+                  checked={(formData.gender || selectedGender) === gender}
+                  onChange={(e) => {
+                    setSelectedGender(e.target.value);
+                    handleInputChange('gender', e.target.value);
+                  }}
+                  className="w-4 h-4 text-[#083a6d] border-gray-300 focus:ring-[#083a6d] cursor-pointer"
+                />
+                {gender}
+              </label>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -702,6 +965,7 @@ const AddEmployee = () => {
           icon={<FiUser size={18} />}
           placeholder="Enter username"
           value={formData.userName}
+          className="capitalize w-full inputBox py-1 px-2"
           onChange={(e) => handleInputChange('userName', e.target.value)}
         />
         <FormField
@@ -711,6 +975,7 @@ const AddEmployee = () => {
           placeholder="Enter password"
           type={showPassword ? 'text' : 'password'}
           value={formData.passwordHash}
+          className="capitalize w-full inputBox py-1 px-2"
           onChange={(e) => handleInputChange('passwordHash', e.target.value)}
           rightIcon={
             <button
@@ -773,26 +1038,60 @@ const AddEmployee = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <FormField
-          label="Joining Date"
-          required
-          icon={<FiCalendar size={18} />}
-          placeholder="Select joining date"
-          type="date"
-          value={formData.joiningDate}
-          onChange={(e) => {
-            handleInputChange('joiningDate', e.target.value);
-            if (isSameAsJoining) {
-              handleInputChange('confirmationDate', e.target.value);
-            }
-          }}
-        />
+        <div>
+          <FormField
+            label="Joining Date"
+            required
+            icon={<FiCalendar size={18} />}
+            placeholder="Select joining date"
+            type="date"
+            value={formData.joiningDate}
+            className="w-full inputBox py-1 px-2"
+            onChange={(e) => {
+              const selectedJoiningDate = e.target.value;
+              handleInputChange('joiningDate', selectedJoiningDate);
+              if (isSameAsJoining) {
+                handleInputChange('confirmationDate', selectedJoiningDate);
+              }
+              if (!formData.dob) {
+                toast.warning('Please enter Date of Birth first to verify age requirement');
+              } else if (selectedJoiningDate) {
+                const age = calculateAgeAtJoining(formData.dob, selectedJoiningDate);
+                if (age !== null && age < 18) {
+                  toast.error(
+                    `Employee must be at least 18 years old on joining date (Current age: ${age} years)`
+                  );
+                }
+              }
+            }}
+          />
+          {formData.dob &&
+            formData.joiningDate &&
+            (() => {
+              const age = calculateAgeAtJoining(formData.dob, formData.joiningDate);
+              if (age !== null && age < 18) {
+                return (
+                  <p className="text-xs text-red-500 font-medium mt-[-10px] mb-3">
+                    ⚠️ Age at joining date is {age} years. Must be 18 years or older.
+                  </p>
+                );
+              } else if (age !== null) {
+                return (
+                  <p className="text-xs text-green-600 font-medium mt-[-10px] mb-3">
+                    ✓ Age at joining date: {age} years
+                  </p>
+                );
+              }
+              return null;
+            })()}
+        </div>
         <div className="flex flex-col">
           <FormField
             label="Confirmation Date"
             icon={<FiCalendar size={18} />}
             placeholder="Select confirmation date"
             type="date"
+            className="w-full inputBox py-1 px-2"
             value={formData.confirmationDate}
             onChange={(e) => handleInputChange('confirmationDate', e.target.value)}
             disabled={isSameAsJoining}
@@ -847,57 +1146,68 @@ const AddEmployee = () => {
         </p>
       </div>
 
-      <FormField
-        label="Aadhaar Number"
-        required
-        icon={<FiCreditCard size={18} />}
-        placeholder="Enter 12-digit Aadhaar number"
-        maxLength={14}
-        value={formData.aadhaarNo}
-        onChange={(e) => {
-          const formatted = formatAadhaar(e.target.value);
-          handleInputChange('aadhaarNo', formatted);
-        }}
-      />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <FormField
+          label="Aadhaar Number"
+          required
+          icon={<FiCreditCard size={18} />}
+          placeholder="Enter 12-digit Aadhaar number"
+          maxLength={14}
+          inputMode="numeric"
+          autoComplete="off"
+          value={formData.aadhaarNo}
+          className="w-full inputBox py-1 px-2"
+          onChange={(e) => {
+            const formatted = formatAadhaar(e.target.value);
+            handleInputChange('aadhaarNo', formatted);
+          }}
+        />
 
-      <FormField
-        label="PAN Number"
-        required
-        icon={<FiFileText size={18} />}
-        placeholder="Enter PAN number"
-        maxLength={10}
-        value={formData.panNo}
-        onChange={(e) => handleInputChange('panNo', e.target.value.toUpperCase())}
-      />
-
-      <FormField
-        label="UAN Number"
-        icon={<FiShield size={18} />}
-        placeholder="Enter UAN number"
-        value={formData.uanNo}
-        onChange={(e) => handleInputChange('uanNo', e.target.value)}
-      />
-
-      <FormField
-        label="PF Number"
-        icon={<FiBriefcase size={18} />}
-        placeholder="Enter PF number"
-        value={formData.pfNo}
-        onChange={(e) => handleInputChange('pfNo', e.target.value)}
-      />
-
-      <FormField
-        label="ESIC Number"
-        icon={<FiShield size={18} />}
-        placeholder="Enter ESIC number"
-        value={formData.esicNo}
-        onChange={(e) => handleInputChange('esicNo', e.target.value)}
-      />
+        <FormField
+          label="PAN Number"
+          required
+          icon={<FiFileText size={18} />}
+          placeholder="Enter PAN number"
+          maxLength={10}
+          autoCapitalize="characters"
+          autoComplete="off"
+          spellCheck={false}
+          value={formData.panNo}
+          className="w-full inputBox py-1 px-2"
+          onChange={(e) => handleInputChange('panNo', e.target.value.toUpperCase())}
+        />
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <FormField
+          label="UAN Number"
+          icon={<FiShield size={18} />}
+          placeholder="Enter UAN number"
+          value={formData.uanNo}
+          className="w-full inputBox py-1 px-2"
+          onChange={(e) => handleInputChange('uanNo', e.target.value)}
+        />
+        <FormField
+          label="PF Number"
+          icon={<FiBriefcase size={18} />}
+          placeholder="Enter PF number"
+          value={formData.pfNo}
+           className="w-full inputBox py-1 px-2"
+          onChange={(e) => handleInputChange('pfNo', e.target.value)}
+        />
+        <FormField
+          label="ESIC Number"
+          icon={<FiShield size={18} />}
+          placeholder="Enter ESIC number"
+          value={formData.esicNo}
+           className="w-full inputBox py-1 px-2" 
+          onChange={(e) => handleInputChange('esicNo', e.target.value)}
+        />
+      </div>
 
       <div className="bg-[#083a6d] border border-[#083a6d] rounded-lg p-4 mt-4">
         <div className="flex items-start gap-2">
           <FiInfo className="text-[#083a6d] mt-0.5" size={16} />
-          <p className="text-sm textColor">
+          <p className="text-sm !text-white">
             Profile photo and signature can be added after employee creation
           </p>
         </div>
@@ -992,12 +1302,12 @@ const AddEmployee = () => {
         {/* Header */}
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-3">
-            <button
+            {/* <button
               onClick={() => navigate(-1)}
               className="p-2 hover:bg-gray-200 rounded-lg transition"
             >
               <FiChevronLeft size={20} />
-            </button>
+            </button> */}
             <h1 className="text-lg font-bold text-gray-800">Add Employee</h1>
           </div>
           <div className="text-sm text-gray-500">Step {Math.min(currentStep + 1, 5)} of 5</div>
@@ -1008,12 +1318,15 @@ const AddEmployee = () => {
           <StepIndicator
             currentPosition={currentStep}
             labels={labels}
-            onPress={(position) => setCurrentStep(position)}
+            onPress={(position) => {
+              if (position > currentStep && !validateStep(currentStep)) return;
+              setCurrentStep(position);
+            }}
           />
         )}
 
         {/* Form Content */}
-        <div className="bg-white rounded-xl shadow-lg p-6">
+        <div className=" p-6">
           {currentStep === 0 && renderStep1()}
           {currentStep === 1 && renderStep2()}
           {currentStep === 2 && renderStep3()}
@@ -1023,11 +1336,11 @@ const AddEmployee = () => {
 
         {/* Navigation Buttons */}
         {currentStep < 4 && (
-          <div className="flex justify-between gap-4 mt-6">
+          <div className="flex justify-between gap-4 mt-6 mx-5">
             {currentStep > 0 && (
               <button
                 onClick={prevStep}
-                className="px-6 py-3 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition"
+                className="px-6 py-3 border pointer border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-200 transition"
               >
                 Previous
               </button>
@@ -1035,7 +1348,7 @@ const AddEmployee = () => {
             <button
               onClick={currentStep === 3 ? handleSubmit : nextStep}
               disabled={loading}
-              className={`px-6 py-3 rounded-lg text-white font-medium transition ${
+              className={`px-6 py-3 rounded-lg text-white addButton font-medium transition ${
                 loading ? 'bg-[#083a6d] cursor-not-allowed' : 'bg-[#083a6d] hover:bg-[#083a6d]'
               } ${currentStep === 0 ? 'ml-auto' : ''}`}
             >
@@ -1114,26 +1427,7 @@ const AddEmployee = () => {
           setShiftSearch('');
         }}
         searchRef={shiftSearchRef}
-        getDisplayLabel={(shift) =>
-          `${shift.ShiftName} (${shift.StartTime} - ${shift.EndTime})`
-        }
-      />
-
-      <SearchableSelect
-        isOpen={showGenderModal}
-        onClose={() => setShowGenderModal(false)}
-        title="Select Gender"
-        searchValue={genderSearch}
-        onSearchChange={setGenderSearch}
-        items={getFilteredGenders()}
-        onSelect={(gender) => {
-          setSelectedGender(gender);
-          handleInputChange('gender', gender);
-          setShowGenderModal(false);
-          setGenderSearch('');
-        }}
-        searchRef={genderSearchRef}
-        displayKey=""
+        getDisplayLabel={(shift) => `${shift.ShiftName} (${shift.StartTime} - ${shift.EndTime})`}
       />
 
       <SearchableSelect
@@ -1292,7 +1586,14 @@ const SearchableSelect = ({
             <div className="space-y-1">
               {items.map((item, idx) => (
                 <button
-                  key={item.id || item.ShiftId || item.RoleId || item.DepartmentId || item.DesignationId || idx}
+                  key={
+                    item.id ||
+                    item.ShiftId ||
+                    item.RoleId ||
+                    item.DepartmentId ||
+                    item.DesignationId ||
+                    idx
+                  }
                   onClick={() => onSelect(item)}
                   className="w-full text-left px-4 py-2.5 hover:bg-[#4189d181] hover:text-white rounded-lg transition flex items-center gap-3 group"
                 >
@@ -1300,8 +1601,8 @@ const SearchableSelect = ({
                     {typeof item === 'string'
                       ? item
                       : getDisplayLabel
-                      ? getDisplayLabel(item)
-                      : item[displayKey]}
+                        ? getDisplayLabel(item)
+                        : item[displayKey]}
                   </span>
                 </button>
               ))}
@@ -1341,7 +1642,7 @@ const FormField = ({ label, required = false, icon, rightIcon, onRightIconClick,
     </div>
     <div className="flex">
       <input
-        className={`flex-1 h-12 px-4 border capitalize border-gray-300 rounded-lg focus:ring-2 focus:ring-[#083a6d] focus:border-transparent outline-none transition ${
+        className={`flex-1 h-12 px-4 border  border-gray-300 rounded-lg focus:ring-2 focus:ring-[#083a6d] focus:border-transparent outline-none transition ${
           rightIcon ? 'rounded-r-none' : ''
         }`}
         {...props}

@@ -5,7 +5,7 @@ import { getEmployeeLeaveApplications } from '../../app/features/LeaveRequest/le
 import { useAuth } from '../../../hook/AuthContext';
 import { Link, useLocation } from 'react-router-dom';
 import { FcLeave } from 'react-icons/fc';
-import { FaLaptop, FaCheckCircle, FaSignOutAlt, FaSearch } from 'react-icons/fa';
+import { FaLaptop, FaCheckCircle, FaSignOutAlt, FaSearch, FaFilePdf, FaFileExcel, FaChevronDown } from 'react-icons/fa';
 import {
   getDepartments,
   getEmployeeDeatilsByEmployeeId,
@@ -31,6 +31,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
     setProfileData,
     user,
     setDownload,
+    setDownloadExcel,
     isDownloading,
     attendanceMonth,
     setAttendanceMonth,
@@ -54,6 +55,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
   const [checkInModalOpen, setCheckInModalOpen] = useState(false);
   const [hasCheckedIn, setHasCheckedIn] = useState(false);
   const [hasCheckedOut, setHasCheckedOut] = useState(false);
+  const [downloadDropdownOpen, setDownloadDropdownOpen] = useState(false);
 
   // Fetch leave applications & attendance
   useEffect(() => {
@@ -242,20 +244,57 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
               <span>{selectedDepartment?.DepartmentName || '-- Select Department--'}</span>
             </button>
 
-            <button
-              onClick={() => setDownload(true)}
-              disabled={isDownloading}
-              className="addButton px-4 py-2 text-xs font-semibold text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
-            >
-              {isDownloading ? (
+            <div className="relative">
+              <button
+                onClick={() => setDownloadDropdownOpen((prev) => !prev)}
+                disabled={isDownloading}
+                className="addButton px-4 py-2 text-xs font-semibold text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+              >
+                {isDownloading ? (
+                  <>
+                    <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <span>Downloading...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{isDutyRoasterPage ? 'Download Duty Roster' : 'Download Attendance Report'}</span>
+                    <FaChevronDown className={`text-white text-[10px] transition-transform ${downloadDropdownOpen ? 'rotate-180' : ''}`} />
+                  </>
+                )}
+              </button>
+
+              {downloadDropdownOpen && (
                 <>
-                  <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Downloading...</span>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setDownloadDropdownOpen(false)}
+                  />
+                  <div className="absolute right-0 mt-1 w-44 bg-white border border-gray-200 rounded-md shadow-lg z-50 overflow-hidden text-xs">
+                    <button
+                      onClick={() => {
+                        setDownload(true);
+                        setDownloadDropdownOpen(false);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2.5 text-left text-gray-700 hover:bg-gray-100 hover:text-red-600 transition-colors font-medium border-b border-gray-100 cursor-pointer"
+                    >
+                      <FaFilePdf className="text-red-500 text-sm" />
+                      <span>Download PDF</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setDownloadExcel(true);
+                        setDownloadDropdownOpen(false);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2.5 text-left text-gray-700 hover:bg-gray-100 hover:text-green-600 transition-colors font-medium cursor-pointer"
+                    >
+                      <FaFileExcel className="text-green-600 text-sm" />
+                      <span>Download Excel</span>
+                    </button>
+                  </div>
                 </>
-              ) : (
-                <span>{isDutyRoasterPage ? 'Download Duty Roster' : 'Download Attendance Report'}</span>
               )}
-            </button>
+            </div>
           </div>
         )}
 
@@ -274,7 +313,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
               </span>
             )}
           </Link>
-        <Link
+        {/* <Link
           to="/work-from-home-applications"
           className="relative p-2 rounded-full bgColor text-gray-600 transition-colors pointer"
          >
@@ -285,7 +324,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
               {wfhRead > 99 ? '99+' : wfhRead}
             </span>
           )}
-        </Link>
+        </Link> */}
         {/* Notification */}
         <Link
           to="/employee-leave-application"

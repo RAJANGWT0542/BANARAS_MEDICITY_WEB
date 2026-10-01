@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from "react";
-import html2canvas from "html2canvas";
-import jsPDF from "jspdf";
-import AttendanceHeader from "./AttendanceHeader";
-import AttendanceTable from "./AttendanceTable";
-import AttendanceFooter from "./AttendanceFooter";
-import { getMonthlyAttendanceReportApi } from "../../../../Api/hrms";
-import { useAuth } from "../../../../hook/AuthContext";
-
+import { useEffect, useRef, useState } from 'react';
+import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
+import AttendanceHeader from './AttendanceHeader';
+import AttendanceTable from './AttendanceTable';
+import AttendanceFooter from './AttendanceFooter';
+import { getMonthlyAttendanceReportApi } from '../../../../Api/hrms';
+import { useAuth } from '../../../../hook/AuthContext';
+import {downloadAttendanceExcel} from './xlsx'
 
 
 const EmployeeAttendanceReport = () => {
@@ -17,9 +17,11 @@ const EmployeeAttendanceReport = () => {
     attendanceYear,
     selectedDepartment,
     user,
+    setDownloadExcel,
+    downloadExcel,
     setIsDownloading: setIsDownloadingContext,
   } = useAuth();
-
+  const [salaryByEmployeeId,setSalaryByEmployeeId] = useState({});
   const [attendance, setAttendance] = useState([]);
   const [summary, setSummary] = useState(null);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -29,7 +31,7 @@ const EmployeeAttendanceReport = () => {
   const updateDownloadingState = (val) => {
     setIsDownloading(val);
 
-    if (typeof setIsDownloadingContext === "function") {
+    if (typeof setIsDownloadingContext === 'function') {
       setIsDownloadingContext(val);
     }
   };
@@ -48,64 +50,85 @@ const EmployeeAttendanceReport = () => {
     }
   }, [download, attendance.length, isDownloading]);
 
+  useEffect(()=>{
+    if(downloadExcel){
+      handleExcelDownload()
+      setDownloadExcel(false)
+    }
+  },[downloadExcel])
+
   const handleData = async () => {
     try {
       const payload = {
-        companyId: user?.CompanyId ,
-        branchId: user?.BranchId ,
+        companyId: user?.CompanyId,
+        branchId: user?.BranchId,
         month: attendanceMonth,
         year: attendanceYear,
         departmentId: selectedDepartment?.DepartmentId || null,
       };
 
-      console.log("ATTENDANCE API PAYLOAD:", payload);
+      console.log('ATTENDANCE API PAYLOAD:', payload);
       const response = await getMonthlyAttendanceReportApi(payload);
-      console.log("FULL RESPONSE:", response);
-
+      // console.log('FULL RESPONSE:', response);
       const employees = response?.data?.employees ?? [];
-
       const apiSummary = response?.data?.summary ?? null;
-
-      console.log("EMPLOYEE RECORDS:", employees);
-
-      console.log("TOTAL EMPLOYEES:", employees.length);
-
-      console.log("SUMMARY:", apiSummary);
-
+      // console.log('EMPLOYEE RECORDS:', employees);
+      // console.log('TOTAL EMPLOYEES:', employees.length);
+      // console.log('SUMMARY:', apiSummary);
       setAttendance(employees);
-
       setSummary(apiSummary);
+      setSalaryByEmployeeId({})
     } catch (error) {
-      console.error("Error fetching attendance data:", error);
-
+      console.error('Error fetching attendance data:', error);
       setAttendance([]);
-
       setSummary(null);
+      setSalaryByEmployeeId({})
+
+    }
+  };
+
+  const handleExcelDownload = () => {
+    if (!attendance.length) {
+      alert('Attendance data is not available.');
+      return;
+    }
+    try {
+      updateDownloadingState(true);
+      console.log('Starting Excel download...');
+      console.log('Attendance data:', attendance);
+      console.log('Salary data:', salaryByEmployeeId);
+      downloadAttendanceExcel({
+        attendance: attendance,
+        salaryByEmployeeId: salaryByEmployeeId,
+        summary: summary,
+        salaryMonth: attendanceMonth || 9,
+        salaryYear: attendanceYear || 2026,
+      });
+      console.log('Excel download completed.');
+    } catch (error) {
+      console.error('Excel download error:', error);
+      alert('Unable to download Excel sheet. Please try again.');
+    } finally {
+      updateDownloadingState(false);
     }
   };
 
   const handleDownload = async () => {
     const element = attendanceSheetRef.current;
-
     if (!element) {
-      console.error("Attendance sheet element not found.");
-
+      console.error('Attendance sheet element not found.');
       return;
     }
-
     if (!attendance.length) {
-      console.warn("Attendance data is not available.");
-
+      console.warn('Attendance data is not available.');
       return;
     }
 
     try {
       updateDownloadingState(true);
-
       await new Promise((resolve) => setTimeout(resolve, 500));
-
-      const tableElement = element.querySelector("table");
-      const scrollContainers = element.querySelectorAll(".overflow-x-auto");
+      const tableElement = element.querySelector('table');
+      const scrollContainers = element.querySelectorAll('.overflow-x-auto');
 
       let maxScrollWidth = element.scrollWidth;
 
@@ -113,7 +136,7 @@ const EmployeeAttendanceReport = () => {
         maxScrollWidth = Math.max(
           maxScrollWidth,
           tableElement.scrollWidth,
-          tableElement.offsetWidth,
+          tableElement.offsetWidth
         );
       }
 
@@ -123,186 +146,124 @@ const EmployeeAttendanceReport = () => {
 
       const contentWidth = Math.max(maxScrollWidth, 1450);
 
-      const contentHeight = Math.max(
-        element.scrollHeight,
-        element.offsetHeight,
-      );
+      const contentHeight = Math.max(element.scrollHeight, element.offsetHeight);
 
-      console.log("Content size for PDF:", contentWidth, contentHeight);
+      console.log('Content size for PDF:', contentWidth, contentHeight);
 
       const canvas = await html2canvas(element, {
         scale: 2.5,
-
         useCORS: true,
-
         allowTaint: true,
-
-        backgroundColor: "#ffffff",
-
+        backgroundColor: '#ffffff',
         logging: false,
-
         scrollX: 0,
-
         scrollY: 0,
-
         width: contentWidth,
-
         height: contentHeight,
-
         windowWidth: contentWidth + 100,
-
         windowHeight: contentHeight + 100,
-
         onclone: (clonedDocument) => {
-          const clonedElement = clonedDocument.querySelector(
-            "[data-attendance-sheet]",
-          );
+          const clonedElement = clonedDocument.querySelector('[data-attendance-sheet]');
 
           if (!clonedElement) {
             return;
           }
-
-
-          clonedElement.style.width = contentWidth + "px";
-
-          clonedElement.style.minWidth = contentWidth + "px";
-
-          clonedElement.style.maxWidth = "none";
-
-          const clonedScrollContainers =
-            clonedElement.querySelectorAll(".overflow-x-auto");
-
+          clonedElement.style.width = contentWidth + 'px';
+          clonedElement.style.minWidth = contentWidth + 'px';
+          clonedElement.style.maxWidth = 'none';
+          const clonedScrollContainers = clonedElement.querySelectorAll('.overflow-x-auto');
           clonedScrollContainers.forEach((container) => {
-            container.style.overflow = "visible";
-
-            container.style.overflowX = "visible";
-
-            container.style.width = contentWidth + "px";
-
-            container.style.minWidth = contentWidth + "px";
-
-            container.style.maxWidth = "none";
+            container.style.overflow = 'visible';
+            container.style.overflowX = 'visible';
+            container.style.width = contentWidth + 'px';
+            container.style.minWidth = contentWidth + 'px';
+            container.style.maxWidth = 'none';
           });
 
-          const clonedTables = clonedElement.querySelectorAll("table");
+          const clonedTables = clonedElement.querySelectorAll('table');
 
           clonedTables.forEach((tbl) => {
-            tbl.style.width = "100%";
-
-            tbl.style.minWidth = contentWidth + "px";
-
-            tbl.style.maxWidth = "none";
+            tbl.style.width = '100%';
+            tbl.style.minWidth = contentWidth + 'px';
+            tbl.style.maxWidth = 'none';
           });
-
-          const stickyElements = clonedElement.querySelectorAll(
-            ".sticky, [class*='sticky']",
-          );
-
+          const stickyElements = clonedElement.querySelectorAll(".sticky, [class*='sticky']");
           stickyElements.forEach((item) => {
-            item.style.position = "static";
-
-            item.style.right = "auto";
-
-            item.style.left = "auto";
-
-            item.style.zIndex = "auto";
+            item.style.position = 'static';
+            item.style.right = 'auto';
+            item.style.left = 'auto';
+            item.style.zIndex = 'auto';
           });
-
-          const allElements = clonedElement.querySelectorAll("*");
-
+          const allElements = clonedElement.querySelectorAll('*');
           allElements.forEach((item) => {
-            const computedStyle =
-              clonedDocument.defaultView.getComputedStyle(item);
-
+            const computedStyle = clonedDocument.defaultView.getComputedStyle(item);
             const properties = [
-              "color",
-              "backgroundColor",
-              "borderColor",
-              "borderTopColor",
-              "borderRightColor",
-              "borderBottomColor",
-              "borderLeftColor",
+              'color',
+              'backgroundColor',
+              'borderColor',
+              'borderTopColor',
+              'borderRightColor',
+              'borderBottomColor',
+              'borderLeftColor',
             ];
 
             properties.forEach((property) => {
               const value = computedStyle[property];
 
-              if (value && value.includes("oklch")) {
-                if (property === "color") {
-                  item.style.color = "#000000";
-                } else if (property === "backgroundColor") {
-                  item.style.backgroundColor = "#ffffff";
+              if (value && value.includes('oklch')) {
+                if (property === 'color') {
+                  item.style.color = '#000000';
+                } else if (property === 'backgroundColor') {
+                  item.style.backgroundColor = '#ffffff';
                 } else {
-                  item.style[property] = "#d0d7dc";
+                  item.style[property] = '#d0d7dc';
                 }
               }
             });
           });
 
-          clonedElement.style.backgroundColor = "#ffffff";
+          clonedElement.style.backgroundColor = '#ffffff';
         },
       });
 
-      console.log("Canvas:", canvas.width, canvas.height);
-
-      const imageData = canvas.toDataURL("image/png");
-
+      console.log('Canvas:', canvas.width, canvas.height);
+      const imageData = canvas.toDataURL('image/png');
       const pixelsToMm = 25.4 / 96;
-
       const pdfWidth = contentWidth * pixelsToMm;
-
       const pdfHeight = contentHeight * pixelsToMm;
-
-      console.log("PDF size:", pdfWidth, pdfHeight);
-
+      console.log('PDF size:', pdfWidth, pdfHeight);
       const pdf = new jsPDF({
-        orientation: pdfWidth >= pdfHeight ? "landscape" : "portrait",
-
-        unit: "mm",
-
+        orientation: pdfWidth >= pdfHeight ? 'landscape' : 'portrait',
+        unit: 'mm',
         format: [pdfWidth, pdfHeight],
-
         compress: false,
       });
-
-      pdf.addImage(
-        imageData,
-        "PNG",
-        0,
-        0,
-        pdfWidth,
-        pdfHeight,
-        undefined,
-        "NONE",
-      );
+      pdf.addImage(imageData, 'PNG', 0, 0, pdfWidth, pdfHeight, undefined, 'NONE');
 
       const MONTH_NAMES = [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
+        'January',
+        'February',
+        'March',
+        'April',
+        'May',
+        'June',
+        'July',
+        'August',
+        'September',
+        'October',
+        'November',
+        'December',
       ];
 
-      const monthName =
-        MONTH_NAMES[(Number(attendanceMonth) || 9) - 1] || "September";
+      const monthName = MONTH_NAMES[(Number(attendanceMonth) || 9) - 1] || 'September';
 
-      pdf.save(
-        `Employee-Attendance-Sheet-${monthName}-${attendanceYear || 2026}.pdf`,
-      );
+      pdf.save(`Employee-Attendance-Sheet-${monthName}-${attendanceYear || 2026}.pdf`);
 
-      console.log("Attendance sheet downloaded successfully.");
+      console.log('Attendance sheet downloaded successfully.');
     } catch (error) {
-      console.error("Error while downloading attendance sheet:", error);
+      console.error('Error while downloading attendance sheet:', error);
 
-      alert("Unable to download attendance sheet. Please try again.");
+      alert('Unable to download attendance sheet. Please try again.');
     } finally {
       updateDownloadingState(false);
     }

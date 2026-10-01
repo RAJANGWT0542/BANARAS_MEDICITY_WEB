@@ -202,9 +202,9 @@ function TodayAbsentEmployee() {
                   Check-In
                 </th>
                 <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 font-semibold whitespace-nowrap">
+                {/* <th className="px-4 py-3 font-semibold whitespace-nowrap">
                   Work Mode
-                </th>
+                </th> */}
                 <th className="px-4 py-3 font-semibold">Joined</th>
               </tr>
             </thead>
@@ -245,11 +245,11 @@ function TodayAbsentEmployee() {
                       </div>
                       <div className="min-w-0">
                         <p className="truncate font-semibold text-gray-800">
-                          {employee.EmployeeName ||
+                          {employee.EmployeeName.toUpperCase() ||
                             `${employee.FirstName || ""} ${employee.LastName || ""}`}
                         </p>
                         <p className="truncate text-xs text-gray-500">
-                          {employee.Email || "N/A"}
+                          {employee.Email.toLowerCase() || "N/A"}
                         </p>
                       </div>
                     </div>
@@ -286,9 +286,9 @@ function TodayAbsentEmployee() {
                     </span>
                   </td>
 
-                  <td className="px-4 py-3 text-gray-700">
+                  {/* <td className="px-4 py-3 text-gray-700">
                     {employee.WorkMode || "—"}
-                  </td>
+                  </td> */}
 
                   <td className="px-4 py-3 text-gray-700 whitespace-nowrap">
                     {employee.JoiningDate

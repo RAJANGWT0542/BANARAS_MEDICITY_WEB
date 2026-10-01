@@ -28,7 +28,7 @@ import { useAuth } from '../../../hook/AuthContext';
 const UpdateEmployee = ({ selectedEmployee, onClose }) => {
   const navigate = useNavigate();
   const { employeeId: routeEmployeeId } = useParams();
-  const { user } = useAuth();
+  const { user,refreshApp } = useAuth();
 
   const employeeId = selectedEmployee?.EmployeeId || routeEmployeeId;
 
@@ -473,6 +473,7 @@ const UpdateEmployee = ({ selectedEmployee, onClose }) => {
 
       const response = await updateEmployeeByEmployeeId(payload);
       if (response?.status === 1 || response?.status === '1') {
+        refreshApp()
         toast.success(response?.message || 'Employee updated successfully!');
         setResponseData(response?.data || null);
         setCurrentStep(4);

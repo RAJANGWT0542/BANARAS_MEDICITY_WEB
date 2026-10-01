@@ -20,7 +20,7 @@ import EmployeeDetails from './EmployeeDetails';
 import ActiveDeactiveEmployee from './ActiveDeactiveEmployee';
 
 function EmployeeList() {
-  const { user,globalSearch } = useAuth();
+  const { user,globalSearch,refreshKey } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
   const [allemployeeData, setEmployeeData] = useState([]);
@@ -40,10 +40,9 @@ function EmployeeList() {
 
   useEffect(() => {
     allEmployeesList();
-  }, [companyId, branchId]);
+  }, [companyId, branchId,refreshKey]);
 
   useEffect(() => {
-    // Extract unique departments for filter
     const deptList = [...new Set(allemployeeData.map((emp) => emp.DepartmentName))];
     setDepartments(['All', ...deptList]);
   }, [allemployeeData]);
@@ -262,7 +261,7 @@ function EmployeeList() {
                                 className="w-full h-full object-cover"
                               />
                             ) : (
-                              <span className="!text-white text-xs">
+                              <span className="!text-white text-xs empName">
                                 {emp?.EmployeeName?.charAt(0)?.toUpperCase() || 'U'}
                               </span>
                             )}
@@ -270,10 +269,8 @@ function EmployeeList() {
 
                           {/* Employee Details */}
                           <div>
-                            <p className="font-medium text-gray-800 text-sm">{emp?.EmployeeName}</p>
-
-                            <p className="text-xs text-gray-500">{emp?.Email}</p>
-
+                            <p className="font-medium text-gray-800 text-sm ">{emp?.EmployeeName.toUpperCase()}</p>
+                            <p className="text-xs text-gray-500">{emp?.Email.toLowerCase()}</p>
                             <span className="text-[10px]">{emp?.EmployeeCode}</span>
                           </div>
                         </div>
