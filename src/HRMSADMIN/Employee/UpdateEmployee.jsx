@@ -22,6 +22,7 @@ import {
   getDesignations,
   getEmployeeDeatilsByEmployeeId,
   updateEmployeeByEmployeeId,
+  getAllShifts,
 } from '../../../Api/hrms';
 import { useAuth } from '../../../hook/AuthContext';
 
@@ -44,25 +45,30 @@ const UpdateEmployee = ({ selectedEmployee, onClose }) => {
   // Data states
   const [departmentData, setDepartmentData] = useState([]);
   const [designationData, setDesignationData] = useState([]);
+  const [shiftData, setShiftData] = useState([]);
 
   // Search states
   const [departmentSearch, setDepartmentSearch] = useState('');
   const [designationSearch, setDesignationSearch] = useState('');
+  const [shiftSearch, setShiftSearch] = useState('');
   const [genderSearch, setGenderSearch] = useState('');
 
   // Modal states
   const [showGenderModal, setShowGenderModal] = useState(false);
   const [showDepartmentModal, setShowDepartmentModal] = useState(false);
   const [showDesignationModal, setShowDesignationModal] = useState(false);
+  const [showShiftModal, setShowShiftModal] = useState(false);
 
   // Selected values
   const [selectedGender, setSelectedGender] = useState('Male');
   const [selectedDepartment, setSelectedDepartment] = useState(null);
   const [selectedDesignation, setSelectedDesignation] = useState(null);
+  const [selectedShift, setSelectedShift] = useState(null);
 
   // Refs
   const departmentSearchRef = useRef(null);
   const designationSearchRef = useRef(null);
+  const shiftSearchRef = useRef(null);
   const genderSearchRef = useRef(null);
 
   // Email error states
@@ -291,14 +297,41 @@ const UpdateEmployee = ({ selectedEmployee, onClose }) => {
     }
   };
 
-  /* ---------------- DEPARTMENTS / DESIGNATIONS ---------------- */
+  /* ---------------- DEPARTMENTS / DESIGNATIONS / SHIFTS ---------------- */
   useEffect(() => {
     if (user?.CompanyId) fetchDepartmentData();
+    fetchAllShifts();
   }, [user]);
 
   useEffect(() => {
     if (formData.departmentId) fetchDesignationsData(formData.departmentId);
   }, [formData.departmentId]);
+
+  const fetchAllShifts = async () => {
+    try {
+      const response = await getAllShifts();
+      let list = [];
+      if (Array.isArray(response)) {
+        list = response;
+      } else if (response?.status === 1 || response?.status === '1') {
+        list = response?.data || [];
+      }
+      setShiftData(list);
+    } catch (error) {
+      console.error('Error fetching shifts:', error);
+    }
+  };
+
+  useEffect(() => {
+    if (shiftData.length > 0 && formData.shiftId) {
+      const found = shiftData.find(
+        (s) => Number(s.ShiftId) === Number(formData.shiftId)
+      );
+      if (found) {
+        setSelectedShift(found);
+      }
+    }
+  }, [shiftData, formData.shiftId]);
 
   const fetchDepartmentData = async () => {
     try {
@@ -355,6 +388,15 @@ const UpdateEmployee = ({ selectedEmployee, onClose }) => {
     );
   };
 
+  const getFilteredShifts = () => {
+    if (!shiftSearch.trim()) return shiftData;
+    return shiftData.filter(
+      (s) =>
+        s.ShiftName?.toLowerCase().includes(shiftSearch.toLowerCase()) ||
+        s.ShiftCode?.toLowerCase().includes(shiftSearch.toLowerCase())
+    );
+  };
+
   const getFilteredGenders = () => {
     if (!genderSearch.trim()) return genderOptions;
     return genderOptions.filter((g) =>
@@ -397,6 +439,7 @@ const UpdateEmployee = ({ selectedEmployee, onClose }) => {
         break;
       case 1:
         if (
+          !formData.shiftId ||
           !formData.departmentId ||
           !formData.designationId ||
           !formData.joiningDate ||
@@ -428,43 +471,33 @@ const UpdateEmployee = ({ selectedEmployee, onClose }) => {
         employeeId: Number(formData.employeeId),
         departmentId: formData.departmentId ? Number(formData.departmentId) : null,
         designationId: formData.designationId ? Number(formData.designationId) : null,
-        shiftId: Number(formData.shiftId) || 1,
+        shiftId: Number(formData.shiftId || selectedShift?.ShiftId) || 1,
         reportingManagerId: formData.reportingManagerId ?? null,
-
         firstName: formData.firstName,
         middleName: formData.middleName || null,
         lastName: formData.lastName,
-
         gender: formData.gender,
         dob: formData.dob || null,
         maritalStatus: formData.maritalStatus || null,
         bloodGroup: formData.bloodGroup || null,
-
         email: formatEmail(formData.email),
         personalEmail: formData.personalEmail
           ? formatEmail(formData.personalEmail)
           : null,
-
         mobileNo: formData.mobileNo,
         alternateMobileNo: formData.alternateMobileNo || null,
-
         joiningDate: formData.joiningDate || null,
         confirmationDate: formData.confirmationDate || null,
-
         employeeType: formData.employeeType,
         employmentStatus: formData.employmentStatus,
-
         profilePhoto: null,
         signature: null,
-
         aadhaarNo: formData.aadhaarNo?.replace(/-/g, '') || null,
         panNo: formData.panNo || null,
         uanNo: formData.uanNo || null,
         pfNo: formData.pfNo || null,
         esicNo: formData.esicNo || null,
-
         isActive: !!formData.isActive,
-
         modifiedBy: Number(formData.modifiedBy) || 1,
         modifyAllowed: !!formData.modifyAllowed,
       };
@@ -668,7 +701,18 @@ const UpdateEmployee = ({ selectedEmployee, onClose }) => {
         <p className="text-sm text-gray-500 mt-1">Update employment information</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <SelectTrigger
+          label="Shift"
+          required
+          value={
+            selectedShift
+              ? `${selectedShift.ShiftName} (${selectedShift.StartTime} - ${selectedShift.EndTime})`
+              : ''
+          }
+          placeholder="Select Shift"
+          onClick={() => setShowShiftModal(true)}
+        />
         <SelectTrigger
           label="Department"
           required
@@ -870,6 +914,14 @@ const UpdateEmployee = ({ selectedEmployee, onClose }) => {
 
         <div>
           <h3 className="text-base font-bold text-gray-800 mb-3">Employment Details</h3>
+          <ReviewRow
+            label="Shift"
+            value={
+              selectedShift
+                ? `${selectedShift.ShiftName} (${selectedShift.StartTime} - ${selectedShift.EndTime})`
+                : 'N/A'
+            }
+          />
           <ReviewRow label="Department" value={selectedDepartment?.DepartmentName} />
           <ReviewRow label="Designation" value={selectedDesignation?.DesignationName} />
           <ReviewRow label="Joining Date" value={formData.joiningDate} />
@@ -1009,6 +1061,25 @@ const UpdateEmployee = ({ selectedEmployee, onClose }) => {
         }}
         searchRef={genderSearchRef}
         displayKey=""
+      />
+
+      <SearchableSelect
+        isOpen={showShiftModal}
+        onClose={() => setShowShiftModal(false)}
+        title="Select Shift"
+        searchValue={shiftSearch}
+        onSearchChange={setShiftSearch}
+        items={getFilteredShifts()}
+        onSelect={(shift) => {
+          setSelectedShift(shift);
+          handleInputChange('shiftId', shift.ShiftId);
+          setShowShiftModal(false);
+          setShiftSearch('');
+        }}
+        searchRef={shiftSearchRef}
+        getDisplayLabel={(shift) =>
+          `${shift.ShiftName} (${shift.StartTime} - ${shift.EndTime})`
+        }
       />
 
       <SearchableSelect
