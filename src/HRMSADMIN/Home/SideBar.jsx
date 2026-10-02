@@ -22,7 +22,8 @@ import {
 } from 'react-icons/fi';
 import { useAuth } from '../../../hook/AuthContext.jsx';
 import { Angle, Circle, MarsStroke, Timeline, Workflow } from 'lucide-react';
-import logo from '../../assets/RDLOGO.png'
+// import logo from '../../assets/RDLOGO.png'
+import logo from '../../assets/logotrsp.png'
 
 // ============================================================
 // CONSTANTS
@@ -96,18 +97,18 @@ export const MENU_ITEMS = [
     icon: FiBarChart2, // 📊 report
     path: '/attendance-report',
   },
-  // {
-  //   id: 'WFH Applications',
-  //   name: 'WFH Applications',
-  //   icon: FiBriefcase, // 💼 work from home
-  //   path: '/work-from-home-applications',
-  // },
-  // {
-  //   id: 'Client Side Employee',
-  //   name: 'Client Side Employee',
-  //   icon: FiUserCheck, // ✅ client employee
-  //   path: '/client-side-employee',
-  // },
+  {
+    id: 'WFH Applications',
+    name: 'WFH Applications',
+    icon: FiBriefcase, // 💼 work from home
+    path: '/work-from-home-applications',
+  },
+  {
+    id: 'Client Side Employee',
+    name: 'Client Side Employee',
+    icon: FiUserCheck, // ✅ client employee
+    path: '/client-side-employee',
+  },
    {
     id: 'Duty Roaster',
     name: 'Duty Roaster',

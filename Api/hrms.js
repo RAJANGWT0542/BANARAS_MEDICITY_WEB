@@ -1009,6 +1009,22 @@ export const getEmployeeStructureByEmployeeIdApi=async(companyId,branchIds,emplo
   return response.data;
 }
 
+// admin marked attendance
+
+export const EmployeeMarkedAttendanceByAdmin=async(payload)=>{
+    const response = await axiosInstance.post(`AdminHr/mark-attendance`,payload)
+    return response.data;
+}
+
+
+// upadte insert leave
+
+export const saveUpdateLeaveApi=async(payload)=>{
+  const response=await axiosInstance.post(`AdminHr/save-update-leave`,payload)
+  return response.data;
+
+}
+
 
 
 

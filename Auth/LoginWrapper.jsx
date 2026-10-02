@@ -7,7 +7,8 @@ import {
     BarChart3,
     Users,
 } from "lucide-react";
-import logo from './../src/assets/RDLOGO.png'
+// import logo from './../src/assets/RDLOGO.png'
+import logo from './../src/assets/logotrsp.png'
 import LoginForm from "./LoginForm";
 import LoginWithOtp from "./LoginWithOtp";
 import LoginGWTKaizen from './LoginGWT-Kaizen'
@@ -15,9 +16,9 @@ import { useAuth } from "../hook/AuthContext";
 
 const LoginWrapper = () => {
     const [loginWithOtp, setLoginWithOtp] = useState(false);
-    const [loginSystem, setLoginSystem] = useState('HRMS'); // null, 'HRMS', or 'GWT-Kaizen'
+    const [loginSystem, setLoginSystem] = useState('HRMS'); // 'HRMS' | 'GWT-Kaizen'
     const [isExpanded, setIsExpanded] = useState(true);
-    const {hospitalName} = useAuth()
+    const { hospitalName } = useAuth();
 
     // Animation variants
     const formVariants = {
@@ -53,17 +54,17 @@ const LoginWrapper = () => {
             opacity: 0,
             transition: {
                 duration: 0.3,
-                ease: "easeInOut"
-            }
+                ease: "easeInOut",
+            },
         },
         expanded: {
             height: "auto",
             opacity: 1,
             transition: {
                 duration: 0.4,
-                ease: "easeInOut"
-            }
-        }
+                ease: "easeInOut",
+            },
+        },
     };
 
     // Determine animation direction
@@ -71,13 +72,14 @@ const LoginWrapper = () => {
         return loginWithOtp ? 'left' : 'right';
     };
 
+    // ✅ Fixed: toggle expand on same-system click, switch + expand on new-system click
     const handleSystemSelect = (system) => {
         if (loginSystem === system) {
-            setIsExpanded(!isExpanded);
+            setIsExpanded((v) => !v);       // toggle
         } else {
-            setLoginSystem('HRMS');
-            setIsExpanded(true);
-            setLoginWithOtp(false); // Reset to password login by default
+            setLoginSystem(system);
+            setIsExpanded(true);            // always expand when switching
+            setLoginWithOtp(false);         // reset to password login
         }
     };
 
@@ -124,15 +126,9 @@ const LoginWrapper = () => {
                                     radial-gradient(circle at 80% 20%, rgba(58, 199, 139, 0.06) 0%, transparent 50%);
                         pointer-events: none;
                     }
-                    .orb-1 {
-                        animation: floatOrb1 12s ease-in-out infinite;
-                    }
-                    .orb-2 {
-                        animation: floatOrb2 14s ease-in-out infinite;
-                    }
-                    .orb-3 {
-                        animation: floatOrb3 10s ease-in-out infinite;
-                    }
+                    .orb-1 { animation: floatOrb1 12s ease-in-out infinite; }
+                    .orb-2 { animation: floatOrb2 14s ease-in-out infinite; }
+                    .orb-3 { animation: floatOrb3 10s ease-in-out infinite; }
                     .shimmer-line {
                         position: absolute;
                         top: 0;
@@ -146,21 +142,19 @@ const LoginWrapper = () => {
                     }
                 `}
             </style>
+
             <div className="w-full max-w-[1300px] min-h-[600px] lg:h-[calc(100vh-64px)] max-h-[900px] overflow-hidden rounded-[28px] bg-white shadow-2xl flex">
 
                 {/* ================= LEFT SECTION ================= */}
                 <div className="hidden lg:flex lg:w-[50%] relative overflow-hidden">
 
-                    {/* Gemini-style animated background with #042E41 */}
                     <div className="absolute inset-0 gemini-bg" />
                     <div className="shimmer-line" />
 
-                    {/* Floating orbs with adjusted colors to complement #042E41 */}
                     <div className="absolute top-[10%] left-[5%] w-[280px] h-[280px] rounded-full bg-[#65d69c]/15 blur-3xl orb-1" />
                     <div className="absolute bottom-[15%] right-[5%] w-[350px] h-[350px] rounded-full bg-[#3bc78b]/15 blur-3xl orb-2" />
                     <div className="absolute top-[50%] left-[50%] -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] rounded-full bg-[#8ee0b7]/8 blur-3xl orb-3" />
 
-                    {/* Decorative dots */}
                     <div className="absolute top-10 left-10 grid grid-cols-5 gap-3 opacity-20 z-10">
                         {Array.from({ length: 25 }).map((_, i) => (
                             <span
@@ -186,19 +180,15 @@ const LoginWrapper = () => {
                             </div>
                         </div>
 
-                        {/* Animated Content Area - replaces laptop image */}
+                        {/* Animated Content Area */}
                         <div className="flex-1 flex items-center justify-center min-h-[260px] relative">
                             <div className="relative w-full max-w-[400px] mx-auto">
-                                {/* Glow ring */}
                                 <div className="absolute inset-0 bg-[#65d69c]/5 blur-2xl rounded-full scale-110" />
 
-                                {/* Main content card */}
                                 <div className="relative bg-white/5 backdrop-blur-md border border-white/10 rounded-3xl p-8 shadow-2xl overflow-hidden">
-                                    {/* Inner shimmer */}
                                     <div className="absolute inset-0 bg-gradient-to-br from-white/5 via-transparent to-white/5 pointer-events-none" />
 
                                     <div className="relative z-10 text-center">
-                                        {/* Logo */}
                                         <motion.div
                                             className="mx-auto w-28 h-28 rounded-2xl bg-white/10 backdrop-blur-sm flex items-center justify-center border border-white/20 shadow-xl"
                                             whileHover={{ scale: 1.05 }}
@@ -225,7 +215,6 @@ const LoginWrapper = () => {
                                             Select a system to get started
                                         </motion.p>
 
-                                        {/* Animated status indicators */}
                                         <div className="flex items-center justify-center gap-3 mt-4">
                                             <span className="flex items-center gap-1.5">
                                                 <span className="w-1.5 h-1.5 rounded-full bg-[#65d69c] animate-pulse" />
@@ -245,7 +234,6 @@ const LoginWrapper = () => {
                                     </div>
                                 </div>
 
-                                {/* Decorative floating elements */}
                                 <motion.div
                                     className="absolute -top-3 -right-3 w-12 h-12 rounded-full bg-[#65d69c]/10 border border-white/5 backdrop-blur-sm flex items-center justify-center"
                                     animate={{ y: [0, -10, 0] }}
@@ -282,7 +270,6 @@ const LoginWrapper = () => {
                             />
                         </div>
 
-                        {/* Footer */}
                         <div className="mt-8 text-xs !text-white/50">
                             © 2026 {hospitalName}. All rights reserved.
                         </div>
@@ -295,7 +282,7 @@ const LoginWrapper = () => {
                         {/* Mobile Logo */}
                         <div className="flex lg:hidden justify-start mb-8">
                             <div className="flex items-center gap-3">
-                                <div className="w-20 h-20 rounded-full  flex items-center justify-center">
+                                <div className="w-20 h-20 rounded-full flex items-center justify-center">
                                     <img src={logo} alt="" />
                                 </div>
                                 <span className="text-2xl font-bold mt-2 text-[#073e5c]">
@@ -328,7 +315,7 @@ const LoginWrapper = () => {
                                 <div className="hidden sm:block w-px h-8 bg-gray-200/50" />
                                 <div className="sm:hidden w-16 h-px bg-gray-200/50" />
 
-                                {/* HRMS Option */}
+                                {/* ===== HRMS Option ===== */}
                                 <motion.div
                                     className="flex items-center gap-2 cursor-pointer group relative"
                                     whileHover={{ scale: 1.05 }}
@@ -336,14 +323,14 @@ const LoginWrapper = () => {
                                     onClick={() => handleSystemSelect('HRMS')}
                                 >
                                     <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 ${loginSystem === 'HRMS'
-                                            ? 'bg-[#2567a8] text-white'
-                                            : 'bg-[#2567a8]/10 text-[#2567a8] group-hover:bg-[#2567a8]/20'
+                                        ? 'bg-[#2567a8] text-white'
+                                        : 'bg-[#2567a8]/10 text-[#2567a8] group-hover:bg-[#2567a8]/20'
                                         }`}>
                                         <Users size={16} />
                                     </div>
                                     <span className={`text-sm font-medium transition-colors duration-300 ${loginSystem === 'HRMS'
-                                            ? 'text-[#2567a8]'
-                                            : 'text-gray-700 group-hover:text-[#2567a8]'
+                                        ? 'text-[#2567a8]'
+                                        : 'text-gray-700 group-hover:text-[#2567a8]'
                                         }`}>
                                         HRMS
                                     </span>
@@ -359,22 +346,22 @@ const LoginWrapper = () => {
                                 <div className="hidden sm:block w-px h-8 bg-gray-200/50" />
                                 <div className="sm:hidden w-16 h-px bg-gray-200/50" />
 
-                                {/* GWT-Kaizen Option */}
-                                {/* <motion.div
+                                {/* ===== GWT-Kaizen Option (now enabled) ===== */}
+                                <motion.div
                                     className="flex items-center gap-2 cursor-pointer group relative"
                                     whileHover={{ scale: 1.05 }}
                                     whileTap={{ scale: 0.95 }}
                                     onClick={() => handleSystemSelect('GWT-Kaizen')}
-                                 >
+                                >
                                     <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 ${loginSystem === 'GWT-Kaizen'
-                                            ? 'bg-[#65d69c] text-white'
-                                            : 'bg-[#65d69c]/10 text-[#65d69c] group-hover:bg-[#65d69c]/20'
+                                        ? 'bg-[#65d69c] text-white'
+                                        : 'bg-[#65d69c]/10 text-[#65d69c] group-hover:bg-[#65d69c]/20'
                                         }`}>
                                         <Gauge size={16} />
                                     </div>
                                     <span className={`text-sm font-medium transition-colors duration-300 ${loginSystem === 'GWT-Kaizen'
-                                            ? 'text-[#65d69c]'
-                                            : 'text-gray-700 group-hover:text-[#65d69c]'
+                                        ? 'text-[#65d69c]'
+                                        : 'text-gray-700 group-hover:text-[#65d69c]'
                                         }`}>
                                         GWT-Kaizen
                                     </span>
@@ -384,7 +371,7 @@ const LoginWrapper = () => {
                                             layoutId="underline"
                                         />
                                     )}
-                                </motion.div> */}
+                                </motion.div>
                             </div>
                         </div>
 
@@ -404,40 +391,44 @@ const LoginWrapper = () => {
                                             animate={{ opacity: 1, y: 0 }}
                                             transition={{ delay: 0.1, duration: 0.3 }}
                                         >
-                                            {/* Login Method Toggle */}
-                                            {loginSystem === 'HRMS' && <div className="flex gap-6 justify-center mt-2 mb-6">
-                                                <label className="flex items-center gap-2 cursor-pointer">
-                                                    <input
-                                                        type="radio"
-                                                        name="loginMethod"
-                                                        checked={!loginWithOtp}
-                                                        onChange={() => setLoginWithOtp(false)}
-                                                        className="w-4 h-4 accent-[#2567a8] cursor-pointer"
-                                                    />
-                                                    <span className="text-sm font-medium text-gray-700">
-                                                        Login with Password
-                                                    </span>
-                                                </label>
+                                            {/* Login Method Toggle — only for HRMS */}
+                                            {loginSystem === 'HRMS' && (
+                                                <div className="flex gap-6 justify-center mt-2 mb-6">
+                                                    <label className="flex items-center gap-2 cursor-pointer">
+                                                        <input
+                                                            type="radio"
+                                                            name="loginMethod"
+                                                            checked={!loginWithOtp}
+                                                            onChange={() => setLoginWithOtp(false)}
+                                                            className="w-4 h-4 accent-[#2567a8] cursor-pointer"
+                                                        />
+                                                        <span className="text-sm font-medium text-gray-700">
+                                                            Login with Password
+                                                        </span>
+                                                    </label>
 
-                                                <label className="flex items-center gap-2 cursor-pointer">
-                                                    <input
-                                                        type="radio"
-                                                        name="loginMethod"
-                                                        checked={loginWithOtp}
-                                                        onChange={() => setLoginWithOtp(true)}
-                                                        className="w-4 h-4 accent-[#2567a8] cursor-pointer"
-                                                    />
-                                                    <span className="text-sm font-medium text-gray-700">
-                                                        Login with OTP
-                                                    </span>
-                                                </label>
-                                            </div>}
+                                                    <label className="flex items-center gap-2 cursor-pointer">
+                                                        <input
+                                                            type="radio"
+                                                            name="loginMethod"
+                                                            checked={loginWithOtp}
+                                                            onChange={() => setLoginWithOtp(true)}
+                                                            className="w-4 h-4 accent-[#2567a8] cursor-pointer"
+                                                        />
+                                                        <span className="text-sm font-medium text-gray-700">
+                                                            Login with OTP
+                                                        </span>
+                                                    </label>
+                                                </div>
+                                            )}
 
                                             {/* Animated Form */}
                                             <div className="relative overflow-hidden">
                                                 <AnimatePresence mode="wait" custom={getDirection()}>
                                                     <motion.div
-                                                        key={loginWithOtp ? 'otp' : 'password'}
+                                                        key={loginSystem === 'HRMS'
+                                                            ? (loginWithOtp ? 'otp' : 'password')
+                                                            : 'kaizen'}
                                                         custom={getDirection()}
                                                         variants={formVariants}
                                                         initial="initial"

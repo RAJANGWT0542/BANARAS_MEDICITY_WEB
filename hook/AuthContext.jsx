@@ -69,7 +69,8 @@ export const AuthProvider = ({ children }) => {
     const [attendanceYear, setAttendanceYear] = useState(2026);
     const [selectedDepartment, setSelectedDepartment] = useState(null);
     const [globalSearch,setGlobalSearch] = useState(null)
-    const [hospitalName,setHospitalName] = useState("R.D Memorial Hospital")
+    // const [hospitalName,setHospitalName] = useState("R.D Memorial Hospital")
+    const [hospitalName,setHospitalName] = useState("Gravity Web Technologies Pvt. Ltd.")
 
 
     const refreshApp = () => {
