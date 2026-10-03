@@ -7,6 +7,7 @@ import RoleList from "./RoleList";
 import ShiftList from "./ShiftList";
 import AnnouncementList from "./AnnoumentList";
 import AddUpdateAppVersion from "./AddUpdateAppVersion";
+import LeaveMasterList from "./LeaveMasterList";
 
 const TABS = [
     {
@@ -56,6 +57,12 @@ const TABS = [
         label: "App Version",
         icon: "📱",
         component: () => <AddUpdateAppVersion />,
+    },
+    {
+        key: "Leave Master",
+        label: "Leave Master",
+        icon: "❤️",
+        component: () => <LeaveMasterList />,
     },
 ];
 

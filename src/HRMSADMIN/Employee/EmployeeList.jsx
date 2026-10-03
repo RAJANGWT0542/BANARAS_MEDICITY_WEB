@@ -14,13 +14,16 @@ import {
   FiUserCheck,
 } from 'react-icons/fi';
 import GlobalLoader from '../../components/GlobalLoader';
-import Modal from '../../components/Modal'
+import Modal from '../../components/Modal';
 import UpdateEmployee from './UpdateEmployee';
 import EmployeeDetails from './EmployeeDetails';
 import ActiveDeactiveEmployee from './ActiveDeactiveEmployee';
+import { User2 } from 'lucide-react';
+import { FaBuildingCircleCheck } from 'react-icons/fa6';
+import AdminAttendanceMarked from '../Dashboard/AdminAttendanceMarked';
 
 function EmployeeList() {
-  const { user,globalSearch,refreshKey } = useAuth();
+  const { user, globalSearch, refreshKey } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
   const [allemployeeData, setEmployeeData] = useState([]);
@@ -32,15 +35,17 @@ function EmployeeList() {
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [selectedDepartment, setSelectedDepartment] = useState('All');
   const [departments, setDepartments] = useState([]);
-  const [editModal,setEditModal] = useState(false)
-  const [selectedEmployee, setSelectedEmployee] = useState(null)
-  const [employeeDetailsModal,setEmployeeDetailsModal] = useState(false)
-  const [selectedEmployeeDetailsId, setSelectedEmployeeDetailsId] = useState(null)
-  const [deactiveModal,setDeactiveModal] = useState(false)
+  const [editModal, setEditModal] = useState(false);
+  const [selectedEmployee, setSelectedEmployee] = useState(null);
+  const [employeeDetailsModal, setEmployeeDetailsModal] = useState(false);
+  const [selectedEmployeeDetailsId, setSelectedEmployeeDetailsId] = useState(null);
+  const [deactiveModal, setDeactiveModal] = useState(false);
+  const [selectedEmployeeForAttendance, setSelectedEmployeeForAttendance] = useState(null);
+  const [attendanceModal, setAttendanceModal] = useState(false);
 
   useEffect(() => {
     allEmployeesList();
-  }, [companyId, branchId,refreshKey]);
+  }, [companyId, branchId, refreshKey]);
 
   useEffect(() => {
     const deptList = [...new Set(allemployeeData.map((emp) => emp.DepartmentName))];
@@ -65,8 +70,6 @@ function EmployeeList() {
       );
     }
 
-   
-
     // Status filter
     if (selectedStatus !== 'All') {
       filtered = filtered.filter((emp) => emp.EmploymentStatus === selectedStatus);
@@ -81,25 +84,25 @@ function EmployeeList() {
     setCurrentPage(1); // Reset to first page when filtering
   }, [globalSearch, selectedStatus, selectedDepartment, allemployeeData]);
 
-   const handleEditEmployee=(emp)=>{
-      setEditModal(true)
-      setSelectedEmployee(emp)
-    }
+  const handleEditEmployee = (emp) => {
+    setEditModal(true);
+    setSelectedEmployee(emp);
+  };
 
-    const handleViewEmployee = (emp)=>{
-      setEmployeeDetailsModal(true)
-      setSelectedEmployeeDetailsId(emp?.EmployeeId)
-    }
+  const handleViewEmployee = (emp) => {
+    setEmployeeDetailsModal(true);
+    setSelectedEmployeeDetailsId(emp?.EmployeeId);
+  };
 
-    const handleEnableDisableEmployee=(emp)=>{
-      if(emp?.EmploymentStatus==="Active"){
-        setDeactiveModal(true)
-        setSelectedEmployee(emp)
-      }else{
-        setDeactiveModal(true)
-        setSelectedEmployee(emp)
-      }
+  const handleEnableDisableEmployee = (emp) => {
+    if (emp?.EmploymentStatus === 'Active') {
+      setDeactiveModal(true);
+      setSelectedEmployee(emp);
+    } else {
+      setDeactiveModal(true);
+      setSelectedEmployee(emp);
     }
+  };
 
   const allEmployeesList = async () => {
     setLoading(true);
@@ -144,9 +147,6 @@ function EmployeeList() {
     setSelectedDepartment('All');
   };
 
-
-
-
   return (
     <div className=" min-h-screen">
       {/* Header */}
@@ -162,53 +162,52 @@ function EmployeeList() {
           </p>
         </div>
 
-        <div className=' flex flex-col md:flex-row gap-2'>
-
+        <div className=" flex flex-col md:flex-row gap-2">
           <div className="flex flex-col md:flex-row gap-4">
-          {/* Department Filter */}
-          <select
-            value={selectedDepartment}
-            onChange={(e) => setSelectedDepartment(e.target.value)}
-            className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm min-w-[150px]"
-          >
-            {departments.map((dept) => (
-              <option key={dept} value={dept}>
-                {dept}
-              </option>
-            ))}
-          </select>
-
-          {/* Status Filter */}
-          <select
-            value={selectedStatus}
-            onChange={(e) => setSelectedStatus(e.target.value)}
-            className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm min-w-[130px]"
-          >
-            <option value="All">All Status</option>
-            <option value="Active">Active</option>
-            <option value="Inactive">Inactive</option>
-            <option value="Prmanent">Permanent</option>
-            <option value="Probation">Probation</option>
-          </select>
-
-          {/* Clear Filters */}
-          {(searchTerm || selectedStatus !== 'All' || selectedDepartment !== 'All') && (
-            <button
-              onClick={clearFilters}
-              className="flex items-center gap-2 px-4 py-2.5 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+            {/* Department Filter */}
+            <select
+              value={selectedDepartment}
+              onChange={(e) => setSelectedDepartment(e.target.value)}
+              className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm min-w-[150px]"
             >
-              <FiX />
-              Clear Filters
-            </button>
-          )}
-        </div>
-        <button
-          onClick={allEmployeesList}
-          className="flex items-center gap-2 px-4 py-2 addButton text-white"
-        >
-          <FiRefreshCw className={`${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
+              {departments.map((dept) => (
+                <option key={dept} value={dept}>
+                  {dept}
+                </option>
+              ))}
+            </select>
+
+            {/* Status Filter */}
+            <select
+              value={selectedStatus}
+              onChange={(e) => setSelectedStatus(e.target.value)}
+              className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm min-w-[130px]"
+            >
+              <option value="All">All Status</option>
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+              <option value="Prmanent">Permanent</option>
+              <option value="Probation">Probation</option>
+            </select>
+
+            {/* Clear Filters */}
+            {(searchTerm || selectedStatus !== 'All' || selectedDepartment !== 'All') && (
+              <button
+                onClick={clearFilters}
+                className="flex items-center gap-2 px-4 py-2.5 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                <FiX />
+                Clear Filters
+              </button>
+            )}
+          </div>
+          <button
+            onClick={allEmployeesList}
+            className="flex items-center gap-2 px-4 py-2 addButton text-white"
+          >
+            <FiRefreshCw className={`${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
         </div>
       </div>
 
@@ -269,7 +268,9 @@ function EmployeeList() {
 
                           {/* Employee Details */}
                           <div>
-                            <p className="font-medium text-gray-800 text-sm ">{emp?.EmployeeName.toUpperCase()}</p>
+                            <p className="font-medium text-gray-800 text-sm ">
+                              {emp?.EmployeeName.toUpperCase()}
+                            </p>
                             <p className="text-xs text-gray-500">{emp?.Email.toLowerCase()}</p>
                             <span className="text-[10px]">{emp?.EmployeeCode}</span>
                           </div>
@@ -301,14 +302,17 @@ function EmployeeList() {
                             <FiEdit2 size={16} />
                           </button>
 
-                          {emp?.IsActive &&<button
-                            onClick={() => handleViewEmployee(emp)}
-                            title="View"
-                            aria-label="View"
-                            className="addButton flex h-8 w-8 items-center justify-center rounded-md p-0"
-                          >
-                            <FiEye size={16} />
-                          </button>}
+                          {emp?.IsActive && (
+                            <button
+                              onClick={() => handleViewEmployee(emp)}
+                              title="View"
+                              aria-label="View"
+                              className="addButton flex h-8 w-8 items-center justify-center rounded-md p-0"
+                            >
+                              <FiEye size={16} />
+                            </button>
+                            
+                          )}
 
                           <button
                             onClick={() => handleEnableDisableEmployee(emp)}
@@ -322,6 +326,16 @@ function EmployeeList() {
                           >
                             {emp?.IsActive ? <FiUserX size={16} /> : <FiUserCheck size={16} />}
                           </button>
+                          {/* {emp?.IsActive &&<button
+                            onClick={() => {
+                              setAttendanceModal(true);
+                              setSelectedEmployeeForAttendance(emp);
+                            }}
+                            className="addButton p-2 h-8 w-8 items-center justify-center"
+                          >
+                            <FaBuildingCircleCheck size={16} />
+                          </button>} */}
+                          
                         </div>
                       </td>
                     </tr>
@@ -383,34 +397,31 @@ function EmployeeList() {
       )}
 
       <Modal
-      isOpen={editModal}
-      onClose={()=>setEditModal(false)}
-      title="Update Employee Information"
-      maxWidth={"max-w-7xl"}
+        isOpen={editModal}
+        onClose={() => setEditModal(false)}
+        title="Update Employee Information"
+        maxWidth={'max-w-7xl'}
       >
-        
-      <UpdateEmployee selectedEmployee={selectedEmployee}  onClose={()=>setEditModal(false)} />
-
+        <UpdateEmployee selectedEmployee={selectedEmployee} onClose={() => setEditModal(false)} />
       </Modal>
 
       <Modal
-      isOpen={employeeDetailsModal}
-      onClose={()=>setEmployeeDetailsModal(false)}
-      title="Employee Details"
-      maxWidth={"max-w-7xl"}
+        isOpen={employeeDetailsModal}
+        onClose={() => setEmployeeDetailsModal(false)}
+        title="Employee Details"
+        maxWidth={'max-w-7xl'}
       >
         <EmployeeDetails EmployeeId={selectedEmployeeDetailsId} />
-
       </Modal>
 
       <Modal
         isOpen={deactiveModal}
         onClose={() => setDeactiveModal(false)}
-        title={selectedEmployee?.IsActive ? "Deactivate Employee" : "Activate Employee"}
-        maxWidth={"max-w-3xl"}
+        title={selectedEmployee?.IsActive ? 'Deactivate Employee' : 'Activate Employee'}
+        maxWidth={'max-w-3xl'}
       >
-        <ActiveDeactiveEmployee 
-          selectedEmployee={selectedEmployee} 
+        <ActiveDeactiveEmployee
+          selectedEmployee={selectedEmployee}
           onClose={() => setDeactiveModal(false)}
           onStatusChange={() => {
             setDeactiveModal(false);
@@ -419,7 +430,20 @@ function EmployeeList() {
         />
       </Modal>
 
-
+      <Modal
+        isOpen={attendanceModal}
+        onClose={() => setAttendanceModal(false)}
+        title="Employee Attendance"
+        maxWidth={'max-w-3xl'}
+      >
+        <AdminAttendanceMarked
+          selectedEmployee={selectedEmployeeForAttendance}
+          onClose={() => {
+            setAttendanceModal(false);
+            allEmployeesList();
+          }}
+        />
+      </Modal>
     </div>
   );
 }

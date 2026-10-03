@@ -298,6 +298,8 @@ const UpdateEmployee = ({ selectedEmployee, onClose }) => {
   };
 
   /* ---------------- DEPARTMENTS / DESIGNATIONS / SHIFTS ---------------- */
+  const [shiftLoading, setShiftLoading] = useState(false);
+
   useEffect(() => {
     if (user?.CompanyId) fetchDepartmentData();
     fetchAllShifts();
@@ -308,6 +310,7 @@ const UpdateEmployee = ({ selectedEmployee, onClose }) => {
   }, [formData.departmentId]);
 
   const fetchAllShifts = async () => {
+    setShiftLoading(true);
     try {
       const response = await getAllShifts();
       let list = [];
@@ -315,10 +318,14 @@ const UpdateEmployee = ({ selectedEmployee, onClose }) => {
         list = response;
       } else if (response?.status === 1 || response?.status === '1') {
         list = response?.data || [];
+      } else if (Array.isArray(response?.data)) {
+        list = response.data;
       }
       setShiftData(list);
     } catch (error) {
       console.error('Error fetching shifts:', error);
+    } finally {
+      setShiftLoading(false);
     }
   };
 
@@ -711,7 +718,10 @@ const UpdateEmployee = ({ selectedEmployee, onClose }) => {
               : ''
           }
           placeholder="Select Shift"
-          onClick={() => setShowShiftModal(true)}
+          onClick={() => {
+            if (shiftData.length === 0) fetchAllShifts();
+            setShowShiftModal(true);
+          }}
         />
         <SelectTrigger
           label="Department"
@@ -1070,6 +1080,7 @@ const UpdateEmployee = ({ selectedEmployee, onClose }) => {
         searchValue={shiftSearch}
         onSearchChange={setShiftSearch}
         items={getFilteredShifts()}
+        loading={shiftLoading}
         onSelect={(shift) => {
           setSelectedShift(shift);
           handleInputChange('shiftId', shift.ShiftId);
@@ -1078,7 +1089,9 @@ const UpdateEmployee = ({ selectedEmployee, onClose }) => {
         }}
         searchRef={shiftSearchRef}
         getDisplayLabel={(shift) =>
-          `${shift.ShiftName} (${shift.StartTime} - ${shift.EndTime})`
+          shift?.ShiftName
+            ? `${shift.ShiftName} (${shift.StartTime || ''} - ${shift.EndTime || ''})`
+            : ''
         }
       />
 
@@ -1134,6 +1147,7 @@ const SearchableSelect = ({
   onSelect,
   searchRef,
   displayKey,
+  getDisplayLabel,
   loading: itemsLoading,
 }) => {
   if (!isOpen) return null;
@@ -1188,6 +1202,7 @@ const SearchableSelect = ({
               {items.map((item, i) => (
                 <button
                   key={
+                    item?.ShiftId ||
                     item?.DepartmentId ||
                     item?.DesignationId ||
                     item?.RoleId ||
@@ -1197,7 +1212,13 @@ const SearchableSelect = ({
                   className="w-full text-left px-4 py-2.5 hover:bg-[#4189d181] rounded-lg transition flex items-center gap-3 group"
                 >
                   <span className="text-sm text-gray-700 group-hover:text-[#083a6d]">
-                    {typeof item === 'string' ? item : item[displayKey]}
+                    {typeof item === 'string'
+                      ? item
+                      : getDisplayLabel
+                      ? getDisplayLabel(item)
+                      : displayKey
+                      ? item[displayKey]
+                      : item?.ShiftName || item?.DepartmentName || item?.DesignationName || item?.Name}
                   </span>
                 </button>
               ))}
