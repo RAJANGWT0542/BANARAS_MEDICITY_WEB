@@ -358,6 +358,7 @@ const Employee360ProfilePage = () => {
             
             {/* Profile header */}
             <ProfileHeader
+
               onBack={handleClearSelection}
               onEdit={() => console.log('Edit Profile')}
               onDownload={() => console.log('Download Profile')}
