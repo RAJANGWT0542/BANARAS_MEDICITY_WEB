@@ -6,8 +6,7 @@ import AttendanceTable from './AttendanceTable';
 import AttendanceFooter from './AttendanceFooter';
 import { getMonthlyAttendanceReportApi } from '../../../../Api/hrms';
 import { useAuth } from '../../../../hook/AuthContext';
-import {downloadAttendanceExcel} from './xlsx'
-
+import { downloadAttendanceExcel } from './xlsx';
 
 const EmployeeAttendanceReport = () => {
   const {
@@ -21,7 +20,7 @@ const EmployeeAttendanceReport = () => {
     downloadExcel,
     setIsDownloading: setIsDownloadingContext,
   } = useAuth();
-  const [salaryByEmployeeId,setSalaryByEmployeeId] = useState({});
+  const [salaryByEmployeeId, setSalaryByEmployeeId] = useState({});
   const [attendance, setAttendance] = useState([]);
   const [summary, setSummary] = useState(null);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -50,12 +49,12 @@ const EmployeeAttendanceReport = () => {
     }
   }, [download, attendance.length, isDownloading]);
 
-  useEffect(()=>{
-    if(downloadExcel){
-      handleExcelDownload()
-      setDownloadExcel(false)
+  useEffect(() => {
+    if (downloadExcel) {
+      handleExcelDownload();
+      setDownloadExcel(false);
     }
-  },[downloadExcel])
+  }, [downloadExcel]);
 
   const handleData = async () => {
     try {
@@ -69,21 +68,16 @@ const EmployeeAttendanceReport = () => {
 
       console.log('ATTENDANCE API PAYLOAD:', payload);
       const response = await getMonthlyAttendanceReportApi(payload);
-      // console.log('FULL RESPONSE:', response);
       const employees = response?.data?.employees ?? [];
       const apiSummary = response?.data?.summary ?? null;
-      // console.log('EMPLOYEE RECORDS:', employees);
-      // console.log('TOTAL EMPLOYEES:', employees.length);
-      // console.log('SUMMARY:', apiSummary);
       setAttendance(employees);
       setSummary(apiSummary);
-      setSalaryByEmployeeId({})
+      setSalaryByEmployeeId({});
     } catch (error) {
       console.error('Error fetching attendance data:', error);
       setAttendance([]);
       setSummary(null);
-      setSalaryByEmployeeId({})
-
+      setSalaryByEmployeeId({});
     }
   };
 
@@ -115,130 +109,358 @@ const EmployeeAttendanceReport = () => {
 
   const handleDownload = async () => {
     const element = attendanceSheetRef.current;
+
     if (!element) {
       console.error('Attendance sheet element not found.');
       return;
     }
+
     if (!attendance.length) {
       console.warn('Attendance data is not available.');
       return;
     }
 
+    let printRoot = null;
+
     try {
       updateDownloadingState(true);
       await new Promise((resolve) => setTimeout(resolve, 500));
-      const tableElement = element.querySelector('table');
-      const scrollContainers = element.querySelectorAll('.overflow-x-auto');
+      const originalTable = element.querySelector('table');
 
-      let maxScrollWidth = element.scrollWidth;
-
-      if (tableElement) {
-        maxScrollWidth = Math.max(
-          maxScrollWidth,
-          tableElement.scrollWidth,
-          tableElement.offsetWidth
-        );
+      if (!originalTable) {
+        console.error('Attendance table not found.');
+        return;
       }
+      const clonedElement = element.cloneNode(true);
+      printRoot = document.createElement('div');
+      printRoot.style.position = 'fixed';
+      printRoot.style.left = '-100000px';
+      printRoot.style.top = '0';
+      printRoot.style.width = '3000px';
+      printRoot.style.background = '#ffffff';
+      printRoot.style.zIndex = '-1';
+      printRoot.style.overflow = 'visible';
 
-      scrollContainers.forEach((sc) => {
-        maxScrollWidth = Math.max(maxScrollWidth, sc.scrollWidth);
+      clonedElement.style.width = '3000px';
+      clonedElement.style.minWidth = '3000px';
+      clonedElement.style.maxWidth = 'none';
+      clonedElement.style.height = 'auto';
+      clonedElement.style.minHeight = '0';
+      clonedElement.style.maxHeight = 'none';
+      clonedElement.style.overflow = 'visible';
+      clonedElement.style.background = '#ffffff';
+
+      printRoot.appendChild(clonedElement);
+      document.body.appendChild(printRoot);
+
+      const scrollContainers = clonedElement.querySelectorAll('.overflow-x-auto');
+
+      scrollContainers.forEach((container) => {
+        container.style.overflow = 'visible';
+        container.style.overflowX = 'visible';
+        container.style.overflowY = 'visible';
+
+        container.style.width = '3000px';
+        container.style.minWidth = '3000px';
+        container.style.maxWidth = 'none';
+
+        container.style.height = 'auto';
+        container.style.minHeight = '0';
+        container.style.maxHeight = 'none';
       });
 
-      const contentWidth = Math.max(maxScrollWidth, 1450);
+      const clonedTables = clonedElement.querySelectorAll('table');
 
-      const contentHeight = Math.max(element.scrollHeight, element.offsetHeight);
+      clonedTables.forEach((table) => {
+        table.style.width = '3000px';
+        table.style.minWidth = '3000px';
+        table.style.maxWidth = 'none';
+        table.style.height = 'auto';
+      });
 
-      console.log('Content size for PDF:', contentWidth, contentHeight);
+      const stickyElements = clonedElement.querySelectorAll(".sticky, [class*='sticky']");
 
-      const canvas = await html2canvas(element, {
-        scale: 2.5,
+      stickyElements.forEach((item) => {
+        item.style.position = 'static';
+        item.style.left = 'auto';
+        item.style.right = 'auto';
+        item.style.top = 'auto';
+        item.style.bottom = 'auto';
+        item.style.zIndex = 'auto';
+      });
+
+      const allElements = clonedElement.querySelectorAll('*');
+
+      allElements.forEach((item) => {
+        const computedStyle = window.getComputedStyle(item);
+
+        const properties = [
+          'color',
+          'backgroundColor',
+          'borderColor',
+          'borderTopColor',
+          'borderRightColor',
+          'borderBottomColor',
+          'borderLeftColor',
+        ];
+
+        properties.forEach((property) => {
+          const value = computedStyle[property];
+
+          if (value && value.includes('oklch')) {
+            if (property === 'color') {
+              item.style.color = '#000000';
+            } else if (property === 'backgroundColor') {
+              item.style.backgroundColor = '#ffffff';
+            } else {
+              item.style[property] = '#d0d7dc';
+            }
+          }
+        });
+      });
+
+      clonedElement.style.backgroundColor = '#ffffff';
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const clonedTable = clonedElement.querySelector('table');
+      if (!clonedTable) {
+        throw new Error('Cloned attendance table not found.');
+      }
+      const tableRect = clonedTable.getBoundingClientRect();
+      const headerCells = clonedTable.querySelectorAll('thead th');
+      let designationRight = null;
+      let presentLeft = null;
+      let tableRight = tableRect.right;
+
+      headerCells.forEach((cell) => {
+        const text = cell.textContent?.trim().replace(/\s+/g, ' ');
+
+        const rect = cell.getBoundingClientRect();
+        const relativeLeft = rect.left - tableRect.left;
+        const relativeRight = rect.right - tableRect.left;
+        if (text === 'Designation' && designationRight === null) {
+          designationRight = relativeRight;
+        }
+        if (text === 'Present' && presentLeft === null) {
+          presentLeft = relativeLeft;
+        }
+      });
+
+      if (designationRight === null || designationRight <= 0) {
+        designationRight = 330;
+      }
+
+      if (presentLeft === null || presentLeft <= designationRight) {
+        presentLeft = 1200;
+      }
+
+      const totalTableWidth = Math.ceil(tableRect.width);
+      designationRight = Math.min(designationRight, totalTableWidth);
+      presentLeft = Math.max(designationRight, Math.min(presentLeft, totalTableWidth));
+      const cloneRect = clonedElement.getBoundingClientRect();
+      const captureWidth = Math.ceil(Math.max(cloneRect.width, tableRect.right - cloneRect.left));
+      const captureHeight = Math.ceil(
+        Math.max(clonedElement.scrollHeight, tableRect.bottom - cloneRect.top)
+      );
+
+      const scale = 2;
+      const canvas = await html2canvas(clonedElement, {
+        scale,
         useCORS: true,
         allowTaint: true,
         backgroundColor: '#ffffff',
         logging: false,
+
+        x: 0,
+        y: 0,
+
+        width: captureWidth,
+        height: captureHeight,
+
+        windowWidth: captureWidth + 100,
+        windowHeight: captureHeight + 100,
+
         scrollX: 0,
         scrollY: 0,
-        width: contentWidth,
-        height: contentHeight,
-        windowWidth: contentWidth + 100,
-        windowHeight: contentHeight + 100,
-        onclone: (clonedDocument) => {
-          const clonedElement = clonedDocument.querySelector('[data-attendance-sheet]');
+      });
 
-          if (!clonedElement) {
-            return;
+      const ctx = canvas.getContext('2d');
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      let bottom = canvas.height;
+      const pixels = imageData.data;
+
+      for (let y = canvas.height - 1; y >= 0; y--) {
+        let hasContent = false;
+
+        for (let x = 0; x < canvas.width; x += 4) {
+          const index = (y * canvas.width + x) * 4;
+
+          const r = pixels[index];
+          const g = pixels[index + 1];
+          const b = pixels[index + 2];
+          const a = pixels[index + 3];
+
+          if (a > 0 && (r < 245 || g < 245 || b < 245)) {
+            hasContent = true;
+            break;
           }
-          clonedElement.style.width = contentWidth + 'px';
-          clonedElement.style.minWidth = contentWidth + 'px';
-          clonedElement.style.maxWidth = 'none';
-          const clonedScrollContainers = clonedElement.querySelectorAll('.overflow-x-auto');
-          clonedScrollContainers.forEach((container) => {
-            container.style.overflow = 'visible';
-            container.style.overflowX = 'visible';
-            container.style.width = contentWidth + 'px';
-            container.style.minWidth = contentWidth + 'px';
-            container.style.maxWidth = 'none';
-          });
+        }
 
-          const clonedTables = clonedElement.querySelectorAll('table');
+        if (hasContent) {
+          bottom = y + 10;
+          break;
+        }
+      }
 
-          clonedTables.forEach((tbl) => {
-            tbl.style.width = '100%';
-            tbl.style.minWidth = contentWidth + 'px';
-            tbl.style.maxWidth = 'none';
-          });
-          const stickyElements = clonedElement.querySelectorAll(".sticky, [class*='sticky']");
-          stickyElements.forEach((item) => {
-            item.style.position = 'static';
-            item.style.right = 'auto';
-            item.style.left = 'auto';
-            item.style.zIndex = 'auto';
-          });
-          const allElements = clonedElement.querySelectorAll('*');
-          allElements.forEach((item) => {
-            const computedStyle = clonedDocument.defaultView.getComputedStyle(item);
-            const properties = [
-              'color',
-              'backgroundColor',
-              'borderColor',
-              'borderTopColor',
-              'borderRightColor',
-              'borderBottomColor',
-              'borderLeftColor',
-            ];
+      const actualHeight = Math.min(bottom, canvas.height);
+      const scaleX = canvas.width / captureWidth;
+      const employeeWidth = Math.round(designationRight * scaleX);
+      const summaryStart = Math.round(presentLeft * scaleX);
+      const fullWidth = canvas.width;
+      const summaryWidth = fullWidth - summaryStart;
+      const page1Width = summaryStart;
+      const page1Canvas = document.createElement('canvas');
+      page1Canvas.width = page1Width;
+      page1Canvas.height = actualHeight;
+      const page1Context = page1Canvas.getContext('2d');
+      page1Context.fillStyle = '#ffffff';
+      page1Context.fillRect(0, 0, page1Canvas.width, page1Canvas.height);
+      page1Context.drawImage(
+        canvas,
 
-            properties.forEach((property) => {
-              const value = computedStyle[property];
+        0,
+        0,
+        page1Width,
+        actualHeight,
 
-              if (value && value.includes('oklch')) {
-                if (property === 'color') {
-                  item.style.color = '#000000';
-                } else if (property === 'backgroundColor') {
-                  item.style.backgroundColor = '#ffffff';
-                } else {
-                  item.style[property] = '#d0d7dc';
-                }
-              }
-            });
-          });
+        0,
+        0,
+        page1Width,
+        actualHeight
+      );
 
-          clonedElement.style.backgroundColor = '#ffffff';
-        },
-      });
+      const page2Width = employeeWidth + summaryWidth;
+      const page2Canvas = document.createElement('canvas');
+      page2Canvas.width = page2Width;
+      page2Canvas.height = actualHeight;
+      const page2Context = page2Canvas.getContext('2d');
+      page2Context.fillStyle = '#ffffff';
+      page2Context.fillRect(0, 0, page2Canvas.width, page2Canvas.height);
+      page2Context.drawImage(
+        canvas,
 
-      console.log('Canvas:', canvas.width, canvas.height);
-      const imageData = canvas.toDataURL('image/png');
-      const pixelsToMm = 25.4 / 96;
-      const pdfWidth = contentWidth * pixelsToMm;
-      const pdfHeight = contentHeight * pixelsToMm;
-      console.log('PDF size:', pdfWidth, pdfHeight);
+        0,
+        0,
+        employeeWidth,
+        actualHeight,
+
+        0,
+        0,
+        employeeWidth,
+        actualHeight
+      );
+
+      page2Context.drawImage(
+        canvas,
+
+        summaryStart,
+        0,
+        summaryWidth,
+        actualHeight,
+
+        employeeWidth,
+        0,
+        summaryWidth,
+        actualHeight
+      );
+
       const pdf = new jsPDF({
-        orientation: pdfWidth >= pdfHeight ? 'landscape' : 'portrait',
+        orientation: 'landscape',
         unit: 'mm',
-        format: [pdfWidth, pdfHeight],
-        compress: false,
+        format: 'a4',
+        compress: true,
       });
-      pdf.addImage(imageData, 'PNG', 0, 0, pdfWidth, pdfHeight, undefined, 'NONE');
+
+      const PAGE_WIDTH_MM = 297;
+      const PAGE_HEIGHT_MM = 210;
+
+      const addCanvasToPdf = (sourceCanvas, addNewPage = false) => {
+        if (addNewPage) {
+          pdf.addPage('a4', 'landscape');
+        }
+
+        const sourceWidth = sourceCanvas.width;
+        const sourceHeight = sourceCanvas.height;
+        const imageWidth = PAGE_WIDTH_MM;
+        const imageHeight = (sourceHeight / sourceWidth) * imageWidth;
+
+        if (imageHeight <= PAGE_HEIGHT_MM) {
+          pdf.addImage(
+            sourceCanvas.toDataURL('image/jpeg', 0.95),
+            'JPEG',
+            0,
+            0,
+            imageWidth,
+            imageHeight,
+            undefined,
+            'FAST'
+          );
+
+          return;
+        }
+
+        const sourcePageHeight = Math.floor(sourceHeight * (PAGE_HEIGHT_MM / imageHeight));
+
+        let currentY = 0;
+        let firstPage = true;
+
+        while (currentY < sourceHeight) {
+          const remainingHeight = sourceHeight - currentY;
+          const sliceHeight = Math.min(sourcePageHeight, remainingHeight);
+          const pageCanvas = document.createElement('canvas');
+          pageCanvas.width = sourceWidth;
+          pageCanvas.height = sliceHeight;
+          const pageContext = pageCanvas.getContext('2d');
+          pageContext.fillStyle = '#ffffff';
+          pageContext.fillRect(0, 0, sourceWidth, sliceHeight);
+          pageContext.drawImage(
+            sourceCanvas,
+
+            0,
+            currentY,
+            sourceWidth,
+            sliceHeight,
+
+            0,
+            0,
+            sourceWidth,
+            sliceHeight
+          );
+
+          if (!firstPage) {
+            pdf.addPage('a4', 'landscape');
+          }
+
+          const pageImageHeight = (sliceHeight / sourceWidth) * imageWidth;
+
+          pdf.addImage(
+            pageCanvas.toDataURL('image/jpeg', 0.95),
+            'JPEG',
+            0,
+            0,
+            imageWidth,
+            Math.min(pageImageHeight, PAGE_HEIGHT_MM),
+            undefined,
+            'FAST'
+          );
+
+          currentY += sliceHeight;
+
+          firstPage = false;
+        }
+      };
+
+      addCanvasToPdf(page1Canvas, false);
+      addCanvasToPdf(page2Canvas, true);
 
       const MONTH_NAMES = [
         'January',
@@ -258,13 +480,15 @@ const EmployeeAttendanceReport = () => {
       const monthName = MONTH_NAMES[(Number(attendanceMonth) || 9) - 1] || 'September';
 
       pdf.save(`Employee-Attendance-Sheet-${monthName}-${attendanceYear || 2026}.pdf`);
-
-      console.log('Attendance sheet downloaded successfully.');
     } catch (error) {
       console.error('Error while downloading attendance sheet:', error);
 
       alert('Unable to download attendance sheet. Please try again.');
     } finally {
+      if (printRoot) {
+        printRoot.remove();
+      }
+
       updateDownloadingState(false);
     }
   };
@@ -289,3 +513,4 @@ const EmployeeAttendanceReport = () => {
 };
 
 export default EmployeeAttendanceReport;
+
