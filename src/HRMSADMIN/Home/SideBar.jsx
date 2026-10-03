@@ -139,6 +139,12 @@ export const MENU_ITEMS = [
     icon: Angle,
     path: '/employee360',
   },
+  {
+    id: 'OT master',
+    name: 'OT master',
+    icon: Angle,
+    path: '/ot-master',
+  },
 ];
 
 

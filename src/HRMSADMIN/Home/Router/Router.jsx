@@ -25,6 +25,8 @@ import SalaryStructure from '../../salaryStructure/SalaryStructure.jsx';
 import InterviewMaster from '../../InterviewMaster/Interview/InterviewMaster.jsx';
 import NewInterview from '../../InterviewMaster/NewInterview.jsx';
 import Employee360 from '../../Employee360/Employee360.jsx';
+import OTMaster from '../../OTMaster/OTMasterMain.jsx';
+
 
 function Router() {
   return (
@@ -56,6 +58,7 @@ function Router() {
         <Route path="/employee360" element={<Employee360 />} />
         <Route path="/interview" element={<InterviewMaster />} />
         <Route path="/employee-resignation-application" element={<EmployeResignationApplication />} />
+        <Route path="/ot-master" element={<OTMaster />} />
 
 
 

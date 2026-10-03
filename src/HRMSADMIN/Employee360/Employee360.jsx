@@ -13,7 +13,6 @@ import { useAuth } from '../../../hook/AuthContext';
 import { getAllEmployeeListApi, getEmployee360AttendanceApi, getEmployee360LeaveBalanceApi, getEmployee360StatsCardApi, getEmployeeDeatilsByEmployeeId } from '../../../Api/hrms';
 
 
-
 const Employee360ProfilePage = () => {
   const { user } = useAuth();
   const CompanyId = user?.CompanyId;
