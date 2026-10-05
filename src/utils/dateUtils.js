@@ -53,6 +53,21 @@ export const formatDateTime = (dateString) => {
   });
 };
 
+
+
+export const formatTime = (dateString) => {
+  if (!dateString) return '';
+
+  const date = new Date(dateString);
+
+  if (Number.isNaN(date.getTime())) return dateString;
+
+  return date.toLocaleString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+};
 // =========================================================
 // CALCULATE EXPERIENCE DURATION (e.g. "1 Y 11 M")
 // =========================================================

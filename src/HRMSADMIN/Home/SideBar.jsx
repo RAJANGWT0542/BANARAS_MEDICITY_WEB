@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   FiHome,
@@ -21,7 +21,7 @@ import {
   FiUserCheck, // for Client Side Employee
 } from 'react-icons/fi';
 import { useAuth } from '../../../hook/AuthContext.jsx';
-import { Angle, Circle, MarsStroke, Timeline, Workflow } from 'lucide-react';
+import { Angle, ChessKnightIcon, Circle, Crown, MarsStroke, Monitor, Timeline, Workflow } from 'lucide-react';
 // import logo from '../../assets/RDLOGO.png'
 import logo from '../../assets/logotrsp.png'
 
@@ -142,7 +142,7 @@ export const MENU_ITEMS = [
   {
     id: 'OT master',
     name: 'OT master',
-    icon: Angle,
+    icon: Monitor,
     path: '/ot-master',
   },
 ];
@@ -160,6 +160,8 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
   const [activeItem, setActiveItem] = useState('dashboard');
   const [searchTerm, setSearchTerm] = useState('');
   const [filteredItems, setFilteredItems] = useState(MENU_ITEMS);
+
+  const activeItemRef = useRef(null);
 
   // ============================================================
   // MEMOIZED VALUES
@@ -187,6 +189,16 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
       setActiveItem(activeMenu.id);
     }
   }, [location.pathname]);
+
+  // Scroll active item into view automatically when active item changes
+  useEffect(() => {
+    if (activeItemRef.current) {
+      activeItemRef.current.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest',
+      });
+    }
+  }, [activeItem, isCollapsed]);
 
   // Filter menu items based on search term
   useEffect(() => {
@@ -260,7 +272,7 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
     const isActive = activeItem === item.id;
 
     return (
-      <li key={item.id}>
+      <li key={item.id} ref={isActive ? activeItemRef : null}>
         <button
           onClick={() => handleNavigation(item)}
           className={`
@@ -278,11 +290,28 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
             relative
             ${
               isActive
-                ? 'bg-[#032e40] text-white'
+                ? 'bg-[#032e40] text-white font-semibold shadow-md shadow-[#032e40]/20'
                 : 'text-gray-600 hover:bg-gray-100 hover:text-gray-800'
             }
           `}
         >
+          {/* Active Indicator on Left */}
+          {isActive && (
+            <div
+              className={`
+                absolute 
+                left-1.5 
+                top-1/2 
+                transform -translate-y-1/2 
+                w-1.5 
+                h-7 
+                bg-white 
+                rounded-full
+                shadow-sm
+              `}
+            />
+          )}
+
           {/* Icon */}
           <Icon
             className={`
@@ -303,30 +332,13 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
               text-sm
               whitespace-nowrap 
               overflow-hidden
-              ${isActive ? 'text-white' : 'text-gray-700'}
+              ${isActive ? 'text-white font-semibold' : 'text-gray-700'}
               flex-1
               text-left
             `}
           >
             {item.name}
           </span>
-
-          {/* Active Indicator */}
-          {isActive && (
-            <div
-              className={`
-                absolute 
-                ${isCollapsed ? '-right-1' : 'right-3'} 
-                top-1/2 
-                transform -translate-y-1/2 
-                w-1 
-                h-8 
-                bg-white 
-                rounded-full
-                shadow-sm
-              `}
-            />
-          )}
 
           {/* Tooltip for collapsed state */}
           {isCollapsed && (
