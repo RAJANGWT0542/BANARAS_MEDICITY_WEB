@@ -217,14 +217,23 @@ export const AuthProvider = ({ children }) => {
             },
         });
 
-       
         if (result.isConfirmed) {
+            // Show loading SweetAlert while logging out
+            Swal.fire({
+                title: "Please wait...",
+                text: "Logging out of your account",
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                showConfirmButton: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                },
+            });
+
             const payload = { userId: userId };
             try {
-
                 const response = await logoutApi(payload);
                 // console.log("Logout Response:", response);
-                Swal.close();
                 await Swal.fire({
                     title: response?.status ? "Logged Out!" : "Logout Failed",
                     text: response?.message || "Logout process completed.",
@@ -244,7 +253,6 @@ export const AuthProvider = ({ children }) => {
 
             } catch (error) {
                 console.error("Logout Error:", error.response?.data || error.message);
-                Swal.close();
                 await Swal.fire({
                     title: "Logout Failed",
                     text: error.response?.data?.message || error.message || "Failed to logout. Please try again.",

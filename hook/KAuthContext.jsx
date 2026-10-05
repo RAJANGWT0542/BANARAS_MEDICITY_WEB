@@ -198,6 +198,18 @@ export const KAuthProvider = ({ children }) => {
       return;
     }
 
+    // Show loading SweetAlert while logging out
+    Swal.fire({
+      title: "Please wait...",
+      text: "Logging out of your account",
+      allowOutsideClick: false,
+      allowEscapeKey: false,
+      showConfirmButton: false,
+      didOpen: () => {
+        Swal.showLoading();
+      },
+    });
+
     // 2. Get today's login session
     const loginSession = await getLogiTimeDetailsApi();
 
