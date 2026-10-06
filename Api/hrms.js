@@ -1026,6 +1026,67 @@ export const saveUpdateLeaveApi=async(payload)=>{
 }
 
 
+// get All OT employees
+
+export const getAllOTEmployeesApi = async (
+  fromDate,
+  toDate,
+  employeeId,
+  pageNumber,
+  pageSize
+) => {
+  const params = new URLSearchParams({
+    FromDate: fromDate,
+    ToDate: toDate,
+  });
+  if (employeeId !== null && employeeId !== undefined && employeeId !== "") {
+    params.append("EmployeeId", employeeId);
+  }
+  if (pageNumber !== null && pageNumber !== undefined && pageNumber !== "") {
+    params.append("PageNumber", pageNumber);
+  }
+  if (pageSize !== null && pageSize !== undefined && pageSize !== "") {
+    params.append("PageSize", pageSize);
+  }
+  const response = await axiosInstance.get(
+    `AdminHr/GetEmployeeOvertime?${params.toString()}`
+  );
+  return response.data;
+};
+
+// approved ot 
+export const updateOtStatusApi=async(payload)=>{
+  const response = await axiosInstance.post(`AdminHr/UpdateAttendanceOTApproval`,payload)
+  return response.data;
+}
+
+// get OT rule setting
+
+export const getOTRuleSettingApi=async()=>{
+  const response = await axiosInstance.get(`AdminHr/GetEmployeeOvertimeSettings`)
+  return response.data;
+}
+
+// save / update OT rule setting
+export const saveUpdateOTRuleSettingApi = async (payload) => {
+  const response = await axiosInstance.post( `AdminHr/SaveUpadteEmployeeOvertimeSettings`,
+    payload
+  );
+  return response.data;
+};
+
+
+// get monthly trend 
+
+export const getMonthlyTrendApi = async (months, employeeId) => {
+  const response = await axiosInstance.get("AdminHr/GetMonthlyOTTrend", {
+    params: {
+      months,
+      ...(employeeId ? { employeeId } : {}),
+    },
+  });
+  return response.data;
+};
 
 
   

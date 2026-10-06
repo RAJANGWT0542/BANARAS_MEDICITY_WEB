@@ -5,7 +5,7 @@ import autoTable from "jspdf-autotable";
 import {formatDate} from '../../utils/dateUtils'
 
 // ✅ Import your logo from assets — adjust path to match your project
-import logo from "../../assets/RDLOGO.png";
+import logo from "../../assets/logotrsp.png";
 
 const formatMoney = (value) => {
   const amount = Number(value);

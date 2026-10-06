@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatDate } from '../../utils/dateUtils';
 import { getEmployeeDeatilsByEmployeeId } from '../../../Api/hrms';
-import logo from '../../assets/RDLOGO.png';
+import logo from '../../assets/logotrsp.png';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 
