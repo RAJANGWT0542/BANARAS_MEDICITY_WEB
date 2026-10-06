@@ -28,7 +28,7 @@ const OvertimePayCalculation = () => {
         {/* 4. Employee OT Calculation */}
         <EmployeeOTCalculation />
 
-        {/* 5. Bottom Section */}
+        {/* 5. Bottom Section */}P
         <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1.4fr)_minmax(360px,1fr)]">
 
           {/* Left */}

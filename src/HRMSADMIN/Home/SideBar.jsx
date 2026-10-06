@@ -19,6 +19,8 @@ import {
   FiBarChart2, // for Attendance Report
   FiBriefcase, // for WFH Applications
   FiUserCheck, // for Client Side Employee
+FiClipboard  ,
+FiCreditCard
 } from 'react-icons/fi';
 import { useAuth } from '../../../hook/AuthContext.jsx';
 import { Angle, Circle, MarsStroke, Timeline, Workflow } from 'lucide-react';
@@ -142,8 +144,14 @@ export const MENU_ITEMS = [
   {
     id: 'OT master',
     name: 'OT master',
-    icon: Angle,
+    icon: FiClipboard,
     path: '/ot-master',
+  },
+  {
+    id: 'Advance Payment',
+    name: 'Advance Payment',
+    icon: FiCreditCard,
+    path: '/advance-payment',
   },
 ];
 

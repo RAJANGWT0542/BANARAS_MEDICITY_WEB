@@ -44,7 +44,7 @@ const EmployeeOTCalculation = () => {
 
           <button
             type="button"
-            className="flex items-center gap-1.5 rounded-md bg-[#042e41] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[#063c53]"
+            className="flex items-center gap-1.5 rounded-md bg-[#042e41] px-3 py-1.5 text-xs font-medium !text-white transition hover:bg-[#063c53]"
           >
             <Upload className="h-3.5 w-3.5" />
             Import from Attendance
