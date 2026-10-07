@@ -1088,10 +1088,52 @@ export const getMonthlyTrendApi = async (months, employeeId) => {
   return response.data;
 };
 
+// post advance request form
 
+export const saveUpdateAdvanceRequestApi = async (payload) => {
+
+    const response = await axiosInstance.post(
+      `AdminHr/save/update-advance-request`,
+      payload
+    );
+
+    return response.data;
+ 
+};
+
+// get advance requests
+
+// export const getAdvanceRequestsApi = async () => {
   
+//     const response = await axiosInstance.get(
+//       `AdminHr/get-advance-requests`
+//     );
+
+//     return response.data;
+// };
+
+export const getAdvanceRequestsApi = async (params = {}) => {
+ 
+    const response = await axiosInstance.get(
+      `AdminHr/get-advance-requests`,
+      {
+        params,
+      }
+    );
+
+    return response.data;
+
+};
 
 
+export const updateAdvanceStatusApi = async (payload) => {
+  
+    const response = await axiosInstance.post(
+      `AdminHr/update-advance-status`,
+      payload
+    );
+    return response.data;
+};
 
 
 

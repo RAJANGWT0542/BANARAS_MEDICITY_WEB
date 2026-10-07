@@ -14,17 +14,9 @@ const EmployeeAdvancePayment = () => {
   return (
     <div className="min-h-screen bg-slate-50 p-2 sm:p-3 lg:p-4">
 
-      {/* ================================
-          PAGE HEADER
-      ================================= */}
-
       <AdvancePageHeader
         onNewRequest={handleNewRequest}
       />
-
-      {/* ================================
-          SUMMARY CARDS
-      ================================= */}
 
       <AdvanceSummaryCards />
 
@@ -40,7 +32,9 @@ const EmployeeAdvancePayment = () => {
 
         <div className="space-y-3 xl:col-span-2">
 
-          <AdvanceRequestForm />
+          {/* <AdvanceRequestForm /> */}
+
+           <AdvancePaymentList />
 
           <ApprovalWorkflow />
 
@@ -63,7 +57,7 @@ const EmployeeAdvancePayment = () => {
           PAYMENT LIST
       ================================= */}
 
-      <AdvancePaymentList />
+      {/* <AdvancePaymentList /> */}
     </div>
   );
 };

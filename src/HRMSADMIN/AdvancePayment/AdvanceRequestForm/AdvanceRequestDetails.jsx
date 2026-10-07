@@ -1,16 +1,9 @@
-import {
-  CalendarDays,
-  ChevronDown,
-  Info,
-  Search,
-} from "lucide-react";
+import { CalendarDays, ChevronDown, Info, Search } from 'lucide-react';
 
-const InputField = ({
-  label,
-  required = false,
-  children,
-  className = "",
-}) => {
+import { useEffect, useState } from 'react';
+import { getAllEmployeeListApi, saveUpdateAdvanceRequestApi } from '../../../../Api/hrms';
+
+const InputField = ({ label, required = false, children, className = '' }) => {
   return (
     <div className={className}>
       <label className="mb-1 block text-[11px] font-medium text-slate-700">
@@ -24,11 +17,13 @@ const InputField = ({
   );
 };
 
-const SelectField = ({ value, options }) => {
+const SelectField = ({ value, options, name, onChange }) => {
   return (
     <div className="relative">
       <select
-        defaultValue={value}
+        name={name}
+        value={value}
+        onChange={onChange}
         className="h-9 w-full appearance-none rounded-md border border-slate-300 bg-white px-2.5 pr-8 text-xs text-slate-700 outline-none transition focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]"
       >
         {options.map((option) => (
@@ -43,12 +38,14 @@ const SelectField = ({ value, options }) => {
   );
 };
 
-const DateField = ({ value }) => {
+const DateField = ({ value, name, onChange }) => {
   return (
     <div className="relative">
       <input
         type="date"
-        defaultValue={value}
+        name={name}
+        value={value}
+        onChange={onChange}
         className="h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 pr-8 text-xs text-slate-700 outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]"
       />
 
@@ -57,14 +54,81 @@ const DateField = ({ value }) => {
   );
 };
 
-const AdvanceRequestDetails = () => {
+const AdvanceRequestDetails = ({ onFormDataChange }) => {
+  // ================= EMPLOYEE LIST STATE =================
+  const [employees, setEmployees] = useState([]);
+
+  // ================= EMPLOYEE DETAILS STATE =================
+  const [employee, setEmployee] = useState({
+    employeeId: '',
+    employeeCode: '',
+    employeeName: '',
+    departmentId: '',
+    departmentName: '',
+    designationId: '',
+    designationName: '',
+  });
+
+  // ================= FORM DATA STATE =================
+  const [formData, setFormData] = useState({
+    advanceRequestId: 0,
+    employeeId: '',
+    advanceType: '',
+    requestDate: '2026-09-26',
+    requiredByDate: '2026-09-30',
+    requestedAmount: '50000',
+    maximumEligibleAmount: '80000',
+    numberOfInstallments: '12',
+    repaymentMethod: 'Salary Deduction',
+    deductionStartMonth: 'Oct 2026',
+    reason: '',
+  });
+
+  // ================= GET ALL EMPLOYEES =================
+  useEffect(() => {
+    const fetchEmployees = async () => {
+      try {
+        const response = await getAllEmployeeListApi({
+          companyId: 5,
+          branchId: 1,
+        });
+
+        console.log('All Employee List Response:', response);
+
+        if (response?.status === 1 && Array.isArray(response?.data)) {
+          setEmployees(response.data);
+        }
+      } catch (error) {
+        console.error('All Employee List API Error:', error);
+      }
+    };
+
+    fetchEmployees();
+  }, []);
+
+  // ================= COMMON FORM CHANGE =================
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
+    setFormData((prev) => {
+      const updatedData = {
+        ...prev,
+        [name]: value,
+      };
+
+      console.log('FORM DATA UPDATED:', updatedData);
+
+      onFormDataChange(updatedData);
+
+      return updatedData;
+    });
+  };
+
   return (
     <section className="rounded-lg border border-slate-200 bg-white shadow-sm">
       {/* Header */}
       <div className="border-b border-slate-200 bg-[#042e41]/5 px-3 py-2.5">
-        <h2 className="text-sm font-bold text-[#042e41]">
-          Advance Request Details
-        </h2>
+        <h2 className="text-sm font-bold text-[#042e41]">Advance Request Details</h2>
       </div>
 
       <div className="p-3">
@@ -73,13 +137,49 @@ const AdvanceRequestDetails = () => {
           {/* Employee ID */}
           <InputField label="Employee ID" required>
             <div className="relative">
-              <input
-                type="text"
-                defaultValue="EMP00123"
-                className="h-9 w-full rounded-md border border-slate-300 px-2.5 pr-8 text-xs outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]"
-              />
+              <select
+                value={employee.employeeCode}
+                onChange={(e) => {
+                  const selectedEmployee = employees.find(
+                    (item) => item.EmployeeCode === e.target.value
+                  );
 
-              <Search className="absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+                  if (selectedEmployee) {
+                    setEmployee({
+                      employeeId: selectedEmployee.EmployeeId,
+                      employeeCode: selectedEmployee.EmployeeCode,
+                      employeeName: selectedEmployee.EmployeeName,
+                      departmentId: selectedEmployee.DepartmentId,
+                      departmentName: selectedEmployee.DepartmentName,
+                      designationId: selectedEmployee.DesignationId,
+                      designationName: selectedEmployee.DesignationName,
+                    });
+
+                    // Save selected employee ID for POST payload
+                    setFormData((prev) => {
+                      const updatedData = {
+                        ...prev,
+                        employeeId: selectedEmployee.EmployeeId,
+                      };
+
+                      onFormDataChange(updatedData);
+
+                      return updatedData;
+                    });
+                  }
+                }}
+                className="h-9 w-full appearance-none rounded-md border border-slate-300 bg-white px-2.5 pr-8 text-xs outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]"
+              >
+                <option value="">Select Employee ID</option>
+
+                {employees.map((item) => (
+                  <option key={item.EmployeeId} value={item.EmployeeCode}>
+                    {item.EmployeeCode}
+                  </option>
+                ))}
+              </select>
+
+              <Search className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
             </div>
           </InputField>
 
@@ -87,7 +187,7 @@ const AdvanceRequestDetails = () => {
           <InputField label="Employee Name" required>
             <input
               type="text"
-              defaultValue="Rahul Kumar"
+              value={employee.employeeName}
               readOnly
               className="h-9 w-full rounded-md border border-slate-200 bg-slate-100 px-2.5 text-xs text-slate-600 outline-none"
             />
@@ -95,44 +195,38 @@ const AdvanceRequestDetails = () => {
 
           {/* Department */}
           <InputField label="Department" required>
-            <SelectField
-              value="IT Department"
-              options={[
-                "IT Department",
-                "HR",
-                "Accounts",
-                "Nursing",
-                "Pharmacy",
-              ]}
+            <input
+              type="text"
+              value={employee.departmentName}
+              readOnly
+              className="h-9 w-full rounded-md border border-slate-200 bg-slate-100 px-2.5 text-xs text-slate-600 outline-none"
             />
           </InputField>
 
           {/* Designation */}
           <InputField label="Designation">
-            <SelectField
-              value="Software Developer"
-              options={[
-                "Software Developer",
-                "Senior Software Developer",
-                "HR Executive",
-                "Accountant",
-                "Manager",
-              ]}
+            <input
+              type="text"
+              value={employee.designationName}
+              readOnly
+              className="h-9 w-full rounded-md border border-slate-200 bg-slate-100 px-2.5 text-xs text-slate-600 outline-none"
             />
           </InputField>
 
           {/* Advance Type */}
           <InputField label="Advance Type" required>
             <SelectField
-              value="Select Advance Type"
+              name="advanceType"
+              value={formData.advanceType}
+              onChange={handleChange}
               options={[
-                "Select Advance Type",
-                "Medical Advance",
-                "Education Advance",
-                "Personal Advance",
-                "Marriage Advance",
-                "Home Loan Advance",
-                "Others",
+                '',
+                'Medical Advance',
+                'Education Advance',
+                'Personal Advance',
+                'Marriage Advance',
+                'Home Loan Advance',
+                'Others',
               ]}
             />
           </InputField>
@@ -141,7 +235,9 @@ const AdvanceRequestDetails = () => {
           <InputField label="Requested Amount (₹)" required>
             <input
               type="number"
-              defaultValue="50000"
+              name="requestedAmount"
+              value={formData.requestedAmount}
+              onChange={handleChange}
               className="h-9 w-full rounded-md border border-slate-300 px-2.5 text-xs outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]"
             />
           </InputField>
@@ -151,7 +247,7 @@ const AdvanceRequestDetails = () => {
             <div className="relative">
               <input
                 type="text"
-                defaultValue="80,000"
+                value={formData.maximumEligibleAmount}
                 readOnly
                 className="h-9 w-full rounded-md border border-slate-200 bg-slate-100 px-2.5 pr-8 text-xs text-slate-600 outline-none"
               />
@@ -163,43 +259,44 @@ const AdvanceRequestDetails = () => {
           {/* Installments */}
           <InputField label="Number of Installments" required>
             <SelectField
-              value="12"
-              options={["3", "6", "9", "12", "18", "24"]}
+              name="numberOfInstallments"
+              value={formData.numberOfInstallments}
+              onChange={handleChange}
+              options={['3', '6', '9', '12', '18', '24']}
             />
           </InputField>
 
           {/* Request Date */}
           <InputField label="Request Date" required>
-            <DateField value="2026-09-26" />
+            <DateField name="requestDate" value={formData.requestDate} onChange={handleChange} />
           </InputField>
 
           {/* Required By Date */}
           <InputField label="Required By Date" required>
-            <DateField value="2026-09-30" />
+            <DateField
+              name="requiredByDate"
+              value={formData.requiredByDate}
+              onChange={handleChange}
+            />
           </InputField>
 
           {/* Repayment Method */}
           <InputField label="Repayment Method" required>
             <SelectField
-              value="Salary Deduction"
-              options={[
-                "Salary Deduction",
-                "Bank Transfer",
-                "Cash",
-              ]}
+              name="repaymentMethod"
+              value={formData.repaymentMethod}
+              onChange={handleChange}
+              options={['Salary Deduction', 'Bank Transfer', 'Cash']}
             />
           </InputField>
 
           {/* Deduction Start Month */}
           <InputField label="Deduction Start Month" required>
             <SelectField
-              value="Oct 2026"
-              options={[
-                "Oct 2026",
-                "Nov 2026",
-                "Dec 2026",
-                "Jan 2027",
-              ]}
+              name="deductionStartMonth"
+              value={formData.deductionStartMonth}
+              onChange={handleChange}
+              options={['Oct 2026', 'Nov 2026', 'Dec 2026', 'Jan 2027']}
             />
           </InputField>
         </div>
@@ -208,7 +305,10 @@ const AdvanceRequestDetails = () => {
         <div className="mt-3">
           <InputField label="Reason for Advance" required>
             <textarea
+              name="reason"
               rows={3}
+              value={formData.reason}
+              onChange={handleChange}
               placeholder="Please enter reason for requesting advance..."
               className="w-full resize-none rounded-md border border-slate-300 px-2.5 py-2 text-xs text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]"
             />
