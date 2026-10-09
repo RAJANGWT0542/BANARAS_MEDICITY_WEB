@@ -6,10 +6,13 @@ import {
   ArrowRight,
 } from "lucide-react";
 
+import { useEffect, useState } from "react";
+import { getAdvanceDashboardApi } from "../../../Api/hrms";
+
 const summaryData = [
   {
     title: "Pending Requests",
-    value: "5",
+    key: "PendingRequests",
     link: "View Pending",
     icon: Clock3,
     bg: "bg-[#042e41]/5",
@@ -18,7 +21,7 @@ const summaryData = [
   },
   {
     title: "Approved Advances",
-    value: "12",
+    key: "ApprovedAdvances",
     link: "View Approved",
     icon: CheckCircle2,
     bg: "bg-emerald-50",
@@ -27,25 +30,58 @@ const summaryData = [
   },
   {
     title: "Paid Advances",
-    value: "₹ 3,50,000",
+    key: "PaidAdvances",
     link: "View Details",
     icon: WalletCards,
     bg: "bg-orange-50",
     iconBg: "bg-orange-500",
     iconColor: "text-white",
+    isAmount: true,
   },
   {
     title: "Outstanding Balance",
-    value: "₹ 2,10,000",
+    key: "OutstandingBalance",
     link: "View Outstanding",
     icon: AlertCircle,
     bg: "bg-red-50",
     iconBg: "bg-red-500",
     iconColor: "text-white",
+    isAmount: true,
   },
 ];
 
-const AdvanceSummaryCards = () => {
+const AdvanceSummaryCards = ({ refreshKey }) => {
+  const [dashboardData, setDashboardData] = useState({
+    PendingRequests: 0,
+    ApprovedAdvances: 0,
+    PaidAdvances: 0,
+    OutstandingBalance: 0,
+  });
+
+  useEffect(() => {
+    const fetchAdvanceDashboard = async () => {
+      try {
+        const response = await getAdvanceDashboardApi();
+
+        if (response?.status === 1 && response?.data) {
+          setDashboardData(response.data);
+        }
+      } catch (error) {
+        console.error("ADVANCE DASHBOARD API ERROR:", error);
+      }
+    };
+
+    fetchAdvanceDashboard();
+  }, [refreshKey]);
+
+  const formatValue = (value, isAmount = false) => {
+    const number = Number(value ?? 0);
+
+    return isAmount
+      ? `₹ ${number.toLocaleString("en-IN")}`
+      : number.toLocaleString("en-IN");
+  };
+
   return (
     <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {summaryData.map((item) => {
@@ -57,7 +93,6 @@ const AdvanceSummaryCards = () => {
             className={`rounded-lg border border-slate-200 ${item.bg} p-3 shadow-sm`}
           >
             <div className="flex items-center gap-3">
-              
               {/* Icon */}
               <div
                 className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${item.iconBg}`}
@@ -72,7 +107,10 @@ const AdvanceSummaryCards = () => {
                 </p>
 
                 <p className="mt-0.5 truncate text-lg font-bold text-[#042e41]">
-                  {item.value}
+                  {formatValue(
+                    dashboardData[item.key],
+                    item.isAmount
+                  )}
                 </p>
 
                 <button

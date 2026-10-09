@@ -1,34 +1,14 @@
 import { Search, Download, Pencil } from 'lucide-react';
 
-import {
-  getAdvanceRequestsApi,
-  updateAdvanceStatusApi,
-  getDepartments,
-} from '../../../Api/hrms';
+import { getAdvanceRequestsApi, updateAdvanceStatusApi, getDepartments } from '../../../Api/hrms';
 
 import { useAuth } from '../../../hook/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { toast } from 'react-toastify';
-
-const statusClass = (status) => {
-  switch (status) {
-    case 'Pending':
-      return 'bg-orange-100 text-orange-700';
-
-    case 'InReview':
-      return 'bg-blue-100 text-blue-700';
-
-    case 'Approved':
-      return 'bg-emerald-100 text-emerald-700';
-
-    case 'Rejected':
-      return 'bg-red-100 text-red-700';
-      
-    default:
-      return 'bg-slate-100 text-slate-600';
-  }
-};
+import Modal from '../../components/Modal';
+import RecordRepaymentForm from './RecordRepaymentForm';
+import StatusDropdown from './StatusDropdown';
 
 const formatDate = (dateValue) => {
   if (!dateValue) return '---';
@@ -54,23 +34,20 @@ const formatAmount = (amount) => {
   return Number(amount).toLocaleString('en-IN');
 };
 
-const AdvancePaymentList = () => {
+const AdvancePaymentList = ({ onStatusUpdated }) => {
   const [advanceRequests, setAdvanceRequests] = useState([]);
   const [selectedDepartment, setSelectedDepartment] = useState('');
   const [departments, setDepartments] = useState([]);
   const [highlightedRowId, setHighlightedRowId] = useState(null);
+  const [markaspaidModal, setMarkAsPaidModal] = useState(false);
+  const [selectedAdvance, setSelectedAdvance] = useState(null);
 
   const { user } = useAuth();
 
   const navigate = useNavigate();
   const location = useLocation();
 
-  // ==========================================
-  // Edit Advance Request
-  // ==========================================
   const handleEdit = (item) => {
-    // Employee details are now directly available
-    // inside advance request API response.
     const employee = {
       EmployeeId: item.EmployeeId,
       EmployeeCode: item.EmployeeCode,
@@ -90,149 +67,94 @@ const AdvancePaymentList = () => {
     });
   };
 
-  // ==========================================
-  // Update Advance Status
-  // ==========================================
   const handleStatusChange = async (item, status) => {
     const payload = {
       advanceRequestId: item.AdvanceRequestId,
-      status: status,
+      status,
       modifiedBy: user?.UserId,
       remarks: `Status changed to ${status}`,
     };
-    
+
     try {
       const response = await updateAdvanceStatusApi(payload);
 
-      if (response?.Status === 1) {
-        // Update status in table
-        setAdvanceRequests((prev) =>
-          prev.map((advance) =>
-            advance.AdvanceRequestId === item.AdvanceRequestId
-              ? {
-                  ...advance,
-                  RequestStatus: status,
-                }
-              : advance
-          )
-        );
+      if (response?.Status === 1 || response?.status === 1) {
+        await fetchAdvanceRequests();
+        onStatusUpdated?.();
 
-        // Highlight updated row
         setHighlightedRowId(item.AdvanceRequestId);
 
         setTimeout(() => {
           setHighlightedRowId(null);
         }, 2000);
 
-        // Success toast
-        toast.success(
-          response?.Message || `Status changed to ${status}.`
-        );
+        toast.success(response?.Message || response?.message || 'Status updated successfully.');
       } else {
-        // Error toast from API
-        toast.error(
-          response?.Message || 'Failed to update advance status.'
-        );
+        toast.error(response?.Message || response?.message || 'Failed to update advance status.');
       }
     } catch (error) {
-      console.error('UPDATE STATUS ERROR:', error);
-
-      toast.error(
-        error?.response?.data?.Message ||
-          'Something went wrong while updating status.'
-      );
+      console.error('STATUS UPDATE ERROR:', error);
+      toast.error('Unable to update advance status.');
     }
   };
-
-  // ==========================================
-  // Highlight Newly Created Advance Request
-  // ==========================================
   useEffect(() => {
-    const newAdvanceRequestId =
-      location.state?.highlightAdvanceRequestId;
+    const newAdvanceRequestId = location.state?.highlightAdvanceRequestId;
 
     if (!newAdvanceRequestId) return;
 
-    // Highlight new request
     setHighlightedRowId(newAdvanceRequestId);
 
-    // Remove highlight after 2 seconds
     const timer = setTimeout(() => {
       setHighlightedRowId(null);
     }, 2000);
 
-    // Remove navigation state so refresh
-    // does not highlight the same row again
     window.history.replaceState({}, document.title);
 
     return () => clearTimeout(timer);
   }, [location.state]);
 
-  // ==========================================
-  // Get Advance Requests
-  // ==========================================
-  useEffect(() => {
-    const fetchAdvanceRequests = async () => {
-      try {
-        const advanceResponse = await getAdvanceRequestsApi(
-          selectedDepartment
-            ? {
-                departmentId: Number(selectedDepartment),
-              }
-            : {}
-        );
+  const fetchAdvanceRequests = useCallback(async () => {
+    try {
+      const advanceResponse = await getAdvanceRequestsApi(
+        selectedDepartment ? { departmentId: Number(selectedDepartment) } : {}
+      );
 
-        console.log(
-          'ADVANCE REQUESTS RESPONSE:',
-          advanceResponse
-        );
+      console.log('get ADVANCE request:', advanceResponse);
 
-        if (
-          advanceResponse?.status === 1 &&
-          Array.isArray(advanceResponse?.data)
-        ) {
-          setAdvanceRequests(advanceResponse.data);
-        }
-      } catch (error) {
-        console.error(
-          'ADVANCE PAYMENT LIST API ERROR:',
-          error
-        );
+      if (advanceResponse?.status === 1 && Array.isArray(advanceResponse?.data)) {
+        setAdvanceRequests(advanceResponse.data);
       }
-    };
-
-    fetchAdvanceRequests();
+    } catch (error) {
+      console.error('ADVANCE PAYMENT LIST API ERROR:', error);
+    }
   }, [selectedDepartment]);
 
-  // ==========================================
-  // Get Departments
-  // ==========================================
+  useEffect(() => {
+    fetchAdvanceRequests();
+  }, [fetchAdvanceRequests]);
+
   useEffect(() => {
     const fetchDepartments = async () => {
       try {
         const response = await getDepartments(5, 1);
 
-        console.log(
-          'DEPARTMENT RESPONSE:',
-          response
-        );
+        console.log('DEPARTMENT RESPONSE:', response);
 
-        if (
-          response?.status === 1 &&
-          Array.isArray(response?.data)
-        ) {
+        if (response?.status === 1 && Array.isArray(response?.data)) {
           setDepartments(response.data);
         }
       } catch (error) {
-        console.error(
-          'DEPARTMENT API ERROR:',
-          error
-        );
+        console.error('DEPARTMENT API ERROR:', error);
       }
     };
 
     fetchDepartments();
   }, []);
+
+  const handleMarkAsPaid = (item) => {
+    setSelectedAdvance(item);
+    setMarkAsPaidModal(true);
+  };
 
   return (
     <section className="mt-3 rounded-lg border border-slate-200 bg-white shadow-sm">
@@ -315,11 +237,7 @@ const AdvancePaymentList = () => {
         <table className="min-w-[1200px] w-full">
           <thead>
             <tr className="bg-slate-50">
-              <th className="px-2 py-2 text-center text-[11px] font-bold text-slate-600">#</th>
-
-              <th className="px-2 py-2 text-left text-[11px] font-bold text-slate-600">
-                Advance ID
-              </th>
+              <th className="px-2 py-2 text-center text-[11px] font-bold text-slate-600">S No.</th>
 
               <th className="px-2 py-2 text-left text-[11px] font-bold text-slate-600">Employee</th>
 
@@ -332,7 +250,7 @@ const AdvancePaymentList = () => {
               </th>
 
               <th className="px-2 py-2 text-right text-[11px] font-bold text-slate-600">
-                Amount (₹)
+                <span>Amount (₹)</span>
               </th>
 
               <th className="px-2 py-2 text-right text-[11px] font-bold text-slate-600">
@@ -351,8 +269,18 @@ const AdvancePaymentList = () => {
                 Installments
               </th>
 
+              {/* Next Installment Amount */}
+              <th className="px-2 py-2 text-right text-[11px] font-bold text-slate-600 whitespace-nowrap">
+                <span>Next Installment (₹)</span>
+              </th>
+
+              {/* Next Installment Status */}
+              <th className="px-2 py-2 text-center text-[11px] font-bold text-slate-600 whitespace-nowrap">
+                Installment Status
+              </th>
+
               <th className="px-2 py-2 text-left text-[11px] font-bold text-slate-600">
-                Next Deduction
+                Installment Date
               </th>
 
               <th className="px-2 py-2 text-center text-[11px] font-bold text-slate-600">Status</th>
@@ -365,7 +293,6 @@ const AdvancePaymentList = () => {
 
           <tbody>
             {advanceRequests.map((item, index) => {
-
               return (
                 <tr
                   key={item.AdvanceRequestId}
@@ -377,11 +304,6 @@ const AdvancePaymentList = () => {
                 >
                   {/* S.No */}
                   <td className="px-2 py-2 text-center text-[10px] text-slate-600">{index + 1}</td>
-
-                  {/* Advance ID */}
-                  <td className="px-2 py-2 text-[10px] font-medium text-[#042e41]">
-                    {item.AdvanceNumber || '---'}
-                  </td>
 
                   {/* Employee */}
                   <td className="px-2 py-2 text-[10px] text-slate-700">
@@ -423,48 +345,64 @@ const AdvancePaymentList = () => {
                     {item.NumberOfInstallments ?? '---'}
                   </td>
 
+                  {/* Next Installment Amount */}
+                  <td className="px-2 py-2 text-right text-[10px] text-slate-700 whitespace-nowrap">
+                    ₹{formatAmount(item.NextInstallmentAmount)}
+                  </td>
+
+                  {/* Next Installment Status */}
+                  <td className="px-2 py-2 text-center whitespace-nowrap">
+                    {item?.NextInstallmentStatus && (
+                      <span
+                        className={`rounded-full px-2 py-1 text-[10px] font-medium ${
+                          item.NextInstallmentStatus === 'Pending'
+                            ? 'bg-orange-100 text-orange-700'
+                            : item.NextInstallmentStatus === 'Paid'
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {item?.NextInstallmentStatus}
+                      </span>
+                    )}
+                  </td>
+
                   {/* Next Deduction */}
                   <td className="whitespace-nowrap px-2 py-2 text-[10px] text-slate-600">
-                    {formatDate(item.DeductionStartMonth)}
+                    {item.NextInstallmentDate == null ? '' : formatDate(item.NextInstallmentDate)}
                   </td>
 
                   <td className="px-2 py-2">
-                    <select
+                    <StatusDropdown
                       value={item.RequestStatus || 'Pending'}
-                      onChange={(e) => handleStatusChange(item, e.target.value)}
-                      className={`rounded-full px-2 py-1 text-[10px] font-medium border-none outline-none cursor-pointer ${statusClass(
-                        item.RequestStatus
-                      )}`}
-                    >
-                      <option value="Pending">Pending</option>
-                      <option value="InReview">In Review</option>
-                      <option value="Approved">Approved</option>
-                      <option value="Rejected">Rejected</option>
-                    </select>
+                      onChange={(status) => handleStatusChange(item, status)}
+                    />
                   </td>
 
                   {/* Actions */}
-                  <td className="px-2 py-2">
-                    <div className="flex items-center justify-center gap-1">
+                  <td className="px-3 py-2">
+                    <div className="flex min-w-max items-center justify-center gap-3">
+                      {/* Edit Pending Request */}
                       {item.RequestStatus === 'Pending' && (
                         <button
                           type="button"
                           title="Edit"
                           onClick={() => handleEdit(item)}
-                          className="flex h-6 w-6 items-center justify-center rounded text-slate-600 hover:bg-slate-100"
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-slate-600 hover:bg-slate-100"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
                       )}
 
-                      {/* Approve */}
-                      {/* <button
-                        type="button"
-                        title="Approve"
-                        className="flex h-6 w-6 items-center justify-center rounded text-emerald-600 hover:bg-emerald-50"
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                      </button> */}
+                      {/* Mark as Approved */}
+                      {item.RequestStatus === 'Approved' && item.RepaymentId && (
+                        <button
+                          onClick={() => handleMarkAsPaid(item)}
+                          className="addButton inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1.5 text-[10px] font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0"
+                        >
+                          Mark as Paid
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -474,7 +412,7 @@ const AdvancePaymentList = () => {
             {/* No Data */}
             {advanceRequests.length === 0 && (
               <tr>
-                <td colSpan="13" className="px-2 py-8 text-center text-[10px] text-slate-500">
+                <td colSpan="14" className="px-2 py-8 text-center text-[10px] text-slate-500">
                   No advance requests found.
                 </td>
               </tr>
@@ -513,27 +451,48 @@ const AdvancePaymentList = () => {
           </button>
         </div>
       </div>
-    </section>
-  );
-};
+
+            <Modal
+              isOpen={markaspaidModal}
+              title="Mark As Paid"
+              maxWidth="max-w-3xl"
+              onClose={() => {
+                setMarkAsPaidModal(false);
+                setSelectedAdvance(null);
+              }}
+            >
+              {selectedAdvance && (
+                <RecordRepaymentForm
+                  advanceRequest={selectedAdvance}
+                  onClose={() => {
+                    setMarkAsPaidModal(false);
+                    setSelectedAdvance(null);
+                  }}
+                  onSuccess={fetchAdvanceRequests}
+                />
+              )}
+            </Modal>
+          </section>
+        );
+      };
 
 /* Small custom icon */
-const WalletIcon = () => {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      className="h-4 w-4 text-[#042e41]"
-    >
-      <rect x="3" y="5" width="18" height="15" rx="2" />
+      const WalletIcon = () => {
+        return (
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            className="h-4 w-4 text-[#042e41]"
+          >
+            <rect x="3" y="5" width="18" height="15" rx="2" />
 
-      <path d="M3 8h18" />
+            <path d="M3 8h18" />
 
-      <path d="M16 13h3" />
-    </svg>
-  );
-};
+            <path d="M16 13h3" />
+          </svg>
+        );
+      };
 
 export default AdvancePaymentList;

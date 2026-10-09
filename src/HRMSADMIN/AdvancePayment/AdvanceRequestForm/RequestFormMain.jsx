@@ -1,7 +1,6 @@
 import AdvanceRequestHeader from './AdvanceRequestHeader';
 import AdvanceRequestDetails from './AdvanceRequestDetails';
 import PurposeCategory from './PurposeCategory';
-import AdvanceAttachment from './AdvanceAttachment';
 import AdvanceRequestActions from './AdvanceRequestActions';
 
 import EmployeeSummary from './EmployeeSummary';
@@ -149,8 +148,7 @@ const AdvanceRequestForm = () => {
                 />
               </div>
 
-              {/* Attachment */}
-              <AdvanceAttachment />
+           
             </section>
 
             {/* Actions */}

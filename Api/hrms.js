@@ -1136,4 +1136,30 @@ export const updateAdvanceStatusApi = async (payload) => {
 };
 
 
+// get Advance Dashboard
 
+export const getAdvanceDashboardApi = async (
+
+  financialYearStart = 2026
+) => {
+  const response = await axiosInstance.get(
+    'EmployeeAdvance/get-advance-dashboard',
+    {
+      params: {
+        FinancialYearStart: financialYearStart,
+      },
+    }
+  );
+
+  return response.data;
+};
+
+
+export const recordRepaymentApi = async (payload) => {
+  const response = await axiosInstance.post(
+    "EmployeeAdvance/record-repayment",
+    payload
+  );
+
+  return response.data;
+};

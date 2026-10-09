@@ -5,21 +5,29 @@ import EmployeeSummary from './EmployeeSummary';
 import ApprovalWorkflow from './ApprovalWorkflow';
 import RepaymentHistory from './RepaymentHistory';
 import AdvancePaymentList from './AdvancePaymentList';
+import { useState } from 'react';
 
 const EmployeeAdvancePayment = () => {
+  const [dashboardRefreshKey, setDashboardRefreshKey] = useState(0);
+
   const handleNewRequest = () => {
     console.log('New Advance Request');
   };
+
+  const handleDashboardRefresh = () => {
+    setDashboardRefreshKey((prev) => prev + 1);
+  };
+
 
   return (
     <div className="min-h-screen bg-slate-50 p-2 sm:p-3 lg:p-4">
       <AdvancePageHeader onNewRequest={handleNewRequest} />
 
-      <AdvanceSummaryCards />
+      <AdvanceSummaryCards refreshKey={dashboardRefreshKey} />
 
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
         <div className="space-y-3 xl:col-span-2">
-          <AdvancePaymentList />
+          <AdvancePaymentList  onStatusUpdated={handleDashboardRefresh}/>
 
           <ApprovalWorkflow />
         </div>

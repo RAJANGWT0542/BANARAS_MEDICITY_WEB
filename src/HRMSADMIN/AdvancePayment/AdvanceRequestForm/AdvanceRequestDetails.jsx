@@ -33,11 +33,11 @@ const SelectField = ({
         value={value}
         onChange={onChange}
         disabled={disabled}
-         className={`inputBox w-full appearance-none px-3 pr-9 ${className} ${
-    disabled
-      ? 'cursor-not-allowed bg-slate-100'
-      : 'cursor-pointer'
-  }`}
+   className={`inputBox w-full appearance-none px-3 pr-9 font-normal ${className} ${
+  disabled
+    ? 'cursor-not-allowed bg-slate-100'
+    : 'cursor-pointer'
+}`}
       >
         {options.map((option) => (
           <option key={option} value={option}>

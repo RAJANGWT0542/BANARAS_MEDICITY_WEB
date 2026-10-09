@@ -309,11 +309,9 @@ useEffect(() => {
               Remarks
             </label>
 
-            <input
-              type="text"
-              placeholder="Enter remarks (if any)"
-              className="h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-xs text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]"
-            />
+          <textarea
+          className="textarea"
+          />
           </div>
 
           {/* Attachment */}
