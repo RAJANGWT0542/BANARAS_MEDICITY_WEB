@@ -4,8 +4,30 @@ import {
   Paperclip,
   Search,
 } from "lucide-react";
+import { useLocation } from "react-router-dom";
+import { useState , useEffect} from "react";
 
 const AdvanceRequestForm = () => {
+
+  const location = useLocation();
+
+  const advanceRequest = location.state?.advanceRequest;
+  const employee = location.state?.employee;
+
+
+  const [purposeCategory, setPurposeCategory] = useState("Medical");
+  const [remarks, setRemarks] = useState("");
+  const [formData, setFormData] = useState({});
+
+
+useEffect(() => {
+  if (advanceRequest) {
+    setPurposeCategory(advanceRequest.PurposeCategory || "Medical");
+    setRemarks(advanceRequest.Remarks || "");
+  }
+}, [advanceRequest]);
+
+  
   return (
     <section className="rounded-lg border border-slate-200 bg-white shadow-sm">
       {/* ================= HEADER ================= */}
