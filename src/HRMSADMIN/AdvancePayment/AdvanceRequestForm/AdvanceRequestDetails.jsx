@@ -1,7 +1,7 @@
 import { CalendarDays, ChevronDown, Info, Search } from 'lucide-react';
 
 import { useEffect, useState } from 'react';
-import { getAllEmployeeListApi, saveUpdateAdvanceRequestApi } from '../../../../Api/hrms';
+import { getAllEmployeeListApi } from '../../../../Api/hrms';
 
 const InputField = ({ label, required = false, children, className = '' }) => {
   return (
@@ -17,14 +17,27 @@ const InputField = ({ label, required = false, children, className = '' }) => {
   );
 };
 
-const SelectField = ({ value, options, name, onChange }) => {
+
+const SelectField = ({
+  value,
+  options,
+  name,
+  onChange,
+  className = '',
+  disabled = false,
+}) => {
   return (
     <div className="relative">
       <select
         name={name}
         value={value}
         onChange={onChange}
-        className="h-9 w-full appearance-none rounded-md border border-slate-300 bg-white px-2.5 pr-8 text-xs text-slate-700 outline-none transition focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]"
+        disabled={disabled}
+         className={`inputBox w-full appearance-none px-3 pr-9 ${className} ${
+    disabled
+      ? 'cursor-not-allowed bg-slate-100'
+      : 'cursor-pointer'
+  }`}
       >
         {options.map((option) => (
           <option key={option} value={option}>
@@ -33,10 +46,11 @@ const SelectField = ({ value, options, name, onChange }) => {
         ))}
       </select>
 
-      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
     </div>
   );
 };
+
 
 const DateField = ({ value, name, onChange }) => {
   return (
@@ -54,7 +68,8 @@ const DateField = ({ value, name, onChange }) => {
   );
 };
 
-const AdvanceRequestDetails = ({ onFormDataChange }) => {
+const AdvanceRequestDetails = ({   onFormDataChange,advanceRequest,selectedEmployee, }) => {
+
   // ================= EMPLOYEE LIST STATE =================
   const [employees, setEmployees] = useState([]);
 
@@ -93,8 +108,6 @@ const AdvanceRequestDetails = ({ onFormDataChange }) => {
           branchId: 1,
         });
 
-        console.log('All Employee List Response:', response);
-
         if (response?.status === 1 && Array.isArray(response?.data)) {
           setEmployees(response.data);
         }
@@ -106,6 +119,62 @@ const AdvanceRequestDetails = ({ onFormDataChange }) => {
     fetchEmployees();
   }, []);
 
+
+
+useEffect(() => {
+  if (!advanceRequest) return;
+
+  const updatedData = {
+    advanceRequestId: advanceRequest.AdvanceRequestId,
+    employeeId: advanceRequest.EmployeeId,
+    advanceType: advanceRequest.AdvanceType || "",
+    requestDate: advanceRequest.RequestDate
+      ? advanceRequest.RequestDate.split("T")[0]
+      : "",
+    requiredByDate: advanceRequest.RequiredByDate
+      ? advanceRequest.RequiredByDate.split("T")[0]
+      : "",
+    requestedAmount: advanceRequest.RequestedAmount ?? "",
+    maximumEligibleAmount:
+      advanceRequest.MaximumEligibleAmount ?? "",
+    numberOfInstallments:
+      advanceRequest.NumberOfInstallments ?? "",
+    repaymentMethod: advanceRequest.RepaymentMethod || "",
+    deductionStartMonth: advanceRequest.DeductionStartMonth
+      ? new Date(advanceRequest.DeductionStartMonth).toLocaleString(
+          "en-US",
+          {
+            month: "short",
+            year: "numeric",
+          }
+        )
+      : "",
+    reason: advanceRequest.Reason || "",
+  };
+
+  setFormData(updatedData);
+  onFormDataChange(updatedData);
+
+
+const employeeDetails = employees.find(
+  (item) => item.EmployeeId === advanceRequest.EmployeeId
+);
+
+if (employeeDetails) {
+  setEmployee({
+    employeeId: employeeDetails.EmployeeId,
+    employeeCode: employeeDetails.EmployeeCode,
+    employeeName: employeeDetails.EmployeeName,
+    departmentId: employeeDetails.DepartmentId,
+    departmentName: employeeDetails.DepartmentName,
+    designationId: employeeDetails.DesignationId,
+    designationName: employeeDetails.DesignationName,
+  });
+}
+
+}, [advanceRequest, selectedEmployee, employees]);
+
+
   // ================= COMMON FORM CHANGE =================
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -115,8 +184,6 @@ const AdvanceRequestDetails = ({ onFormDataChange }) => {
         ...prev,
         [name]: value,
       };
-
-      console.log('FORM DATA UPDATED:', updatedData);
 
       onFormDataChange(updatedData);
 
@@ -139,6 +206,7 @@ const AdvanceRequestDetails = ({ onFormDataChange }) => {
             <div className="relative">
               <select
                 value={employee.employeeCode}
+                disabled={Boolean(advanceRequest)}
                 onChange={(e) => {
                   const selectedEmployee = employees.find(
                     (item) => item.EmployeeCode === e.target.value
@@ -168,13 +236,14 @@ const AdvanceRequestDetails = ({ onFormDataChange }) => {
                     });
                   }
                 }}
-                className="h-9 w-full appearance-none rounded-md border border-slate-300 bg-white px-2.5 pr-8 text-xs outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]"
+                className="inputBox h-9 w-full appearance-none rounded-md border border-slate-300 bg-white px-2.5 pr-8 text-xs outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]
+                disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
               >
                 <option value="">Select Employee ID</option>
 
                 {employees.map((item) => (
                   <option key={item.EmployeeId} value={item.EmployeeCode}>
-                    {item.EmployeeCode}
+                    {item.EmployeeCode}-{item.EmployeeName}
                   </option>
                 ))}
               </select>
@@ -189,7 +258,7 @@ const AdvanceRequestDetails = ({ onFormDataChange }) => {
               type="text"
               value={employee.employeeName}
               readOnly
-              className="h-9 w-full rounded-md border border-slate-200 bg-slate-100 px-2.5 text-xs text-slate-600 outline-none"
+              className="inputBox h-9 w-full rounded-md border border-slate-200 bg-slate-100 px-2.5 text-xs text-slate-600 outline-none"
             />
           </InputField>
 
@@ -199,7 +268,7 @@ const AdvanceRequestDetails = ({ onFormDataChange }) => {
               type="text"
               value={employee.departmentName}
               readOnly
-              className="h-9 w-full rounded-md border border-slate-200 bg-slate-100 px-2.5 text-xs text-slate-600 outline-none"
+              className="inputBox h-9 w-full rounded-md border border-slate-200 bg-slate-100 px-2.5 text-xs text-slate-600 outline-none"
             />
           </InputField>
 
@@ -209,7 +278,7 @@ const AdvanceRequestDetails = ({ onFormDataChange }) => {
               type="text"
               value={employee.designationName}
               readOnly
-              className="h-9 w-full rounded-md border border-slate-200 bg-slate-100 px-2.5 text-xs text-slate-600 outline-none"
+              className="inputBox h-9 w-full rounded-md border border-slate-200 bg-slate-100 px-2.5 text-xs text-slate-600 outline-none"
             />
           </InputField>
 
@@ -238,7 +307,7 @@ const AdvanceRequestDetails = ({ onFormDataChange }) => {
               name="requestedAmount"
               value={formData.requestedAmount}
               onChange={handleChange}
-              className="h-9 w-full rounded-md border border-slate-300 px-2.5 text-xs outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]"
+              className="inputBox h-9 w-full rounded-md border border-slate-300 px-2.5 text-xs outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]"
             />
           </InputField>
 
@@ -249,7 +318,7 @@ const AdvanceRequestDetails = ({ onFormDataChange }) => {
                 type="text"
                 value={formData.maximumEligibleAmount}
                 readOnly
-                className="h-9 w-full rounded-md border border-slate-200 bg-slate-100 px-2.5 pr-8 text-xs text-slate-600 outline-none"
+                className="inputBox h-9 w-full rounded-md border border-slate-200 bg-slate-100 px-2.5 pr-8 text-xs text-slate-600 outline-none"
               />
 
               <Info className="absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
@@ -262,7 +331,9 @@ const AdvanceRequestDetails = ({ onFormDataChange }) => {
               name="numberOfInstallments"
               value={formData.numberOfInstallments}
               onChange={handleChange}
-              options={['3', '6', '9', '12', '18', '24']}
+              options={['3', '6', '9', '12', '18', '24']
+
+              }
             />
           </InputField>
 
@@ -297,6 +368,7 @@ const AdvanceRequestDetails = ({ onFormDataChange }) => {
               value={formData.deductionStartMonth}
               onChange={handleChange}
               options={['Oct 2026', 'Nov 2026', 'Dec 2026', 'Jan 2027']}
+            
             />
           </InputField>
         </div>
@@ -310,7 +382,7 @@ const AdvanceRequestDetails = ({ onFormDataChange }) => {
               value={formData.reason}
               onChange={handleChange}
               placeholder="Please enter reason for requesting advance..."
-              className="w-full resize-none rounded-md border border-slate-300 px-2.5 py-2 text-xs text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]"
+              className="inputBox w-full resize-none rounded-md border border-slate-300 px-2.5 py-2 text-xs text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]"
             />
           </InputField>
         </div>

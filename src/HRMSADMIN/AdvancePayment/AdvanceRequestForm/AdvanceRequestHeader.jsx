@@ -1,9 +1,11 @@
 import { FileText } from "lucide-react";
 
 const AdvanceRequestHeader = () => {
+
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:p-4 md:flex-row md:items-center md:justify-between">
       
+    
       {/* ================= LEFT SECTION ================= */}
       <div className="flex min-w-0 items-center gap-3">
         
@@ -23,6 +25,7 @@ const AdvanceRequestHeader = () => {
             documents.
           </p>
         </div>
+        
       </div>
       
     </div>

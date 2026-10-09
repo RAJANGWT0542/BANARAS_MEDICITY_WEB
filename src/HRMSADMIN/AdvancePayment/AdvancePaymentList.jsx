@@ -1,34 +1,35 @@
-import { Search, Download, Eye, Pencil, Check, Trash2, Printer, ChevronDown } from 'lucide-react';
+import { Search, Download, Pencil } from 'lucide-react';
 
 import {
-  getAdvanceRequestsApi,      // 1️⃣ Advance requests list
-  getAllEmployeeListApi,      // 2️⃣ Employee details
-  updateAdvanceStatusApi,     // 3️⃣ Status update
-  getDepartments,             // 4️⃣ Department dropdown
-} from "../../../Api/hrms";
+  getAdvanceRequestsApi,
+  updateAdvanceStatusApi,
+  getDepartments,
+} from '../../../Api/hrms';
 
 import { useAuth } from '../../../hook/AuthContext';
-
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
+import { toast } from 'react-toastify';
 
 const statusClass = (status) => {
   switch (status) {
     case 'Pending':
       return 'bg-orange-100 text-orange-700';
 
-    case 'Manager Approved':
+    case 'InReview':
       return 'bg-blue-100 text-blue-700';
 
-    case 'HR Approved':
+    case 'Approved':
       return 'bg-emerald-100 text-emerald-700';
 
     case 'Rejected':
       return 'bg-red-100 text-red-700';
-
+      
     default:
       return 'bg-slate-100 text-slate-600';
   }
 };
+
 const formatDate = (dateValue) => {
   if (!dateValue) return '---';
 
@@ -55,11 +56,43 @@ const formatAmount = (amount) => {
 
 const AdvancePaymentList = () => {
   const [advanceRequests, setAdvanceRequests] = useState([]);
-  const [employees, setEmployees] = useState([]);
-  const { user } = useAuth();
   const [selectedDepartment, setSelectedDepartment] = useState('');
   const [departments, setDepartments] = useState([]);
+  const [highlightedRowId, setHighlightedRowId] = useState(null);
 
+  const { user } = useAuth();
+
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // ==========================================
+  // Edit Advance Request
+  // ==========================================
+  const handleEdit = (item) => {
+    // Employee details are now directly available
+    // inside advance request API response.
+    const employee = {
+      EmployeeId: item.EmployeeId,
+      EmployeeCode: item.EmployeeCode,
+      EmployeeName: item.EmployeeName,
+      DepartmentId: item.DepartmentId,
+      DepartmentName: item.DepartmentName,
+      DesignationId: item.DesignationId,
+      CompanyId: item.CompanyId,
+      BranchId: item.BranchId,
+    };
+
+    navigate('/advance-request-form', {
+      state: {
+        advanceRequest: item,
+        employee: employee,
+      },
+    });
+  };
+
+  // ==========================================
+  // Update Advance Status
+  // ==========================================
   const handleStatusChange = async (item, status) => {
     const payload = {
       advanceRequestId: item.AdvanceRequestId,
@@ -67,14 +100,12 @@ const AdvancePaymentList = () => {
       modifiedBy: user?.UserId,
       remarks: `Status changed to ${status}`,
     };
-    console.log('UPDATE STATUS PAYLOAD:', payload);
-
+    
     try {
       const response = await updateAdvanceStatusApi(payload);
 
-      console.log('UPDATE STATUS RESPONSE:', response);
-
       if (response?.Status === 1) {
+        // Update status in table
         setAdvanceRequests((prev) =>
           prev.map((advance) =>
             advance.AdvanceRequestId === item.AdvanceRequestId
@@ -85,71 +116,123 @@ const AdvancePaymentList = () => {
               : advance
           )
         );
+
+        // Highlight updated row
+        setHighlightedRowId(item.AdvanceRequestId);
+
+        setTimeout(() => {
+          setHighlightedRowId(null);
+        }, 2000);
+
+        // Success toast
+        toast.success(
+          response?.Message || `Status changed to ${status}.`
+        );
+      } else {
+        // Error toast from API
+        toast.error(
+          response?.Message || 'Failed to update advance status.'
+        );
       }
     } catch (error) {
       console.error('UPDATE STATUS ERROR:', error);
+
+      toast.error(
+        error?.response?.data?.Message ||
+          'Something went wrong while updating status.'
+      );
     }
   };
 
+  // ==========================================
+  // Highlight Newly Created Advance Request
+  // ==========================================
   useEffect(() => {
-    const fetchData = async () => {
+    const newAdvanceRequestId =
+      location.state?.highlightAdvanceRequestId;
+
+    if (!newAdvanceRequestId) return;
+
+    // Highlight new request
+    setHighlightedRowId(newAdvanceRequestId);
+
+    // Remove highlight after 2 seconds
+    const timer = setTimeout(() => {
+      setHighlightedRowId(null);
+    }, 2000);
+
+    // Remove navigation state so refresh
+    // does not highlight the same row again
+    window.history.replaceState({}, document.title);
+
+    return () => clearTimeout(timer);
+  }, [location.state]);
+
+  // ==========================================
+  // Get Advance Requests
+  // ==========================================
+  useEffect(() => {
+    const fetchAdvanceRequests = async () => {
       try {
-        // ================================
-        // Get Advance Requests
-        // ================================
         const advanceResponse = await getAdvanceRequestsApi(
-          selectedDepartment ? { departmentId: Number(selectedDepartment) } : {}
+          selectedDepartment
+            ? {
+                departmentId: Number(selectedDepartment),
+              }
+            : {}
         );
 
-        console.log('ADVANCE REQUESTS RESPONSE:', advanceResponse);
+        console.log(
+          'ADVANCE REQUESTS RESPONSE:',
+          advanceResponse
+        );
 
-        if (advanceResponse?.status === 1 && Array.isArray(advanceResponse?.data)) {
+        if (
+          advanceResponse?.status === 1 &&
+          Array.isArray(advanceResponse?.data)
+        ) {
           setAdvanceRequests(advanceResponse.data);
         }
-
-        // ================================
-        // Get Employees
-        // ================================
-        const employeeResponse = await getAllEmployeeListApi({
-          companyId: 5,
-          branchId: 1,
-        });
-
-        console.log('EMPLOYEE LIST RESPONSE:', employeeResponse);
-
-        if (employeeResponse?.status === 1 && Array.isArray(employeeResponse?.data)) {
-          setEmployees(employeeResponse.data);
-        }
       } catch (error) {
-        console.error('ADVANCE PAYMENT LIST API ERROR:', error);
+        console.error(
+          'ADVANCE PAYMENT LIST API ERROR:',
+          error
+        );
       }
     };
 
-    fetchData();
+    fetchAdvanceRequests();
   }, [selectedDepartment]);
 
+  // ==========================================
+  // Get Departments
+  // ==========================================
   useEffect(() => {
     const fetchDepartments = async () => {
       try {
         const response = await getDepartments(5, 1);
 
-        console.log('DEPARTMENT RESPONSE:', response);
+        console.log(
+          'DEPARTMENT RESPONSE:',
+          response
+        );
 
-        if (response?.status === 1 && Array.isArray(response?.data)) {
+        if (
+          response?.status === 1 &&
+          Array.isArray(response?.data)
+        ) {
           setDepartments(response.data);
         }
       } catch (error) {
-        console.error('DEPARTMENT API ERROR:', error);
+        console.error(
+          'DEPARTMENT API ERROR:',
+          error
+        );
       }
     };
 
     fetchDepartments();
   }, []);
-
-  // ==========================================
-  // EmployeeId -> Employee Details Mapping
-  // ==========================================
-  const employeeMap = new Map(employees.map((employee) => [employee.EmployeeId, employee]));
 
   return (
     <section className="mt-3 rounded-lg border border-slate-200 bg-white shadow-sm">
@@ -170,7 +253,7 @@ const AdvancePaymentList = () => {
           <select
             value={selectedDepartment}
             onChange={(e) => setSelectedDepartment(e.target.value)}
-            className="h-8 w-full appearance-none rounded-md border border-slate-300 bg-white px-2.5 pr-7 text-[10px] outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41] sm:w-32"
+            className="h-8 w-full appearance-none rounded-md border border-slate-300 bg-white px-2.5 pr-7 text-[12px] outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41] sm:w-32"
           >
             <option value="">All Departments</option>
 
@@ -186,15 +269,15 @@ const AdvancePaymentList = () => {
             <input
               type="date"
               defaultValue="2026-09-01"
-              className="h-8 w-28 border-0 bg-transparent text-[10px] outline-none"
+              className="h-8 w-28 border-0 bg-transparent text-[12px] outline-none"
             />
 
-            <span className="px-1 text-[10px] text-slate-400">-</span>
+            <span className="px-1 text-[12px] text-slate-400">-</span>
 
             <input
               type="date"
               defaultValue="2026-09-30"
-              className="h-8 w-28 border-0 bg-transparent text-[10px] outline-none"
+              className="h-8 w-28 border-0 bg-transparent text-[12px] outline-none"
             />
           </div>
 
@@ -203,7 +286,7 @@ const AdvancePaymentList = () => {
             <input
               type="text"
               placeholder="Search by Employee ID..."
-              className="h-8 w-full rounded-md border border-slate-300 px-2.5 pr-8 text-[10px] outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41] sm:w-44"
+              className="h-8 w-full rounded-md border border-slate-300 px-2.5 pr-8 text-[12px] outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41] sm:w-44"
             />
 
             <Search className="absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
@@ -211,7 +294,7 @@ const AdvancePaymentList = () => {
 
           <button
             type="button"
-            className="flex h-8 items-center justify-center gap-1 rounded-md bg-[#042e41] px-3 text-[10px] font-semibold text-white hover:bg-[#063c53]"
+            className="flex h-8 items-center justify-center gap-1 rounded-md bg-[#042e41] px-3 text-[12px] font-semibold text-white hover:bg-[#063c53]"
           >
             <Search className="h-3.5 w-3.5" />
             Search
@@ -219,7 +302,7 @@ const AdvancePaymentList = () => {
 
           <button
             type="button"
-            className="flex h-8 items-center justify-center gap-1 rounded-md bg-emerald-600 px-3 text-[10px] font-semibold text-white hover:bg-emerald-700"
+            className="flex h-8 items-center justify-center gap-1 rounded-md bg-emerald-600 px-3 text-[12px] font-semibold text-white hover:bg-emerald-700"
           >
             <Download className="h-3.5 w-3.5" />
             Export
@@ -228,118 +311,123 @@ const AdvancePaymentList = () => {
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[1250px] border-collapse">
+      <div className="max-h-[470px] overflow-auto">
+        <table className="min-w-[1200px] w-full">
           <thead>
             <tr className="bg-slate-50">
-              <th className="px-2 py-2 text-center text-[9px] font-bold text-slate-600">#</th>
+              <th className="px-2 py-2 text-center text-[11px] font-bold text-slate-600">#</th>
 
-              <th className="px-2 py-2 text-left text-[9px] font-bold text-slate-600">
+              <th className="px-2 py-2 text-left text-[11px] font-bold text-slate-600">
                 Advance ID
               </th>
 
-              <th className="px-2 py-2 text-left text-[9px] font-bold text-slate-600">Employee</th>
+              <th className="px-2 py-2 text-left text-[11px] font-bold text-slate-600">Employee</th>
 
-              <th className="px-2 py-2 text-left text-[9px] font-bold text-slate-600">
+              <th className="px-2 py-2 text-left text-[11px] font-bold text-slate-600">
                 Department
               </th>
 
-              <th className="px-2 py-2 text-left text-[9px] font-bold text-slate-600">
+              <th className="px-2 py-2 text-left text-[11px] font-bold text-slate-600">
                 Request Date
               </th>
 
-              <th className="px-2 py-2 text-right text-[9px] font-bold text-slate-600">
+              <th className="px-2 py-2 text-right text-[11px] font-bold text-slate-600">
                 Amount (₹)
               </th>
 
-              <th className="px-2 py-2 text-right text-[9px] font-bold text-slate-600">Paid (₹)</th>
+              <th className="px-2 py-2 text-right text-[11px] font-bold text-slate-600">
+                Paid (₹)
+              </th>
 
-              <th className="px-2 py-2 text-right text-[9px] font-bold text-slate-600">
+              <th className="px-2 py-2 text-right text-[11px] font-bold text-slate-600">
                 Recovered (₹)
               </th>
 
-              <th className="px-2 py-2 text-right text-[9px] font-bold text-slate-600">
+              <th className="px-2 py-2 text-right text-[11px] font-bold text-slate-600">
                 Outstanding (₹)
               </th>
 
-              <th className="px-2 py-2 text-center text-[9px] font-bold text-slate-600">
+              <th className="px-2 py-2 text-center text-[11px] font-bold text-slate-600">
                 Installments
               </th>
 
-              <th className="px-2 py-2 text-left text-[9px] font-bold text-slate-600">
+              <th className="px-2 py-2 text-left text-[11px] font-bold text-slate-600">
                 Next Deduction
               </th>
 
-              <th className="px-2 py-2 text-center text-[9px] font-bold text-slate-600">Status</th>
+              <th className="px-2 py-2 text-center text-[11px] font-bold text-slate-600">Status</th>
 
-              <th className="px-2 py-2 text-center text-[9px] font-bold text-slate-600">Actions</th>
+              <th className="px-2 py-2 text-center text-[11px] font-bold text-slate-600">
+                Actions
+              </th>
             </tr>
           </thead>
 
           <tbody>
             {advanceRequests.map((item, index) => {
-              // Find employee using EmployeeId
-              const employee = employeeMap.get(item.EmployeeId);
 
               return (
                 <tr
                   key={item.AdvanceRequestId}
-                  className="border-t border-slate-100 transition hover:bg-slate-50"
+                  className={`border-t border-slate-100 transition-all duration-300 ${
+                    highlightedRowId === item.AdvanceRequestId
+                      ? 'bg-amber-50 ring-1 ring-amber-400'
+                      : 'hover:bg-slate-50'
+                  }`}
                 >
                   {/* S.No */}
-                  <td className="px-2 py-2 text-center text-[9px] text-slate-600">{index + 1}</td>
+                  <td className="px-2 py-2 text-center text-[10px] text-slate-600">{index + 1}</td>
 
                   {/* Advance ID */}
-                  <td className="px-2 py-2 text-[9px] font-medium text-[#042e41]">
+                  <td className="px-2 py-2 text-[10px] font-medium text-[#042e41]">
                     {item.AdvanceNumber || '---'}
                   </td>
 
                   {/* Employee */}
-                  <td className="px-2 py-2 text-[9px] text-slate-700">
-                    {employee?.EmployeeName || '---'}
+                  <td className="px-2 py-2 text-[10px] text-slate-700">
+                    {item?.EmployeeName || '---'}
                   </td>
 
                   {/* Department */}
-                  <td className="px-2 py-2 text-[9px] text-slate-600">
-                    {employee?.DepartmentName || '---'}
+                  <td className="px-2 py-2 text-[10px] text-slate-600">
+                    {item?.DepartmentName || '---'}
                   </td>
 
                   {/* Request Date */}
-                  <td className="whitespace-nowrap px-2 py-2 text-[9px] text-slate-600">
+                  <td className="whitespace-nowrap px-2 py-2 text-[10px] text-slate-600">
                     {formatDate(item.RequestDate)}
                   </td>
 
                   {/* Amount */}
-                  <td className="px-2 py-2 text-right text-[9px] text-slate-700">
+                  <td className="px-2 py-2 text-right text-[10px] text-slate-700">
                     {formatAmount(item.RequestedAmount)}
                   </td>
 
                   {/* Paid */}
-                  <td className="px-2 py-2 text-right text-[9px] text-slate-700">
+                  <td className="px-2 py-2 text-right text-[10px] text-slate-700">
                     {formatAmount(item.TotalPaidAmount)}
                   </td>
 
                   {/* Recovered */}
-                  <td className="px-2 py-2 text-right text-[9px] text-slate-700">
+                  <td className="px-2 py-2 text-right text-[10px] text-slate-700">
                     {formatAmount(item.TotalRecoveredAmount)}
                   </td>
 
                   {/* Outstanding */}
-                  <td className="px-2 py-2 text-right text-[9px] font-semibold text-red-600">
+                  <td className="px-2 py-2 text-right text-[10px] font-semibold text-red-600">
                     {formatAmount(item.OutstandingAmount)}
                   </td>
 
                   {/* Installments */}
-                  <td className="px-2 py-2 text-center text-[9px] text-slate-700">
+                  <td className="px-2 py-2 text-center text-[10px] text-slate-700">
                     {item.NumberOfInstallments ?? '---'}
                   </td>
 
                   {/* Next Deduction */}
-                  <td className="whitespace-nowrap px-2 py-2 text-[9px] text-slate-600">
+                  <td className="whitespace-nowrap px-2 py-2 text-[10px] text-slate-600">
                     {formatDate(item.DeductionStartMonth)}
                   </td>
 
-                  {/* Status */}
                   <td className="px-2 py-2">
                     <select
                       value={item.RequestStatus || 'Pending'}
@@ -349,8 +437,8 @@ const AdvancePaymentList = () => {
                       )}`}
                     >
                       <option value="Pending">Pending</option>
-                      <option value="Manager Approved">Manager Approved</option>
-                      <option value="HR Approved">HR Approved</option>
+                      <option value="InReview">In Review</option>
+                      <option value="Approved">Approved</option>
                       <option value="Rejected">Rejected</option>
                     </select>
                   </td>
@@ -358,50 +446,25 @@ const AdvancePaymentList = () => {
                   {/* Actions */}
                   <td className="px-2 py-2">
                     <div className="flex items-center justify-center gap-1">
-                      {/* View */}
-                      <button
-                        type="button"
-                        title="View"
-                        className="flex h-6 w-6 items-center justify-center rounded text-[#042e41] hover:bg-[#042e41]/10"
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                      </button>
-
-                      {/* Edit */}
-                      <button
-                        type="button"
-                        title="Edit"
-                        className="flex h-6 w-6 items-center justify-center rounded text-slate-600 hover:bg-slate-100"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
+                      {item.RequestStatus === 'Pending' && (
+                        <button
+                          type="button"
+                          title="Edit"
+                          onClick={() => handleEdit(item)}
+                          className="flex h-6 w-6 items-center justify-center rounded text-slate-600 hover:bg-slate-100"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                      )}
 
                       {/* Approve */}
-                      <button
+                      {/* <button
                         type="button"
                         title="Approve"
                         className="flex h-6 w-6 items-center justify-center rounded text-emerald-600 hover:bg-emerald-50"
                       >
                         <Check className="h-3.5 w-3.5" />
-                      </button>
-
-                      {/* Delete */}
-                      <button
-                        type="button"
-                        title="Delete"
-                        className="flex h-6 w-6 items-center justify-center rounded text-red-500 hover:bg-red-50"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-
-                      {/* Print */}
-                      <button
-                        type="button"
-                        title="Print"
-                        className="flex h-6 w-6 items-center justify-center rounded text-slate-600 hover:bg-slate-100"
-                      >
-                        <Printer className="h-3.5 w-3.5" />
-                      </button>
+                      </button> */}
                     </div>
                   </td>
                 </tr>
