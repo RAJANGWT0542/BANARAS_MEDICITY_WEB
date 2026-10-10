@@ -5,7 +5,7 @@ import { downloadAdvancePaymentExcel } from "./advancePaymentExcel.js";
 
 import { useAuth } from '../../../hook/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { toast } from 'react-toastify';
 import Modal from '../../components/Modal';
 import RecordRepaymentForm from './RecordRepaymentForm';
@@ -29,7 +29,7 @@ const AdvancePaymentList = ({   onStatusUpdated, onEmployeeSelect,selectedEmploy
   const [highlightedRowId, setHighlightedRowId] = useState(null);
   const [markaspaidModal, setMarkAsPaidModal] = useState(false);
   const [selectedAdvance, setSelectedAdvance] = useState(null);
-  const { user,globalSearch } = useAuth();
+  const { user, globalSearch, setGlobalSearch } = useAuth();
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -143,6 +143,39 @@ const AdvancePaymentList = ({   onStatusUpdated, onEmployeeSelect,selectedEmploy
     setMarkAsPaidModal(true);
   };
 
+  const filteredAdvanceRequests = useMemo(() => {
+    if (!globalSearch || !globalSearch.trim()) return advanceRequests;
+    const query = globalSearch.trim().toLowerCase();
+
+    return advanceRequests.filter((item) => {
+      const employeeName = item?.EmployeeName?.toLowerCase() || '';
+      const employeeCode = item?.EmployeeCode?.toLowerCase() || '';
+      const departmentName = item?.DepartmentName?.toLowerCase() || '';
+      const requestStatus = item?.RequestStatus?.toLowerCase() || '';
+      const nextInstallmentStatus = item?.NextInstallmentStatus?.toLowerCase() || '';
+      const requestedAmount = String(item?.RequestedAmount ?? '').toLowerCase();
+      const paidAmount = String(item?.TotalPaidAmount ?? '').toLowerCase();
+      const recoveredAmount = String(item?.TotalRecoveredAmount ?? '').toLowerCase();
+      const outstandingAmount = String(item?.OutstandingAmount ?? '').toLowerCase();
+      const nextInstallmentAmount = String(item?.NextInstallmentAmount ?? '').toLowerCase();
+      const requestDate = item?.RequestDate ? formatDate(item.RequestDate).toLowerCase() : '';
+
+      return (
+        employeeName.includes(query) ||
+        employeeCode.includes(query) ||
+        departmentName.includes(query) ||
+        requestStatus.includes(query) ||
+        nextInstallmentStatus.includes(query) ||
+        requestedAmount.includes(query) ||
+        paidAmount.includes(query) ||
+        recoveredAmount.includes(query) ||
+        outstandingAmount.includes(query) ||
+        nextInstallmentAmount.includes(query) ||
+        requestDate.includes(query)
+      );
+    });
+  }, [advanceRequests, globalSearch]);
+
   return (
     <section className="mt-3 rounded-lg border border-slate-200 bg-white shadow-sm">
       {/* Header */}
@@ -158,6 +191,27 @@ const AdvancePaymentList = ({   onStatusUpdated, onEmployeeSelect,selectedEmploy
 
         {/* Filters */}
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:justify-end">
+          {/* Global Search Input */}
+          <div className="relative flex items-center">
+            <input
+              type="text"
+              placeholder="Search..."
+              value={globalSearch || ''}
+              onChange={(e) => setGlobalSearch?.(e.target.value)}
+              className="h-8 w-full rounded-md border border-slate-300 bg-white pl-8 pr-7 text-[12px] outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41] sm:w-44"
+            />
+            <Search className="absolute left-2.5 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
+            {globalSearch && (
+              <button
+                type="button"
+                onClick={() => setGlobalSearch?.('')}
+                className="absolute right-2 text-slate-400 hover:text-slate-600 text-xs"
+              >
+                ×
+              </button>
+            )}
+          </div>
+
           {/* Department */}
           <select
             value={selectedDepartment}
@@ -192,7 +246,7 @@ const AdvancePaymentList = ({   onStatusUpdated, onEmployeeSelect,selectedEmploy
 
           <button
             type="button"
-            onClick={() => downloadAdvancePaymentExcel(advanceRequests)}
+            onClick={() => downloadAdvancePaymentExcel(filteredAdvanceRequests)}
             className="flex h-8 items-center justify-center gap-1 rounded-md bg-emerald-600 px-3 text-[12px] font-semibold text-white hover:bg-emerald-700"
           >
             <Download className="h-3.5 w-3.5" />
@@ -265,7 +319,7 @@ const AdvancePaymentList = ({   onStatusUpdated, onEmployeeSelect,selectedEmploy
           </thead>
 
           <tbody>
-            {advanceRequests.map((item, index) => {
+            {filteredAdvanceRequests.map((item, index) => {
               return (
                       <tr
                   key={item.AdvanceRequestId}
@@ -380,7 +434,7 @@ const AdvancePaymentList = ({   onStatusUpdated, onEmployeeSelect,selectedEmploy
                       {item.RequestStatus === 'Approved' && item.RepaymentId && (
                         <button
                           onClick={() => handleMarkAsPaid(item)}
-                          className="addButton inline-flex items-center justify-center whitespace-nowrap rounded-md px-2 py-1 !text-[10px] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0"
+                          className="addButton inline-flex items-center justify-center whitespace-nowrap rounded-md px-1 py-1 !text-[11px] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0"
                         >
                           Mark as Paid
                         </button>
@@ -392,7 +446,7 @@ const AdvancePaymentList = ({   onStatusUpdated, onEmployeeSelect,selectedEmploy
             })}
 
             {/* No Data */}
-            {advanceRequests.length === 0 && (
+            {filteredAdvanceRequests.length === 0 && (
               <tr>
                 <td colSpan="14" className="px-2 py-8 text-center text-[10px] text-slate-500">
                   No advance requests found.
@@ -406,8 +460,8 @@ const AdvancePaymentList = ({   onStatusUpdated, onEmployeeSelect,selectedEmploy
       {/* Footer */}
       <div className="flex flex-col gap-2 border-t border-slate-100 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-[10px] text-slate-500">
-          Showing {advanceRequests.length > 0 ? `1 to ${advanceRequests.length}` : '0'} of{' '}
-          {advanceRequests.length} records
+          Showing {filteredAdvanceRequests.length > 0 ? `1 to ${filteredAdvanceRequests.length}` : '0'} of{' '}
+          {filteredAdvanceRequests.length} records
         </p>
 
         <div className="flex items-center gap-1">
