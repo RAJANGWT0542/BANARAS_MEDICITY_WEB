@@ -13,12 +13,12 @@ const OTCalculationTable = ({employees}) => {
         <table className="w-full min-w-[1350px] border-collapse">
           <thead>
             <tr className="bg-[#042e41] text-left text-xs font-medium !text-white">
-              <th className="px-3 py-2.5">
+              {/* <th className="px-3 py-2.5">
                 <input
                   type="checkbox"
                   className="h-3.5 w-3.5 accent-[#042e41]"
                 />
-              </th>
+              </th> */}
               <th className="px-3 py-2.5">S.No</th>
               <th className="px-3 py-2.5">Employee Name</th>
               <th className="px-3 py-2.5">Department</th>

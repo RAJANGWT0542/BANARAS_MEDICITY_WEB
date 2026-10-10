@@ -11,8 +11,9 @@ import OTCalculationTable from "./OTCalculationTable";
 import { getAllOTEmployeesApi } from "../../../Api/hrms";
 import { useEffect, useState } from "react";
 import { useAuth } from "../../../hook/AuthContext";
+import { downloadOTCalculationExcel } from "./otCalculationExcel.js";
 
-const EmployeeOTCalculation = ({ filters }) => {
+const EmployeeOTCalculation = ({ filters,approvalOnly = false}) => {
   const { refreshKey } = useAuth();
   const [otEmployeesData, setOTEmployeesData] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -69,6 +70,7 @@ const EmployeeOTCalculation = ({ filters }) => {
       }
     }
 
+
     // 2. Employee search filter
     if (filters?.employeeSearch?.trim()) {
       const term = filters.employeeSearch.toLowerCase().trim();
@@ -100,6 +102,13 @@ const EmployeeOTCalculation = ({ filters }) => {
     return true;
   });
 
+const displayedEmployees = approvalOnly
+  ? filteredEmployeesData.filter(
+      (emp) => emp.OTApproved === "Approved"
+    )
+  : filteredEmployeesData;
+
+
   // Calculate unique employee count (no duplicates)
   const uniqueEmployeeCount = new Set(
     filteredEmployeesData.map((emp) => emp.EmployeeId)
@@ -128,29 +137,25 @@ const EmployeeOTCalculation = ({ filters }) => {
 
         {/* Action Buttons */}
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            className="flex items-center gap-1.5 rounded-md bg-green-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-green-700 cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add OT Entry
-          </button>
+  {/* <button
+  type="button"
+  onClick={() => downloadOTCalculationExcel(filteredEmployeesData)}
+  className="flex cursor-pointer items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-700"
+>
+  <Download className="h-3.5 w-3.5" />
+  Export
+</button> */}
 
-          <button
-            type="button"
-            className="flex items-center gap-1.5 rounded-md bg-[#042e41] px-3 py-1.5 text-xs font-medium !text-white transition hover:bg-[#063c53] cursor-pointer"
-          >
-            <Upload className="h-3.5 w-3.5" />
-            Import from Attendance
-          </button>
+<button
+  type="button"
+  onClick={() => downloadOTCalculationExcel(displayedEmployees)}
+  className="flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-700"
+>
+  <Download className="h-3.5 w-3.5" />
+  Export
+</button>
 
-          <button
-            type="button"
-            className="flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-700 cursor-pointer"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Export
-          </button>
+
         </div>
       </div>
 
@@ -161,7 +166,8 @@ const EmployeeOTCalculation = ({ filters }) => {
             Loading OT Data...
           </div>
         ) : (
-          <OTCalculationTable employees={filteredEmployeesData} />
+          // <OTCalculationTable employees={filteredEmployeesData} />
+          <OTCalculationTable employees={displayedEmployees} />
         )}
       </div>
 

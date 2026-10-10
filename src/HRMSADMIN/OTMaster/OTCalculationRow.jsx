@@ -133,11 +133,6 @@ const OTCalculationRow = ({ employee, serialNumber, onStatusChange }) => {
           : ""
       }`}
     >
-      {/* Checkbox */}
-      <td className="px-3 py-2.5">
-        <input type="checkbox" className="h-3.5 w-3.5 accent-[#042e41]" />
-      </td>
-
       {/* S.No / Avatar */}
       <td className="px-3 py-2.5">
         <div className="flex items-center gap-2">

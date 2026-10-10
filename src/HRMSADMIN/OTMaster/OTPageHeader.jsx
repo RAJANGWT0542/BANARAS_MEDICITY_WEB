@@ -25,19 +25,6 @@ const OTPageHeader = () => {
         </div>
       </div>
 
-      {/* Breadcrumb */}
-      <div className="flex flex-wrap items-center gap-1 text-xs text-slate-500 sm:justify-end">
-        <span>Home</span>
-        <span>›</span>
-        <span>HR</span>
-        <span>›</span>
-        <span>Payroll</span>
-        <span>›</span>
-
-        <span className="font-medium text-[#042e41]">
-          Overtime (OT) Pay Calculation
-        </span>
-      </div>
     </div>
   );
 };

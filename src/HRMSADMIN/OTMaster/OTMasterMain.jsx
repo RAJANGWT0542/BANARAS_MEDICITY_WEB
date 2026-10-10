@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import OTPageHeader from "./OTPageHeader";
 import OTNavigation from "./OTNavigation";
@@ -32,6 +33,8 @@ const OvertimePayCalculation = () => {
 
   const initialDates = getTodayMonthDateRange();
 
+  const [activeTab, setActiveTab] = useState("OT Calculation");
+
   const [filters, setFilters] = useState({
     fromDate: initialDates.fromDate,
     toDate: initialDates.toDate,
@@ -48,30 +51,60 @@ const OvertimePayCalculation = () => {
   return (
     <div className="min-h-screen bg-slate-50 p-3 sm:p-4 lg:p-5">
       <div className="mx-auto max-w-[1600px]">
-        {/* 1. Page Header */}
+        {/* Page Header */}
         <OTPageHeader />
-        {/* 2. Navigation */}
-        <OTNavigation />
-        {/* 3. Filter + OT Rules */}
-        <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,2.2fr)_minmax(320px,1fr)]">
-          <OTFilterSearch filters={filters} onFilterChange={handleFilterChange} />
-          <OTRuleSettings />
-        </div>
-        {/* 4. Employee OT Calculation */}
-        <EmployeeOTCalculation filters={filters} />
 
-        {/* 5. Bottom Section */}P
-        <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1.4fr)_minmax(360px,1fr)]">
-          {/* Left */}
-          <OTSingleEmployee />
+        {/* Navigation */}
+        <OTNavigation
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+        />
 
-          {/* Right */}
-          <div className="grid grid-cols-1 gap-3">
-            <OTSummary filters={filters} />
+        {/* OT Settings tab */}
+{activeTab === "OT Settings" ? (
+  <div className="mt-3">
+    <OTRuleSettings />
+  </div>
+) : activeTab === "OT Summary" ? (
+  <div className="mt-3 max-w-2xl">
+    <OTSummary filters={filters} />
+  </div>
+) : activeTab === "OT Approval" ? (
+  <div className="mt-3">
+    <EmployeeOTCalculation
+      filters={filters}
+      approvalOnly={true}
+    />
+  </div>
+) : (
 
-            <OTMonthlyTrend />
-          </div>
-        </div>
+          <>
+
+
+            {/* Filter + OT Rules */}
+            <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,2.2fr)_minmax(320px,1fr)]">
+              <OTFilterSearch
+                filters={filters}
+                onFilterChange={handleFilterChange}
+              />
+
+              <OTRuleSettings />
+            </div>
+
+            {/* Employee OT Calculation */}
+            <EmployeeOTCalculation filters={filters} />
+
+            {/* Bottom Section */}
+            <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1.4fr)_minmax(360px,1fr)]">
+              <OTSingleEmployee />
+
+              <div className="grid grid-cols-1 gap-3">
+                <OTSummary filters={filters} />
+                <OTMonthlyTrend />
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
