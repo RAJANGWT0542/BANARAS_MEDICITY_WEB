@@ -10,22 +10,9 @@ import { toast } from 'react-toastify';
 import Modal from '../../components/Modal';
 import RecordRepaymentForm from './RecordRepaymentForm';
 import StatusDropdown from './StatusDropdown';
+import {formatDate} from '../../utils/dateUtils.js'
 
-const formatDate = (dateValue) => {
-  if (!dateValue) return '---';
 
-  const date = new Date(dateValue);
-
-  if (Number.isNaN(date.getTime())) {
-    return '---';
-  }
-
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = date.getFullYear();
-
-  return `${day}-${month}-${year}`;
-};
 
 const formatAmount = (amount) => {
   if (amount === null || amount === undefined || amount === '') {
@@ -42,9 +29,7 @@ const AdvancePaymentList = ({   onStatusUpdated, onEmployeeSelect,selectedEmploy
   const [highlightedRowId, setHighlightedRowId] = useState(null);
   const [markaspaidModal, setMarkAsPaidModal] = useState(false);
   const [selectedAdvance, setSelectedAdvance] = useState(null);
-  
-
-  const { user } = useAuth();
+  const { user,globalSearch } = useAuth();
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -395,7 +380,7 @@ const AdvancePaymentList = ({   onStatusUpdated, onEmployeeSelect,selectedEmploy
                       {item.RequestStatus === 'Approved' && item.RepaymentId && (
                         <button
                           onClick={() => handleMarkAsPaid(item)}
-                          className="addButton inline-flex items-center justify-center whitespace-nowrap rounded-md px-1 py-1 !text-[11px] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0"
+                          className="addButton inline-flex items-center justify-center whitespace-nowrap rounded-md px-2 py-1 !text-[10px] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0"
                         >
                           Mark as Paid
                         </button>
