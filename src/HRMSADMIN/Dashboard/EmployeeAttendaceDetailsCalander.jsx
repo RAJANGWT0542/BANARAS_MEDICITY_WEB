@@ -16,6 +16,8 @@ function EmployeeAttendaceDetailsCalander({ data }) {
 
   const payload = {
     employeeId: data?.EmployeeId,
+    month:10,
+    year:2026
   };
 
   useEffect(() => {
@@ -54,7 +56,9 @@ function EmployeeAttendaceDetailsCalander({ data }) {
     try {
       setLoading(true);
       const response = await getEmployeeAttendanceDetailsByEmployeeIdApi(payload);
-      console.log('Attendance Details:', response);
+      console.log('with checkIn and CheckOut :', response);
+
+
       if (response?.data) {
         setAttendanceData(response.data);
       }
@@ -542,7 +546,34 @@ function EmployeeAttendaceDetailsCalander({ data }) {
               <>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="bg-gray-50 rounded-xl p-3">
-                    <p className="text-[10px] font-medium text-gray-500 uppercase">Check In</p>
+                    {/* <p className="text-[10px] font-medium text-gray-500 uppercase">Check In</p> */}
+
+
+                <div className="flex items-center justify-between">
+                  <p className="text-[10px] font-medium text-gray-500 uppercase">
+                    Check In
+                  </p>
+
+                  {attendance?.CheckInSelfieImage && (
+                    <button
+                      type="button"
+                      title="View Check-in Selfie"
+                      onClick={() =>
+                        window.open(attendance.CheckInSelfieImage, "_blank")
+                      }
+                      className="rounded-md p-1 hover:bg-blue-100"
+                    >
+                      <img
+                        src={attendance.CheckInSelfieImage}
+                        alt="Check-in"
+                         className="h-10 w-10 rounded-full border border-gray-200 object-cover"
+                      />
+                    </button>
+                  )}
+                </div>
+
+
+
                     <p className="text-base font-semibold text-gray-800 mt-0.5">
                       {checkIn
                         ? new Date(checkIn.LogDateTime).toLocaleTimeString([], {
@@ -556,7 +587,34 @@ function EmployeeAttendaceDetailsCalander({ data }) {
                     )}
                   </div>
                   <div className="bg-gray-50 rounded-xl p-3">
-                    <p className="text-[10px] font-medium text-gray-500 uppercase">Check Out</p>
+                    {/* <p className="text-[10px] font-medium text-gray-500 uppercase">Check Out</p> */}
+
+
+
+            <div className="flex items-center justify-between">
+              <p className="text-[10px] font-medium text-gray-500 uppercase">
+                Check Out
+              </p>
+
+              {attendance?.CheckOutSelfieImage && (
+                <button
+                  type="button"
+                  title="View Check-out Selfie"
+                  onClick={() =>
+                    window.open(attendance.CheckOutSelfieImage, "_blank")
+                  }
+                  className="rounded-md p-1 hover:bg-blue-100"
+                >
+                  <img
+                    src={attendance.CheckOutSelfieImage}
+                    alt="Check-out"
+                    className="h-10 w-10 rounded-full border border-gray-200 object-cover"
+                  />
+                </button>
+              )}
+            </div>
+
+
                     <p className="text-base font-semibold text-gray-800 mt-0.5">
                       {checkOut
                         ? new Date(checkOut.LogDateTime).toLocaleTimeString([], {

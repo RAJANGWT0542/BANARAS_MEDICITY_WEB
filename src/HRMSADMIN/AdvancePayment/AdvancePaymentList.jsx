@@ -1,6 +1,7 @@
 import { Search, Download, Pencil } from 'lucide-react';
 
 import { getAdvanceRequestsApi, updateAdvanceStatusApi, getDepartments } from '../../../Api/hrms';
+import { downloadAdvancePaymentExcel } from "./advancePaymentExcel.js";
 
 import { useAuth } from '../../../hook/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -34,13 +35,14 @@ const formatAmount = (amount) => {
   return Number(amount).toLocaleString('en-IN');
 };
 
-const AdvancePaymentList = ({ onStatusUpdated }) => {
+const AdvancePaymentList = ({   onStatusUpdated, onEmployeeSelect,selectedEmployeeId }) => {
   const [advanceRequests, setAdvanceRequests] = useState([]);
   const [selectedDepartment, setSelectedDepartment] = useState('');
   const [departments, setDepartments] = useState([]);
   const [highlightedRowId, setHighlightedRowId] = useState(null);
   const [markaspaidModal, setMarkAsPaidModal] = useState(false);
   const [selectedAdvance, setSelectedAdvance] = useState(null);
+  
 
   const { user } = useAuth();
 
@@ -203,89 +205,75 @@ const AdvancePaymentList = ({ onStatusUpdated }) => {
             />
           </div>
 
-          {/* Search */}
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Search by Employee ID..."
-              className="h-8 w-full rounded-md border border-slate-300 px-2.5 pr-8 text-[12px] outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41] sm:w-44"
-            />
-
-            <Search className="absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-          </div>
-
           <button
             type="button"
-            className="flex h-8 items-center justify-center gap-1 rounded-md bg-[#042e41] px-3 text-[12px] font-semibold text-white hover:bg-[#063c53]"
-          >
-            <Search className="h-3.5 w-3.5" />
-            Search
-          </button>
-
-          <button
-            type="button"
+            onClick={() => downloadAdvancePaymentExcel(advanceRequests)}
             className="flex h-8 items-center justify-center gap-1 rounded-md bg-emerald-600 px-3 text-[12px] font-semibold text-white hover:bg-emerald-700"
           >
             <Download className="h-3.5 w-3.5" />
             Export
           </button>
+
+
+
+
         </div>
       </div>
 
       {/* Table */}
       <div className="max-h-[470px] overflow-auto">
-        <table className="min-w-[1200px] w-full">
+        <table className="min-w-[1200px] w-full whitespace-nowrap">
           <thead>
             <tr className="bg-slate-50">
-              <th className="px-2 py-2 text-center text-[11px] font-bold text-slate-600">S No.</th>
+              <th className=" sticky top-0 left-0 z-40 w-[60px] min-w-[60px] bg-slate-50 px-2 py-2 text-center text-xs font-bold text-slate-600">S No.</th>
 
-              <th className="px-2 py-2 text-left text-[11px] font-bold text-slate-600">Employee</th>
+              <th className="sticky top-0 left-0 z-40 w-[60px] min-w-[60px] bg-slate-50 px-2 py-2 text-left text-xs font-bold text-slate-600">Employee</th>
 
-              <th className="px-2 py-2 text-left text-[11px] font-bold text-slate-600">
+              <th className="sticky top-0 left-0 z-40 w-[60px] min-w-[60px] bg-slate-50 px-2 py-2 text-left text-xs font-bold text-slate-600">
                 Department
               </th>
 
-              <th className="px-2 py-2 text-left text-[11px] font-bold text-slate-600">
+              <th className="sticky top-0 left-0 z-40 w-[60px] min-w-[60px] bg-slate-50 px-2 py-2 text-left text-xs font-bold text-slate-600">
                 Request Date
               </th>
 
-              <th className="px-2 py-2 text-right text-[11px] font-bold text-slate-600">
+              <th className="sticky top-0 left-0 z-40 w-[60px] min-w-[60px] bg-slate-50 px-2 py-2 text-right text-xs font-bold text-slate-600">
                 <span>Amount (₹)</span>
               </th>
 
-              <th className="px-2 py-2 text-right text-[11px] font-bold text-slate-600">
+              <th className="sticky top-0 left-0 z-40 w-[60px] min-w-[60px] bg-slate-50 px-2 py-2 text-right text-xs font-bold text-slate-600">
                 Paid (₹)
               </th>
 
-              <th className="px-2 py-2 text-right text-[11px] font-bold text-slate-600">
+              <th className="sticky top-0 left-0 z-40 w-[60px] min-w-[60px] bg-slate-50 px-2 py-2 text-right text-xs font-bold text-slate-600">
                 Recovered (₹)
               </th>
 
-              <th className="px-2 py-2 text-right text-[11px] font-bold text-slate-600">
+              <th className="sticky top-0 left-0 z-40 w-[60px] min-w-[60px] bg-slate-50 px-2 py-2 text-right text-xs font-bold text-slate-600">
                 Outstanding (₹)
               </th>
 
-              <th className="px-2 py-2 text-center text-[11px] font-bold text-slate-600">
+              <th className="sticky top-0 left-0 z-40 w-[60px] min-w-[60px] bg-slate-50 px-2 py-2 text-center text-xs font-bold text-slate-600">
                 Installments
               </th>
 
               {/* Next Installment Amount */}
-              <th className="px-2 py-2 text-right text-[11px] font-bold text-slate-600 whitespace-nowrap">
+              <th className="sticky top-0 left-0 z-40 w-[60px] min-w-[60px] bg-slate-50 px-2 py-2 text-right text-xs font-bold text-slate-600 whitespace-nowrap">
                 <span>Next Installment (₹)</span>
               </th>
 
               {/* Next Installment Status */}
-              <th className="px-2 py-2 text-center text-[11px] font-bold text-slate-600 whitespace-nowrap">
+              <th className="sticky top-0 left-0 z-40 w-[60px] min-w-[60px] bg-slate-50 px-2 py-2 text-center text-xs font-bold text-slate-600 whitespace-nowrap">
                 Installment Status
               </th>
 
-              <th className="px-2 py-2 text-left text-[11px] font-bold text-slate-600">
+              <th className="sticky top-0 left-0 z-40 w-[60px] min-w-[60px] bg-slate-50 px-2 py-2 text-left text-xs font-bold text-slate-600">
                 Installment Date
               </th>
 
-              <th className="px-2 py-2 text-center text-[11px] font-bold text-slate-600">Status</th>
+              <th className="sticky top-0 left-0 z-40 w-[60px] min-w-[60px] bg-slate-50 px-2 py-2 text-center text-xs font-bold text-slate-600">Status</th>
 
-              <th className="px-2 py-2 text-center text-[11px] font-bold text-slate-600">
+              <th className="sticky top-0 left-0 z-40 w-[60px] min-w-[60px] bg-slate-50 px-2 py-2 text-center text-xs font-bold text-slate-600">
                 Actions
               </th>
             </tr>
@@ -294,59 +282,68 @@ const AdvancePaymentList = ({ onStatusUpdated }) => {
           <tbody>
             {advanceRequests.map((item, index) => {
               return (
-                <tr
+                      <tr
                   key={item.AdvanceRequestId}
-                  className={`border-t border-slate-100 transition-all duration-300 ${
-                    highlightedRowId === item.AdvanceRequestId
-                      ? 'bg-amber-50 ring-1 ring-amber-400'
-                      : 'hover:bg-slate-50'
-                  }`}
+                  onClick={() => onEmployeeSelect?.(item.EmployeeId)}
+                  className={`cursor-pointer border-t border-slate-100
+                    transition-all duration-200
+                    ${
+                      selectedEmployeeId === item.EmployeeId
+                        ? "bg-amber-100 ring-1 ring-inset ring-amber-300"
+                        : "hover:bg-slate-100"
+                    }
+                    ${
+                      highlightedRowId === item.AdvanceRequestId
+                        ? "bg-amber-50 ring-1 ring-inset ring-amber-300"
+                        : ""
+                    }
+                  `}
                 >
                   {/* S.No */}
                   <td className="px-2 py-2 text-center text-[10px] text-slate-600">{index + 1}</td>
 
                   {/* Employee */}
-                  <td className="px-2 py-2 text-[10px] text-slate-700">
+                  <td className="px-2 py-2 text-xs font-medium text-slate-700">
                     {item?.EmployeeName || '---'}
                   </td>
 
                   {/* Department */}
-                  <td className="px-2 py-2 text-[10px] text-slate-600">
+                  <td className="px-2 py-2 text-xs font-medium text-slate-600">
                     {item?.DepartmentName || '---'}
                   </td>
 
                   {/* Request Date */}
-                  <td className="whitespace-nowrap px-2 py-2 text-[10px] text-slate-600">
+                  <td className="whitespace-nowrap px-2 py-2 text-xs font-medium text-slate-600">
                     {formatDate(item.RequestDate)}
                   </td>
 
                   {/* Amount */}
-                  <td className="px-2 py-2 text-right text-[10px] text-slate-700">
+                  <td className="px-2 py-2 text-right text-xs font-semibold text-slate-700">
                     {formatAmount(item.RequestedAmount)}
                   </td>
 
                   {/* Paid */}
-                  <td className="px-2 py-2 text-right text-[10px] text-slate-700">
+                  <td className="px-2 py-2 text-right text-xs font-medium] text-slate-700">
                     {formatAmount(item.TotalPaidAmount)}
                   </td>
 
                   {/* Recovered */}
-                  <td className="px-2 py-2 text-right text-[10px] text-slate-700">
+                  <td className="px-2 py-2 text-right text-xs font-medium text-slate-700">
                     {formatAmount(item.TotalRecoveredAmount)}
                   </td>
 
                   {/* Outstanding */}
-                  <td className="px-2 py-2 text-right text-[10px] font-semibold text-red-600">
+                  <td className="px-2 py-2 text-right text-xs font-medium text-red-600">
                     {formatAmount(item.OutstandingAmount)}
                   </td>
 
                   {/* Installments */}
-                  <td className="px-2 py-2 text-center text-[10px] text-slate-700">
+                  <td className="px-2 py-2 text-center text-xs font-medium text-slate-700">
                     {item.NumberOfInstallments ?? '---'}
                   </td>
 
                   {/* Next Installment Amount */}
-                  <td className="px-2 py-2 text-right text-[10px] text-slate-700 whitespace-nowrap">
+                  <td className="px-2 py-2 text-right text-xs font-medium text-slate-700 whitespace-nowrap">
                     ₹{formatAmount(item.NextInstallmentAmount)}
                   </td>
 
@@ -354,7 +351,7 @@ const AdvancePaymentList = ({ onStatusUpdated }) => {
                   <td className="px-2 py-2 text-center whitespace-nowrap">
                     {item?.NextInstallmentStatus && (
                       <span
-                        className={`rounded-full px-2 py-1 text-[10px] font-medium ${
+                        className={`rounded-full px-2 py-1 text-xs font-medium ${
                           item.NextInstallmentStatus === 'Pending'
                             ? 'bg-orange-100 text-orange-700'
                             : item.NextInstallmentStatus === 'Paid'
@@ -368,7 +365,7 @@ const AdvancePaymentList = ({ onStatusUpdated }) => {
                   </td>
 
                   {/* Next Deduction */}
-                  <td className="whitespace-nowrap px-2 py-2 text-[10px] text-slate-600">
+                  <td className="whitespace-nowrap px-2 py-2 text-xs font-medium text-slate-600">
                     {item.NextInstallmentDate == null ? '' : formatDate(item.NextInstallmentDate)}
                   </td>
 
@@ -398,7 +395,7 @@ const AdvancePaymentList = ({ onStatusUpdated }) => {
                       {item.RequestStatus === 'Approved' && item.RepaymentId && (
                         <button
                           onClick={() => handleMarkAsPaid(item)}
-                          className="addButton inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1.5 text-[10px] font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0"
+                          className="addButton inline-flex items-center justify-center whitespace-nowrap rounded-md px-1 py-1 !text-[11px] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0"
                         >
                           Mark as Paid
                         </button>

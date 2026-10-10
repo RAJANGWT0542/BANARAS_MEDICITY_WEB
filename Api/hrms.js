@@ -1163,3 +1163,11 @@ export const recordRepaymentApi = async (payload) => {
 
   return response.data;
 };
+
+// Salary Summary API service
+
+export const getEmployeeSalarySummaryApi = async (employeeId) => {
+  const response = await axiosInstance.get(`EmployeeAdvance/salary-summary/${employeeId}`);
+
+  return response.data;
+};
