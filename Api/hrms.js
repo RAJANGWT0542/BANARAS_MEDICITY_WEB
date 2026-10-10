@@ -1067,6 +1067,8 @@ export const getOTRuleSettingApi=async()=>{
   return response.data;
 }
 
+
+
 // save / update OT rule setting
 export const saveUpdateOTRuleSettingApi = async (payload) => {
   const response = await axiosInstance.post( `AdminHr/SaveUpadteEmployeeOvertimeSettings`,
@@ -1139,16 +1141,18 @@ export const updateAdvanceStatusApi = async (payload) => {
 // get Advance Dashboard
 
 export const getAdvanceDashboardApi = async (
-
-  financialYearStart = 2026
+  financialYearStart = null,
+  employeeId = null,
+  departmentId = null
 ) => {
+  const params = new URLSearchParams();
+
+  if (financialYearStart) params.append('FinancialYearStart', financialYearStart);
+  if (employeeId) params.append('EmployeeId', employeeId);
+  if (departmentId) params.append('DepartmentId', departmentId);
+
   const response = await axiosInstance.get(
-    'EmployeeAdvance/get-advance-dashboard',
-    {
-      params: {
-        FinancialYearStart: financialYearStart,
-      },
-    }
+    `EmployeeAdvance/get-advance-dashboard?${params.toString()}`
   );
 
   return response.data;
@@ -1171,3 +1175,29 @@ export const getEmployeeSalarySummaryApi = async (employeeId) => {
 
   return response.data;
 };
+
+
+
+// get advance payment pending requst summary card
+
+export const getAdvancePaymentPendingRequestApi = async (financialYearStart, employeeId, departmentId) => {
+  const params = new URLSearchParams();
+
+  if (financialYearStart) params.append('FinancialYearStart', financialYearStart);
+  if (employeeId) params.append('EmployeeId', employeeId);
+  if (departmentId) params.append('DepartmentId', departmentId);
+
+  const response = await axiosInstance.get(`EmployeeAdvance/pending-requests?${params.toString()}`);
+  return response.data;
+};
+export const getAdvancePaymentApprovedRequestApi = async (financialYearStart, employeeId, departmentId) => {
+  const params = new URLSearchParams();
+
+  if (financialYearStart) params.append('FinancialYearStart', financialYearStart);
+  if (employeeId) params.append('EmployeeId', employeeId);
+  if (departmentId) params.append('DepartmentId', departmentId);
+
+  const response = await axiosInstance.get(`EmployeeAdvance/approved-requests?${params.toString()}`);
+  return response.data;
+};
+  

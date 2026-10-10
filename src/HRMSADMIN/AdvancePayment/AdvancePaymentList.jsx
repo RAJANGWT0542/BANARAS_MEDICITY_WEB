@@ -21,9 +21,18 @@ const formatAmount = (amount) => {
   return Number(amount).toLocaleString('en-IN');
 };
 
-const AdvancePaymentList = ({   onStatusUpdated, onEmployeeSelect,selectedEmployeeId }) => {
+const AdvancePaymentList = ({
+  onStatusUpdated,
+  onEmployeeSelect,
+  selectedEmployeeId,
+  selectedDepartment: propSelectedDepartment,
+  setSelectedDepartment: propSetSelectedDepartment,
+  onAdvanceRequestsChange,
+}) => {
   const [advanceRequests, setAdvanceRequests] = useState([]);
-  const [selectedDepartment, setSelectedDepartment] = useState('');
+  const [internalDepartment, setInternalDepartment] = useState('');
+  const selectedDepartment = propSelectedDepartment !== undefined ? propSelectedDepartment : internalDepartment;
+  const setSelectedDepartment = propSetSelectedDepartment || setInternalDepartment;
   const [departments, setDepartments] = useState([]);
   const [highlightedRowId, setHighlightedRowId] = useState(null);
   const [markaspaidModal, setMarkAsPaidModal] = useState(false);
@@ -85,17 +94,12 @@ const AdvancePaymentList = ({   onStatusUpdated, onEmployeeSelect,selectedEmploy
   };
   useEffect(() => {
     const newAdvanceRequestId = location.state?.highlightAdvanceRequestId;
-
     if (!newAdvanceRequestId) return;
-
     setHighlightedRowId(newAdvanceRequestId);
-
     const timer = setTimeout(() => {
       setHighlightedRowId(null);
     }, 2000);
-
     window.history.replaceState({}, document.title);
-
     return () => clearTimeout(timer);
   }, [location.state]);
 
@@ -109,6 +113,7 @@ const AdvancePaymentList = ({   onStatusUpdated, onEmployeeSelect,selectedEmploy
 
       if (advanceResponse?.status === 1 && Array.isArray(advanceResponse?.data)) {
         setAdvanceRequests(advanceResponse.data);
+        onAdvanceRequestsChange?.(advanceResponse.data);
       }
     } catch (error) {
       console.error('ADVANCE PAYMENT LIST API ERROR:', error);
@@ -145,7 +150,6 @@ const AdvancePaymentList = ({   onStatusUpdated, onEmployeeSelect,selectedEmploy
   const filteredAdvanceRequests = useMemo(() => {
     if (!globalSearch || !globalSearch.trim()) return advanceRequests;
     const query = globalSearch.trim().toLowerCase();
-
     return advanceRequests.filter((item) => {
       const employeeName = item?.EmployeeName?.toLowerCase() || '';
       const employeeCode = item?.EmployeeCode?.toLowerCase() || '';
@@ -178,7 +182,7 @@ const AdvancePaymentList = ({   onStatusUpdated, onEmployeeSelect,selectedEmploy
   return (
     <section className="mt-3 rounded-lg border border-slate-200 bg-white shadow-sm">
       {/* Header */}
-      <div className="flex flex-col gap-3 border-b border-slate-100 p-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex items-center justify-between border-b border-slate-100 p-3">
         {/* Title */}
         <div className="flex items-center gap-2">
           <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[#042e41]/10">
@@ -186,55 +190,6 @@ const AdvancePaymentList = ({   onStatusUpdated, onEmployeeSelect,selectedEmploy
           </div>
 
           <h2 className="text-sm font-bold text-[#042e41]">Advance Payment List</h2>
-        </div>
-
-        {/* Filters */}
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:justify-end">
-        
-          {/* Department */}
-          <select
-            value={selectedDepartment}
-            onChange={(e) => setSelectedDepartment(e.target.value)}
-            className="h-8 w-full appearance-none rounded-md border border-slate-300 bg-white px-2.5 pr-7 text-[12px] outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41] sm:w-32"
-          >
-            <option value="">All Departments</option>
-
-            {departments.map((department) => (
-              <option key={department.DepartmentId} value={department.DepartmentId}>
-                {department.DepartmentName}
-              </option>
-            ))}
-          </select>
-
-          {/* Date */}
-          <div className="flex items-center rounded-md border border-slate-300 bg-white px-2">
-            <input
-              type="date"
-              defaultValue="2026-09-01"
-              className="h-8 w-28 border-0 bg-transparent text-[12px] outline-none"
-            />
-
-            <span className="px-1 text-[12px] text-slate-400">-</span>
-
-            <input
-              type="date"
-              defaultValue="2026-09-30"
-              className="h-8 w-28 border-0 bg-transparent text-[12px] outline-none"
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={() => downloadAdvancePaymentExcel(filteredAdvanceRequests)}
-            className="flex h-8 items-center justify-center gap-1 rounded-md bg-emerald-600 px-3 text-[12px] font-semibold text-white hover:bg-emerald-700"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Export
-          </button>
-
-
-
-
         </div>
       </div>
 

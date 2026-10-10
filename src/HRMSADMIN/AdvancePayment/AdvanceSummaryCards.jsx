@@ -1,56 +1,55 @@
-import {
-  Clock3,
-  CheckCircle2,
-  WalletCards,
-  AlertCircle,
-  ArrowRight,
-} from "lucide-react";
+import { Clock3, CheckCircle2, WalletCards, AlertCircle, ArrowRight } from 'lucide-react';
 
-import { useEffect, useState } from "react";
-import { getAdvanceDashboardApi } from "../../../Api/hrms";
+import { useEffect, useState } from 'react';
+import { getAdvanceDashboardApi } from '../../../Api/hrms';
+import { Link } from 'react-router-dom';
 
 const summaryData = [
   {
-    title: "Pending Requests",
-    key: "PendingRequests",
-    link: "View Pending",
+    title: 'Pending Requests',
+    key: 'PendingRequests',
+    link: 'View Pending',
     icon: Clock3,
-    bg: "bg-[#042e41]/5",
-    iconBg: "bg-[#042e41]",
-    iconColor: "text-white",
+    bg: 'bg-[#facc15]/20',
+    iconBg: 'bg-[#facc15]',
+    iconColor: 'text-white',
+    path: '/advance-paymen/pending-request',
   },
   {
-    title: "Approved Advances",
-    key: "ApprovedAdvances",
-    link: "View Approved",
+    title: 'Approved Advances',
+    key: 'ApprovedAdvances',
+    link: 'View Approved',
     icon: CheckCircle2,
-    bg: "bg-emerald-50",
-    iconBg: "bg-emerald-500",
-    iconColor: "text-white",
+    bg: 'bg-emerald-50',
+    iconBg: 'bg-emerald-500',
+    iconColor: 'text-white',
+    path: '/advance-paymen/approved-request',
   },
   {
-    title: "Paid Advances",
-    key: "PaidAdvances",
-    link: "View Details",
+    title: 'Paid Advances',
+    key: 'PaidAdvances',
+    link: 'View Details',
     icon: WalletCards,
-    bg: "bg-orange-50",
-    iconBg: "bg-orange-500",
-    iconColor: "text-white",
+    bg: 'bg-orange-50',
+    iconBg: 'bg-orange-500',
+    iconColor: 'text-white',
     isAmount: true,
+    path: '',
   },
   {
-    title: "Outstanding Balance",
-    key: "OutstandingBalance",
-    link: "View Outstanding",
+    title: 'Outstanding Balance',
+    key: 'OutstandingBalance',
+    link: 'View Outstanding',
     icon: AlertCircle,
-    bg: "bg-red-50",
-    iconBg: "bg-red-500",
-    iconColor: "text-white",
+    bg: 'bg-red-50',
+    iconBg: 'bg-red-500',
+    iconColor: 'text-white',
     isAmount: true,
+    path: '',
   },
 ];
 
-const AdvanceSummaryCards = ({ refreshKey }) => {
+const AdvanceSummaryCards = ({ refreshKey, selectedYear = '2026', selectedDepartment = '' }) => {
   const [dashboardData, setDashboardData] = useState({
     PendingRequests: 0,
     ApprovedAdvances: 0,
@@ -58,28 +57,30 @@ const AdvanceSummaryCards = ({ refreshKey }) => {
     OutstandingBalance: 0,
   });
 
+
   useEffect(() => {
     const fetchAdvanceDashboard = async () => {
       try {
-        const response = await getAdvanceDashboardApi();
-
+        const response = await getAdvanceDashboardApi(
+          selectedYear,
+          null, 
+          selectedDepartment // departmentId
+        );
         if (response?.status === 1 && response?.data) {
           setDashboardData(response.data);
         }
       } catch (error) {
-        console.error("ADVANCE DASHBOARD API ERROR:", error);
+        console.error('ADVANCE DASHBOARD API ERROR:', error);
       }
     };
 
     fetchAdvanceDashboard();
-  }, [refreshKey]);
+  }, [refreshKey, selectedYear, selectedDepartment]);
 
   const formatValue = (value, isAmount = false) => {
     const number = Number(value ?? 0);
 
-    return isAmount
-      ? `₹ ${number.toLocaleString("en-IN")}`
-      : number.toLocaleString("en-IN");
+    return isAmount ? `₹ ${number.toLocaleString('en-IN')}` : number.toLocaleString('en-IN');
   };
 
   return (
@@ -88,7 +89,13 @@ const AdvanceSummaryCards = ({ refreshKey }) => {
         const Icon = item.icon;
 
         return (
-          <div
+          <Link
+            to={item?.path}
+            state={{
+              selectedYear,
+              financialYearStart: selectedYear,
+              departmentId: selectedDepartment,
+            }}
             key={item.title}
             className={`rounded-lg border border-slate-200 ${item.bg} p-3 shadow-sm`}
           >
@@ -102,15 +109,10 @@ const AdvanceSummaryCards = ({ refreshKey }) => {
 
               {/* Content */}
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold text-slate-600">
-                  {item.title}
-                </p>
+                <p className="text-[10px] font-semibold text-slate-600">{item.title}</p>
 
                 <p className="mt-0.5 truncate text-lg font-bold text-[#042e41]">
-                  {formatValue(
-                    dashboardData[item.key],
-                    item.isAmount
-                  )}
+                  {formatValue(dashboardData[item.key], item.isAmount)}
                 </p>
 
                 <button
@@ -122,7 +124,7 @@ const AdvanceSummaryCards = ({ refreshKey }) => {
                 </button>
               </div>
             </div>
-          </div>
+          </Link>
         );
       })}
     </div>

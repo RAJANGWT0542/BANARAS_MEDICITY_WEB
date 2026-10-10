@@ -28,6 +28,8 @@ import Employee360 from '../../Employee360/Employee360.jsx';
 import OTMaster from '../../OTMaster/OTMasterMain.jsx';
 import AdvancePayment from '../../AdvancePayment/AdvancePaymentMain.jsx';
 import AdvanceRequestForm from '../../AdvancePayment/AdvanceRequestForm/RequestFormMain.jsx';
+import AdvancePaymentPendingRequest from '../../AdvancePayment/AdvancePaymentPendingRequest.jsx';
+import AdvancePaymentApprovedRequest from '../../AdvancePayment/AdvancePaymentApprovedRequest.jsx';
 
 function Router() {
   return (
@@ -62,6 +64,9 @@ function Router() {
         <Route path="/ot-master" element={<OTMaster />} />
         <Route path="/advance-payment" element={<AdvancePayment />} />
         <Route path="/advance-request-form" element={<AdvanceRequestForm />} />
+        <Route path='/advance-paymen/pending-request' element={<AdvancePaymentPendingRequest/>}/>
+        <Route path='/advance-paymen/pending-request' element={<AdvancePaymentPendingRequest/>}/>
+        <Route path='/advance-paymen/approved-request' element={<AdvancePaymentApprovedRequest/>}/>
         
         {/* Redirect Kaizen paths and any unauthorized or undefined routes to HRMS new admin dashboard */}
         <Route path="*" element={<Navigate to="/new-admin-dashboard" replace />} />

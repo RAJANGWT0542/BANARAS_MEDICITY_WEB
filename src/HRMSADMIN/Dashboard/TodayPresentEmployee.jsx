@@ -209,7 +209,7 @@ function TodayPresentEmployee() {
             onClick={() => navigate(-1)}
             className="p-1.5 rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition flex items-center justify-center shadow-sm cursor-pointer"
             title="Go back"
-          >
+           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"

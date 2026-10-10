@@ -71,7 +71,7 @@ const DateRangePicker = ({ fromDate, toDate, onDateChange, modal = false }) => {
       <button
         type="button"
         onClick={handleTogglePicker}
-        className="flex items-center gap-2 px-4 py-2 inputBox text-sm text-gray-700 w-full"
+        className="flex items-center pointer gap-2 px-4 py-2 inputBox text-sm text-gray-700 w-full"
       >
         <Calendar size={16} className="text-gray-500" />
         <span>{displayDate}</span>

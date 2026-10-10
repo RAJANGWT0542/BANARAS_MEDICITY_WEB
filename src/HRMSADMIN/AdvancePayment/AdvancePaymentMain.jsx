@@ -11,7 +11,10 @@ const EmployeeAdvancePayment = () => {
   const [dashboardRefreshKey, setDashboardRefreshKey] = useState(0);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState(null);
   const [repaymentHistory, setRepaymentHistory] = useState([]);
-  
+  const [selectedDepartment, setSelectedDepartment] = useState('');
+  const [selectedYear, setSelectedYear] = useState('2026');
+  const [advanceRequests, setAdvanceRequests] = useState([]);
+
   const handleNewRequest = () => {
     console.log('New Advance Request');
   };
@@ -20,17 +23,33 @@ const EmployeeAdvancePayment = () => {
     setDashboardRefreshKey((prev) => prev + 1);
   };
 
-
   return (
     <div className="min-h-screen bg-slate-50 p-2 sm:p-3 lg:p-4">
+      <AdvancePageHeader
+        onNewRequest={handleNewRequest}
+        selectedDepartment={selectedDepartment}
+        setSelectedDepartment={setSelectedDepartment}
+        selectedYear={selectedYear}
+        setSelectedYear={setSelectedYear}
+        advanceRequests={advanceRequests}
+      />
 
-      <AdvancePageHeader onNewRequest={handleNewRequest} />
-
-      <AdvanceSummaryCards refreshKey={dashboardRefreshKey} />
+      <AdvanceSummaryCards
+        selectedYear={selectedYear}
+        selectedDepartment={selectedDepartment}
+        refreshKey={dashboardRefreshKey}
+      />
 
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
         <div className="space-y-3 xl:col-span-2">
-          <AdvancePaymentList  onStatusUpdated={handleDashboardRefresh}  onEmployeeSelect={setSelectedEmployeeId} selectedEmployeeId={selectedEmployeeId}/>
+          <AdvancePaymentList
+            onStatusUpdated={handleDashboardRefresh}
+            onEmployeeSelect={setSelectedEmployeeId}
+            selectedEmployeeId={selectedEmployeeId}
+            selectedDepartment={selectedDepartment}
+            setSelectedDepartment={setSelectedDepartment}
+            onAdvanceRequestsChange={setAdvanceRequests}
+          />
 
           <ApprovalWorkflow />
         </div>
