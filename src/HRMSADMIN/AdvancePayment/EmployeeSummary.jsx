@@ -10,7 +10,7 @@ const SummaryRow = ({ label, value, highlight = false }) => {
       }`}
     >
       <span
-        className={`text-[11px] ${
+        className={`text-xs ${
           highlight ? "font-bold text-red-600" : "text-slate-600"
         }`}
       >
@@ -18,7 +18,7 @@ const SummaryRow = ({ label, value, highlight = false }) => {
       </span>
 
       <span
-        className={`text-[11px] font-semibold ${
+        className={`text-xs font-semibold ${
           highlight ? "text-red-600" : "text-slate-700"
         }`}
       >
@@ -28,24 +28,24 @@ const SummaryRow = ({ label, value, highlight = false }) => {
   );
 };
 
-const EmployeeSummary = ({ employeeId }) => {
+const EmployeeSummary = ({ employeeId, onRepaymentHistoryChange }) => {
   // Dummy data: employee select hone se pehle dikhega
   const [salarySummary, setSalarySummary] = useState({
     EmployeeName: "Select an Employee",
-    EmployeeCode: "---",
-    Designation: "---",
-    DepartmentName: "---",
-    EmploymentStatus: "Active",
-    BasicSalary: 40000,
-    GrossSalary: 52000,
-    PreviousAdvances: 2,
-    TotalAdvanceAmount: 100000,
-    RecoveredAmount: 70000,
-    OutstandingAmount: 30000,
+    EmployeeCode: " ",
+    Designation: " ",
+    DepartmentName: " ",
+    EmploymentStatus: " ",
+    BasicSalary: " ",
+    GrossSalary: " ",
+    PreviousAdvances: " ",
+    TotalAdvanceAmount: " ",
+    RecoveredAmount: " ",
+    OutstandingAmount: " ",
   });
 
   const [salaryLoading, setSalaryLoading] = useState(false);
-  const [repaymentHistory, setRepaymentHistory] = useState([]);
+  // const [repaymentHistory, setRepaymentHistory] = useState([]);
 
   // Employee select hone par API call hogi
   useEffect(() => {
@@ -58,6 +58,7 @@ const EmployeeSummary = ({ employeeId }) => {
         const response = await getEmployeeSalarySummaryApi(employeeId);
 
         console.log("SALARY SUMMARY API:", response);
+        console.log("repaymetn wala chij", response.data.repaymentHistory);
 
         if (response?.status === 1 && response?.data) {
           const data =
@@ -67,12 +68,11 @@ const EmployeeSummary = ({ employeeId }) => {
             ...previous,
             ...data,
           }));
-  
-  console.log("repaymetn wala chij", data.repaymentHistory);
-  
-        setRepaymentHistory(data.repaymentHistory || []);
 
+        // setRepaymentHistory(response?.data?.repaymentHistory || []);
+        onRepaymentHistoryChange?.( response.data.repaymentHistory || []);
         }
+
       } catch (error) {
         console.error("SALARY SUMMARY ERROR:", error);
       } finally {
@@ -123,16 +123,16 @@ const EmployeeSummary = ({ employeeId }) => {
                 {salarySummary.EmployeeName}
               </h3>
 
-              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-semibold text-emerald-700">
+              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">
                 {salarySummary.EmploymentStatus || "---"}
               </span>
             </div>
 
-            <p className="text-[10px] text-slate-500">
+            <p className="text-xs text-slate-500">
               {salarySummary.EmployeeCode || "---"}
             </p>
 
-            <p className="truncate text-[10px] text-slate-500">
+            <p className="truncate text-xs text-slate-500">
               {[
                 salarySummary?.DesignationName,
                 salarySummary?.DepartmentName,

@@ -10,7 +10,8 @@ import { useState } from 'react';
 const EmployeeAdvancePayment = () => {
   const [dashboardRefreshKey, setDashboardRefreshKey] = useState(0);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState(null);
-
+  const [repaymentHistory, setRepaymentHistory] = useState([]);
+  
   const handleNewRequest = () => {
     console.log('New Advance Request');
   };
@@ -35,9 +36,9 @@ const EmployeeAdvancePayment = () => {
         </div>
 
         <div className="space-y-3">
-          <EmployeeSummary employeeId={selectedEmployeeId} />
+          <EmployeeSummary employeeId={selectedEmployeeId} onRepaymentHistoryChange={setRepaymentHistory}/>
 
-          <RepaymentHistory />
+          <RepaymentHistory repaymentHistory={repaymentHistory} />
         </div>
       </div>
     </div>

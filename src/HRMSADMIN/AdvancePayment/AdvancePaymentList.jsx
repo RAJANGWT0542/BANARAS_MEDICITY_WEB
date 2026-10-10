@@ -13,7 +13,6 @@ import StatusDropdown from './StatusDropdown';
 import {formatDate} from '../../utils/dateUtils.js'
 
 
-
 const formatAmount = (amount) => {
   if (amount === null || amount === undefined || amount === '') {
     return '0';
@@ -191,27 +190,7 @@ const AdvancePaymentList = ({   onStatusUpdated, onEmployeeSelect,selectedEmploy
 
         {/* Filters */}
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:justify-end">
-          {/* Global Search Input */}
-          <div className="relative flex items-center">
-            <input
-              type="text"
-              placeholder="Search..."
-              value={globalSearch || ''}
-              onChange={(e) => setGlobalSearch?.(e.target.value)}
-              className="h-8 w-full rounded-md border border-slate-300 bg-white pl-8 pr-7 text-[12px] outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41] sm:w-44"
-            />
-            <Search className="absolute left-2.5 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
-            {globalSearch && (
-              <button
-                type="button"
-                onClick={() => setGlobalSearch?.('')}
-                className="absolute right-2 text-slate-400 hover:text-slate-600 text-xs"
-              >
-                ×
-              </button>
-            )}
-          </div>
-
+        
           {/* Department */}
           <select
             value={selectedDepartment}
