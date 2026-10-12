@@ -7,6 +7,8 @@ import {
 } from '../../../Api/hrms';
 import Swal from 'sweetalert2';
 
+import GlobalLoader from '../../components/GlobalLoader';
+
 /* ---------- Helpers ---------- */
 const formatINR = (n) =>
   Number(n || 0).toLocaleString('en-IN', {
@@ -74,6 +76,7 @@ const ViewSalarySlip = ({ selectedEmployee, onClose }) => {
   const [salaryData, setSalaryData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [isDownloading, setIsDownloading] = useState(false);
 
   /* ---------- Fetch salary ---------- */
   useEffect(() => {
@@ -91,6 +94,10 @@ const ViewSalarySlip = ({ selectedEmployee, onClose }) => {
       const response = await getEmployeeSalarySlipMonthWiseApi(month, year, employeeId);
       if (response?.status === 1 && response?.data?.length > 0) {
         setSalaryData(response.data[0]);
+
+        console.log("Department are found!!", response);
+        
+
       } else {
         setError('No salary record found for this period.');
       }
@@ -104,6 +111,7 @@ const ViewSalarySlip = ({ selectedEmployee, onClose }) => {
 
   /* ---------- Download flow ---------- */
   const handleDownloadSalarySlip = async (data) => {
+    onClose();
     if (!data) {
       Swal.fire({
         icon: 'warning',
@@ -235,48 +243,69 @@ const ViewSalarySlip = ({ selectedEmployee, onClose }) => {
     }
   };
 
-  const handleDownload = async (data, password) => {
-    try {
-      const response = await downloadEmployeeSalarySlipApi(
-        data?.EmployeeId,
-        month,
-        year,
-        password // pass validated password (ignored if API doesn't need it)
-      );
 
-      // Handle blob / PDF response
-      const blob =
-        response instanceof Blob
-          ? response
-          : new Blob([response], { type: 'application/pdf' });
+const handleDownload = async (data, password) => {
+  setIsDownloading(true);
+   
+  try {
+    const response = await downloadEmployeeSalarySlipApi(
+      data?.EmployeeId,
+      month,
+      year,
+      password
+    );
 
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `SalarySlip_${data?.EmployeeName || 'Employee'}_${
-        MONTHS[month - 1]
-      }_${year}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
+    console.log("Salary PDF response:", response);
 
-      Swal.fire({
-        icon: 'success',
-        title: 'Downloaded',
-        text: 'Salary slip downloaded successfully.',
-        confirmButtonColor: '#042E41',
-      });
-    } catch (error) {
-      console.error('Error downloading salary slip:', error);
-      Swal.fire({
-        icon: 'error',
-        title: 'Download Failed',
-        text: error?.message || 'Could not download the salary slip.',
-        confirmButtonColor: '#042E41',
-      });
+    const blob =
+      response instanceof Blob
+        ? response
+        : new Blob([response], {
+            type: "application/pdf",
+          });
+
+    if (!blob.size) {
+      throw new Error("Salary slip PDF is empty.");
     }
-  };
+
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = `SalarySlip_${
+      data?.EmployeeName || "Employee"
+    }_${MONTHS[month - 1]}_${year}.pdf`;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => {
+      window.URL.revokeObjectURL(url);
+    }, 1000);
+
+    await Swal.fire({
+      icon: "success",
+      title: "Downloaded",
+      text: "Salary slip downloaded successfully.",
+      confirmButtonColor: "#042E41",
+    });
+  } catch (error) {
+    console.error("Error downloading salary slip:", error);
+
+    await Swal.fire({
+      icon: "error",
+      title: "Download Failed",
+      text:
+        error?.message || "Could not download the salary slip.",
+      confirmButtonColor: "#042E41",
+    });
+  } finally {
+    setIsDownloading(false);
+  }
+};
+
+
 
   /* ---------- Derived values ---------- */
   const earnings = salaryData
@@ -307,8 +336,23 @@ const ViewSalarySlip = ({ selectedEmployee, onClose }) => {
   /* ================================================================ */
   return (
     <div className="w-full">
+
+
+        {isDownloading && (
+          <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/40">
+            <div className="rounded-xl bg-white p-8 shadow-xl">
+              <GlobalLoader
+                message="Downloading Salary Slip..."
+                loaderSize="large"
+                showLogo={true}
+              />
+            </div>
+          </div>
+        )}
+
+
       {/* ============ FILTERS ============ */}
-      <div className="mb-5 flex flex-wrap items-end gap-4">
+      <div className="mb-5 flex flex-wrap items-end gap-4 flex justify-end">
         <div>
           <label htmlFor="month" className="mb-1 block text-xs font-medium text-gray-600">
             Month
@@ -344,6 +388,12 @@ const ViewSalarySlip = ({ selectedEmployee, onClose }) => {
             ))}
           </select>
         </div>
+
+    <div className="addButton flex justify-end px-2 py-2">
+       <button onClick={() => handleDownloadSalarySlip(salaryData)} >
+        Download Salary Slip
+      </button>
+      </div>
       </div>
 
       {/* ============ STATE HANDLING ============ */}
@@ -365,46 +415,47 @@ const ViewSalarySlip = ({ selectedEmployee, onClose }) => {
 
       {/* ============ SLIP PREVIEW ============ */}
       {!loading && salaryData && (
-        <div className="overflow-auto rounded-lg bg-gray-100 p-4">
+        <div className="overflow-auto rounded-lg ">
+
+
           <div
             id="salary-slip"
-            className="mx-auto bg-white shadow-sm"
+            className="mx-auto bg-white shadow-none"
             style={{
               width: '780px',
               padding: '26px 30px',
               fontFamily: 'Arial, Helvetica, sans-serif',
               color: '#000',
-              fontSize: '11px',
+              fontSize: 'ls',
             }}
           >
             {/* -------- COMPANY HEADER -------- */}
             <div style={{ textAlign: 'center', marginBottom: '10px' }}>
-              <h1 style={{ fontSize: '15px', fontWeight: 700, letterSpacing: '0.5px' }}>
-                SAG INFOTECH PVT LTD
+              <h1 style={{ fontSize: '19px', fontWeight: 700, letterSpacing: '0.5px' }}>
+                GRAVITY WEB TECHNOLOGIES PRIVATE LIMITED
               </h1>
-              <div style={{ fontSize: '11px', fontWeight: 600, marginTop: '3px' }}>
-                468, BASEMENT, ACHARYA KRIPLANI MARG, BEES DUKAN, JAIPUR-302004
+              <div style={{ fontSize: '12px', fontWeight: 600, marginTop: '3px' }}>
+                2ND FLOOR, JS PLAZA, D-82, JAN PATH SHYAM NAGAR, JAIPUR - 302019
                 <br />
-                HARYANA
+               RAJASTHAN
               </div>
-              <div style={{ fontSize: '11px', marginTop: '4px' }}>
-                Phone : 0141-3225005 &nbsp;&nbsp; e-Mail : info@saginfotech.com
-                <br />
-                Web-Site : www.saginfotech.com
+              <div style={{ fontSize: '12px', marginTop: '4px' }}>
+                 Phone : 9621000017 e-Mail : info@gravitywebtechnologies.com                <br />
+                 Web-Site : https://www.gravitywebtechnologies.com
               </div>
             </div>
 
             <div
               style={{
                 textAlign: 'center',
-                fontSize: '14px',
+                fontSize: '16px',
                 fontWeight: 700,
                 letterSpacing: '1px',
                 margin: '12px 0 14px',
                 textDecoration: 'underline',
               }}
             >
-              PAY SLIP
+             PAY SLIP - {MONTHS[month - 1]} {year}
             </div>
 
             {/* -------- EMPLOYEE INFO -------- */}
@@ -493,7 +544,7 @@ const ViewSalarySlip = ({ selectedEmployee, onClose }) => {
                         border: '1px solid #000',
                         textAlign: i === 1 || i === 3 ? 'right' : 'left',
                         background: '#f2f2f2',
-                        fontWeight: 700,
+                        fontWeight: 770,
                       }}
                     >
                       {h}
@@ -544,7 +595,7 @@ const ViewSalarySlip = ({ selectedEmployee, onClose }) => {
                 <tr>
                   <td style={{ ...tdStyle, width: '70px', fontWeight: 700 }}>Net Pay</td>
                   <td style={{ ...tdStyle, width: '10px' }}>:</td>
-                  <td style={{ ...tdStyle, fontWeight: 700, color: '#b91c1c' }}>
+                  <td style={{ ...tdStyle, fontWeight: 770, color: '#b91c1c' }}>
                     Rs. {formatINR(salaryData.NetSalary)}
                   </td>
                 </tr>
@@ -573,9 +624,6 @@ const ViewSalarySlip = ({ selectedEmployee, onClose }) => {
         </div>
       )}
 
-      <button onClick={() => handleDownloadSalarySlip(salaryData)} className="addButton">
-        Download Salary Slip
-      </button>
     </div>
   );
 };

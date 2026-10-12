@@ -1235,7 +1235,25 @@ export const validatePasswordForSalarySlipApi=async(employeeId,password)=>{
 
 // downlaod salary slip in pdf formate 
 
-export const downloadEmployeeSalarySlipApi=async(employeeId,month,year)=>{
-  const response=await axiosInstance.get(`AdminHr/DownloadEmployeeSalaryMonthWisePdf?SalaryMonth=${month}&SalaryYear=${year}&EmployeeId=${employeeId}&format=pdf`)
+// export const downloadEmployeeSalarySlipApi=async(employeeId,month,year)=>{
+//   const response=await axiosInstance.get(`AdminHr/DownloadEmployeeSalaryMonthWisePdf?SalaryMonth=${month}&SalaryYear=${year}&EmployeeId=${employeeId}&format=pdf`)
+//   return response.data;
+// }
+
+
+
+export const downloadEmployeeSalarySlipApi = async (
+  employeeId,
+  month,
+  year
+) => {
+  const response = await axiosInstance.get(
+    `AdminHr/DownloadEmployeeSalaryMonthWisePdf?SalaryMonth=${month}&SalaryYear=${year}&EmployeeId=${employeeId}&format=pdf`,
+    {
+      responseType: "blob",
+    }
+  );
+
   return response.data;
-}
+};
+
