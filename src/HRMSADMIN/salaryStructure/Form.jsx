@@ -173,7 +173,7 @@ const SalarySlip = ({ salary }) => {
       doc.setFontSize(11);
 
       const companyLines = doc.splitTextToSize(
-        salary.CompanyName || "Dr. R.D. Memorial Hospital",
+        salary.CompanyName || "",
         headerWidth,
       );
 

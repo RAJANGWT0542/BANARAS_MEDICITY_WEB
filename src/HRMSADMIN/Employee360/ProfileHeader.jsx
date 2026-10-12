@@ -383,7 +383,7 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
                 whiteSpace: 'nowrap',
               }}
             >
-              DR. R. D. MEMORIAL HOSPITAL
+              Gravity Web Technologies Pvt. Ltd.
             </div>
 
             <div
@@ -935,7 +935,7 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
                 textAlign: 'center',
               }}
             >
-              Dr. R. D. Memorial Hospital
+              Gravity Web Technologies Pvt. Ltd.
             </div>
 
             <div

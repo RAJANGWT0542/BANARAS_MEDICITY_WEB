@@ -66,8 +66,8 @@ export const AuthProvider = ({ children }) => {
     const [download, setDownload] = useState(false);
     const [downloadExcel,setDownloadExcel] = useState(false)
     const [isDownloading, setIsDownloading] = useState(false);
-    const [attendanceMonth, setAttendanceMonth] = useState(9);
-    const [attendanceYear, setAttendanceYear] = useState(2026);
+    const [attendanceMonth, setAttendanceMonth] = useState(new Date().getMonth() + 1);
+    const [attendanceYear, setAttendanceYear] = useState(new Date().getFullYear());
     const [selectedDepartment, setSelectedDepartment] = useState(null);
     const [globalSearch,setGlobalSearch] = useState(null)
     // const [hospitalName,setHospitalName] = useState("R.D Memorial Hospital")

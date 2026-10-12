@@ -51,7 +51,7 @@ const EmployeeAdvancePayment = () => {
             onAdvanceRequestsChange={setAdvanceRequests}
           />
 
-          <ApprovalWorkflow />
+          {/* <ApprovalWorkflow /> */}
         </div>
 
         <div className="space-y-3">

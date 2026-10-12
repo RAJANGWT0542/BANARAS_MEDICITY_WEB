@@ -2,8 +2,7 @@ import AdvanceRequestHeader from './AdvanceRequestHeader';
 import AdvanceRequestDetails from './AdvanceRequestDetails';
 import PurposeCategory from './PurposeCategory';
 import AdvanceRequestActions from './AdvanceRequestActions';
-
-import EmployeeSummary from './EmployeeSummary';
+import EmployeeSummary from '../EmployeeSummary';
 import AdvanceEligibility from './AdvanceEligibility';
 import ImportantGuidelines from './ImportantGuidelines';
 import { useEffect, useState } from 'react';
@@ -17,18 +16,14 @@ import { useAuth } from '../../../../hook/AuthContext';
 const AdvanceRequestForm = () => {
   const location = useLocation();
   const navigate = useNavigate();
-
-  const { user } = useAuth(); 
-
+  const { user } = useAuth();
   const advanceRequest = location.state?.advanceRequest;
   const employee = location.state?.employee;
-
   const isEditMode = Boolean(advanceRequest);
 
   const [purposeCategory, setPurposeCategory] = useState('Medical');
   const [remarks, setRemarks] = useState('');
   const [formData, setFormData] = useState({});
-
 
   const convertMonthToDate = (monthValue) => {
     if (!monthValue) return null;
@@ -81,14 +76,13 @@ const AdvanceRequestForm = () => {
       if (response?.Status === 1) {
         toast.success(response?.Message || 'Advance request saved successfully.');
 
-           setTimeout(() => {
-        navigate('/advance-payment', {
-          state: {
-            highlightAdvanceRequestId: response.AdvanceRequestId,
-          },
-        });
-      }, 1000);
-
+        setTimeout(() => {
+          navigate('/advance-payment', {
+            state: {
+              highlightAdvanceRequestId: response.AdvanceRequestId,
+            },
+          });
+        }, 1000);
       } else {
         toast.error(response?.Message || 'Failed to save advance request.');
       }
@@ -101,20 +95,18 @@ const AdvanceRequestForm = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 p-3 sm:p-4 lg:p-0">
-      <div className="mb-1 flex items-center gap-2">
-          <button
-        type="button"
-        onClick={() => navigate(-1)}
-        className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-[#042e41]"
-        title="Back"
-      >
-        <ArrowLeft className="h-5 w-5" />
-      </button>
+      <div className="mb-1 flex items-center gap-2 mb-2">
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="flex h-10 w-10 pointer items-center justify-center rounded-md border border-slate-300 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-[#042e41]"
+          title="Back"
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+        <p className="font-semibold text-[#042e41] text-md">Advance Request Form</p>
       </div>
       <div className="mx-auto max-w-[1600px]">
-        {/* ================= PAGE HEADER ================= */}
-        <AdvanceRequestHeader />
-
         {/* ================= MAIN CONTENT ================= */}
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1.8fr)_minmax(300px,0.9fr)]">
           {/* ================= LEFT SIDE ================= */}
@@ -147,8 +139,6 @@ const AdvanceRequestForm = () => {
                   className="w-full resize-none rounded-md border border-slate-300 px-2.5 py-2 text-xs text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]"
                 />
               </div>
-
-           
             </section>
 
             {/* Actions */}
@@ -160,7 +150,7 @@ const AdvanceRequestForm = () => {
           {/* ================= RIGHT SIDE ================= */}
           <div className="space-y-3">
             {/* Employee Summary */}
-            <EmployeeSummary />
+            <EmployeeSummary employeeId={formData?.employeeId} />
 
             {/* Eligibility */}
             <AdvanceEligibility />

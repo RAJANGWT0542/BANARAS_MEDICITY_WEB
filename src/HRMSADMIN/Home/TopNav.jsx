@@ -215,7 +215,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
         {showReportControls && (
           <div className="flex items-center gap-2">
             <select
-              value={attendanceMonth}
+              value={attendanceMonth || (new Date().getMonth() + 1)}
               onChange={(e) => setAttendanceMonth(Number(e.target.value))}
               className="px-2.5 py-1.5 border border-gray-300 rounded-md text-xs font-semibold text-gray-700 bg-white focus:outline-none focus:ring-1 focus:ring-[#063b67]"
             >
