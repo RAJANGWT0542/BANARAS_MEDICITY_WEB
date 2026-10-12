@@ -8,40 +8,73 @@ import {
 import { useAuth } from '../../../hook/AuthContext';
 import { toast } from 'react-toastify';
 import Modal from '../../components/Modal';
+import { ShieldCheck, UsersRound } from 'lucide-react';
 
 /* ---------- Reusable password input with show/hide ---------- */
-const PasswordInput = ({ id, value, onChange, placeholder, maxLength = 20 }) => {
+
+const PasswordInput = ({
+  id,
+  value,
+  onChange,
+  placeholder,
+  maxLength = 20,
+}) => {
   const [visible, setVisible] = useState(false);
+
   return (
-    <div className="relative">
+    <div className="relative w-full">
       <input
         id={id}
-        type={visible ? 'text' : 'password'}
+        type={visible ? "text" : "password"}
         placeholder={placeholder}
-        className="w-full inputBox px-4 pr-10"
-        value={value || ''}
+        className="
+          w-full h-11
+          rounded-lg
+          border border-gray-300
+          bg-white
+          px-4 pr-12
+          text-sm text-gray-800
+          placeholder:text-gray-400
+          outline-none
+          transition-all duration-200
+          hover:border-gray-400
+          focus:border-[#042E41]
+          focus:ring-2 focus:ring-[#042E41]/15
+        "
+        value={value || ""}
         onChange={onChange}
         maxLength={maxLength}
         autoComplete="new-password"
       />
+
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
-        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white"
+        className="
+          absolute right-3 top-1/2
+          -translate-y-1/2
+          cursor-pointer
+          text-gray-400
+          hover:text-[#042E41]
+          transition-colors duration-200
+        "
         tabIndex={-1}
-        aria-label={visible ? 'Hide password' : 'Show password'}
+        aria-label={visible ? "Hide password" : "Show password"}
       >
-        {visible ? '🙈' : '👁️'}
+        {visible ? "🙈" : "👁️"}
       </button>
     </div>
   );
 };
+
 
 /* ================================================================ */
 function MasterPassword() {
   const { user } = useAuth();
 
   const [password, setPassword] = useState('');
+  const [confirmMasterPassword, setConfirmMasterPassword] = useState('');
+
   const [loading, setLoading] = useState(false);
 
   const [employeePassword, setEmployeePassword] = useState('');
@@ -88,35 +121,47 @@ function MasterPassword() {
     filteredEmployees.length > 0 &&
     filteredEmployees.every((emp) => selectedEmployeeIds.includes(emp?.EmployeeId));
 
-  /* ---------- Update Master password ---------- */
-  const handleUpdatePasswordApi = async () => {
-    if (!password || password.length < 6) {
-      return toast.error('Password must be at least 6 characters long');
-    }
+const handleUpdatePasswordApi = async () => {
+  if (!password || !confirmMasterPassword) {
+    return toast.error('Please fill all the fields');
+  }
 
-    setLoading(true);
-    const payload = {
-      password,
-      createdBy: user?.UserId,
-    };
+  if (password.length < 6) {
+    return toast.error('Password must be at least 6 characters long');
+  }
 
-    try {
-      const res = await saveUpadteMasterPasswordApi(payload);
-      console.log('Master password response:', res);
+  if (password !== confirmMasterPassword) {
+    return toast.error('Password and Confirm Password do not match');
+  }
 
-      if (res?.Success) {
-        toast.success(res?.Message || 'Master Password Updated');
-        setPassword('');
-      } else {
-        toast.error(res?.Message || 'Master Password Not Updated');
-      }
-    } catch (error) {
-      console.error('Master password error:', error);
-      toast.error('Master Password Not Updated');
-    } finally {
-      setLoading(false);
-    }
+  setLoading(true);
+
+  const payload = {
+    password,
+    createdBy: user?.UserId,
   };
+
+  try {
+    const res = await saveUpadteMasterPasswordApi(payload);
+
+    console.log('Master password response:', res);
+
+    if (res?.Success) {
+      toast.success(res?.Message || 'Master Password Updated');
+      setPassword('');
+      setConfirmMasterPassword('');
+    } else {
+      toast.error(res?.Message || 'Master Password Not Updated');
+    }
+  } catch (error) {
+    console.error('Master password error:', error);
+    toast.error('Master Password Not Updated');
+  } finally {
+    setLoading(false);
+  }
+};
+
+
 
   /* ---------- Employee checkbox toggle ---------- */
   const handleEmployeeCheckbox = (employeeId, checked) => {
@@ -209,9 +254,21 @@ function MasterPassword() {
 
   /* ================================================================ */
   return (
-    <div className="flex w-full items-center justify-center gap-5 flex-wrap">
+    <div className="flex w-full items-center justify-center gap-40 flex-wrap">
       {/* ---------- MASTER PASSWORD CARD ---------- */}
-      <div className="w-[450px] p-8 rounded-xl border">
+     <div className="w-[450px] min-h-[350px] p-8 rounded-xl border border-black flex flex-col">
+      
+
+      <div className='flex flex-col items-center'>
+
+          <ShieldCheck
+            size={32}
+            strokeWidth={2}
+            className="text-[#042E41] mb-3"
+          />
+
+      </div>
+
         <h2 className="text-center text-2xl font-semibold mb-2 textColor">
           Master Access Required
         </h2>
@@ -220,6 +277,7 @@ function MasterPassword() {
         </p>
 
         <div className="mb-4">
+          <label className="block mb-1">Password</label>
           <PasswordInput
             id="master-password-input"
             value={password}
@@ -228,6 +286,17 @@ function MasterPassword() {
             maxLength={20}
           />
         </div>
+
+              <div className="mb-4">
+        <label className="block mb-1">Confirm Password</label>
+        <PasswordInput
+          id="master-confirm-password"
+          value={confirmMasterPassword}
+          onChange={(e) => setConfirmMasterPassword(e.target.value)}
+          placeholder="Confirm Master Password"
+          maxLength={20}
+        />
+      </div>
 
         <button
           disabled={loading}
@@ -240,7 +309,17 @@ function MasterPassword() {
       </div>
 
       {/* ---------- EMPLOYEE PASSWORD CARD ---------- */}
-      <div className="border w-[450px] p-8 rounded-xl">
+      <div className="w-[450px] min-h-[350px] p-8 rounded-xl border border-black flex flex-col">
+
+         <div className="flex flex-col items-center">
+              <UsersRound
+            size={32}
+            strokeWidth={2}
+            className="text-[#042E41] mb-3"
+          />
+          </div>
+
+
         <h2 className="text-center text-2xl font-semibold mb-2 textColor">
           Set password for All Employees
         </h2>

@@ -127,6 +127,7 @@ const ViewSalarySlip = ({ selectedEmployee, onClose }) => {
       const { value: password, isConfirmed } = await Swal.fire({
         title: 'Enter Password',
         html: `
+
           <p style="font-size:13px;color:#374151;margin-bottom:10px;">
             Please enter your password to download salary slip for
             <b>${data?.EmployeeName || 'this employee'}</b>
@@ -352,49 +353,66 @@ const handleDownload = async (data, password) => {
 
 
       {/* ============ FILTERS ============ */}
-      <div className="mb-5 flex flex-wrap items-end gap-4 flex justify-end">
-        <div>
-          <label htmlFor="month" className="mb-1 block text-xs font-medium text-gray-600">
-            Month
-          </label>
-          <select
-            id="month"
-            value={month}
-            onChange={(e) => setMonth(Number(e.target.value))}
-            className="rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-[#042e41] focus:outline-none"
-          >
-            {MONTHS.map((m, i) => (
-              <option key={m} value={i + 1}>
-                {m}
-              </option>
-            ))}
-          </select>
-        </div>
+    
+<div className="mb-5 flex flex-wrap items-end justify-between gap-4 px-14">
+  {/* Left Side: Month and Year */}
+  <div className="flex flex-wrap items-end gap-4">
+    <div>
+      <label
+        htmlFor="month"
+        className="mb-1 block text-xs font-medium text-gray-600"
+      >
+        Month
+      </label>
 
-        <div>
-          <label htmlFor="year" className="mb-1 block text-xs font-medium text-gray-600">
-            Year
-          </label>
-          <select
-            id="year"
-            value={year}
-            onChange={(e) => setYear(Number(e.target.value))}
-            className="rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-[#042e41] focus:outline-none"
-          >
-            {YEARS.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
-        </div>
+      <select
+        id="month"
+        value={month}
+        onChange={(e) => setMonth(Number(e.target.value))}
+        className="rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-[#042e41] focus:outline-none"
+      >
+        {MONTHS.map((m, i) => (
+          <option key={m} value={i + 1}>
+            {m}
+          </option>
+        ))}
+      </select>
+    </div>
 
-    <div className="addButton flex justify-end px-2 py-2">
-       <button onClick={() => handleDownloadSalarySlip(salaryData)} >
-        Download Salary Slip
-      </button>
-      </div>
-      </div>
+    <div>
+      <label
+        htmlFor="year"
+        className="mb-1 block text-xs font-medium text-gray-600"
+      >
+        Year
+      </label>
+
+      <select
+        id="year"
+        value={year}
+        onChange={(e) => setYear(Number(e.target.value))}
+        className="rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-[#042e41] focus:outline-none"
+      >
+        {YEARS.map((y) => (
+          <option key={y} value={y}>
+            {y}
+          </option>
+        ))}
+      </select>
+    </div>
+  </div>
+
+  {/* Right Side: Download Button */}
+  <div className="flex justify-end">
+    <button
+      onClick={() => handleDownloadSalarySlip(salaryData)}
+      className="rounded-lg bg-[#042e41] px-4 py-2.5 text-sm font-medium text-white shadow-md transition hover:bg-[#06445e]"
+    >
+      Download Salary Slip
+    </button>
+  </div>
+</div>
+
 
       {/* ============ STATE HANDLING ============ */}
       {loading && (
