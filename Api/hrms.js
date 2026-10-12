@@ -1266,3 +1266,11 @@ export const saveUpadteMasterPasswordApi =async(payload)=>{
   return response.data;
 }
 
+
+// save passowd employees for salary slip
+export const saveEmployeePasswordApi =async(payload)=>{
+  const response=await axiosInstance.post(`EmployeeSalarySlipPassword/save-update`,payload)
+  return response.data;
+}
+
+
