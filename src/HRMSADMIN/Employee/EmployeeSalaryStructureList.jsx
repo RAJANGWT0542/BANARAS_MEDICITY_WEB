@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../../hook/AuthContext';
-import { getEmployeeSalaryStructureBranchWise, getEmployeeSalaryMonthWiseApi } from '../../../Api/hrms';
+import {
+  getEmployeeSalaryStructureBranchWise,
+} from '../../../Api/hrms';
 import Modal from '../../components/Modal';
 
 import {
@@ -18,10 +20,12 @@ import {
   CreditCard,
   ChevronLeft,
   ChevronRight,
+  Download,
 } from 'lucide-react';
+import ViewSalarySlip from './ViewSalarySlip';
 
 function EmployeeSalaryStructureList() {
-  const { user,globalSearch } = useAuth();
+  const { user, globalSearch } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
   const [selectedEmployee, setSelectedEmployee] = useState(null);
@@ -33,8 +37,8 @@ function EmployeeSalaryStructureList() {
   const [selectedEmployeeData, setSelectedEmployeeData] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
-const [isSalarySlipModalOpen, setIsSalarySlipModalOpen] = useState(false);
-const [salarySlipEmployee, setSalarySlipEmployee] = useState(null);
+  const [isSalarySlipModalOpen, setIsSalarySlipModalOpen] = useState(false);
+  const [salarySlipEmployee, setSalarySlipEmployee] = useState(null);
 
   useEffect(() => {
     if (companyId) {
@@ -76,42 +80,39 @@ const [salarySlipEmployee, setSalarySlipEmployee] = useState(null);
     }).format(amount || 0);
   };
 
+  // const testMonthlySalaryApi = async () => {
+  //   try {
+  //     const salaryMonth = 9;
+  //     const salaryYear = 2026;
+  //     const employeeId = 16;
 
-// const testMonthlySalaryApi = async () => {
-//   try {
-//     const salaryMonth = 9;
-//     const salaryYear = 2026;
-//     const employeeId = 16;
+  // const response = await getEmployeeSalaryMonthWiseApi(
+  //   selectedMonth,
+  //   selectedYear,
+  //   // salarySlipEmployee
+  //    employeeId
+  // );
 
-   
-// const response = await getEmployeeSalaryMonthWiseApi(
-//   selectedMonth,
-//   selectedYear,
-//   // salarySlipEmployee
-//    employeeId
-// );
+  // console.log("SALARY API RESPONSE:", response);
 
-// console.log("SALARY API RESPONSE:", response);
+  // if (response?.status === 1 && response?.data?.length > 0) {
+  //   const salary = response.data[0];
 
-// if (response?.status === 1 && response?.data?.length > 0) {
-//   const salary = response.data[0];
+  //   console.log("SALARY DATA FOR PDF:", salary);
 
-//   console.log("SALARY DATA FOR PDF:", salary);
+  //   generateSalarySlipPDF(salary);
+  // } else {
+  //   alert(response?.message || "Salary data not found.");
+  // }
 
-//   generateSalarySlipPDF(salary);
-// } else {
-//   alert(response?.message || "Salary data not found.");
-// }
+  //     console.log("MONTHLY SALARY API RESPONSE:", response);
 
-//     console.log("MONTHLY SALARY API RESPONSE:", response);
-  
-//   } catch (error) {
-//     console.error("MONTHLY SALARY API ERROR:", error);
-//     console.error("ERROR RESPONSE:", error?.response?.data);
-//     console.error("HTTP STATUS:", error?.response?.status);
-//   }
-// };
-
+  //   } catch (error) {
+  //     console.error("MONTHLY SALARY API ERROR:", error);
+  //     console.error("ERROR RESPONSE:", error?.response?.data);
+  //     console.error("HTTP STATUS:", error?.response?.status);
+  //   }
+  // };
 
   // Filter employees
   const filteredEmployees = salaryStructures.filter((employee) => {
@@ -411,31 +412,30 @@ const [salarySlipEmployee, setSalarySlipEmployee] = useState(null);
           <div>
             <h1 className="text-md font-bold text-gray-900">Employee Salary Structures</h1>
             <div className="text-xs text-gray-500 bg-gray-100 py-2 rounded-lg">
-            Total Employees: {filteredEmployees.length}
-          </div>
+              Total Employees: {filteredEmployees.length}
+            </div>
           </div>
           <div className="flex flex-col md:flex-row gap-4">
-          <div className="flex items-center gap-2 mr-4">
-            <Filter size={18} className="text-gray-500" />
-            <select
-              className="border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#042E41] focus:border-transparent outline-none text-sm"
-              value={filterStatus}
-              onChange={(e) => {
-                setFilterStatus(e.target.value);
-                setCurrentPage(1);
-              }}
-            >
-              <option value="all">All Status</option>
-              <option value="Active">Active</option>
-              <option value="Inactive">Inactive</option>
-              <option value="On Leave">On Leave</option>
-            </select>
+            <div className="flex items-center gap-2 mr-4">
+              <Filter size={18} className="text-gray-500" />
+              <select
+                className="border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#042E41] focus:border-transparent outline-none text-sm"
+                value={filterStatus}
+                onChange={(e) => {
+                  setFilterStatus(e.target.value);
+                  setCurrentPage(1);
+                }}
+              >
+                <option value="all">All Status</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+                <option value="On Leave">On Leave</option>
+              </select>
+            </div>
           </div>
-        </div>
         </div>
       </div>
 
-      
       {/* Table */}
       {loading ? (
         <div className="flex justify-center items-center h-64">
@@ -498,9 +498,6 @@ const [salarySlipEmployee, setSalarySlipEmployee] = useState(null);
                       Action
                     </th>
 
-                    <th className="px-4 py-3 text-center text-xs font-bold text-color uppercase tracking-wider">
-                      Salary Slip
-                    </th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
@@ -574,7 +571,7 @@ const [salarySlipEmployee, setSalarySlipEmployee] = useState(null);
                         <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-red-600 text-right">
                           {formatCurrency(employee.TotalDeduction)}
                         </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-center">
+                        <td className="px-4 py-3 whitespace-nowrap text-center gap-2">
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
@@ -585,23 +582,21 @@ const [salarySlipEmployee, setSalarySlipEmployee] = useState(null);
                           >
                             <Eye size={18} />
                           </button>
+                          <button
+                            type="button"
+                            title="Download Salary Slip"
+                            aria-label="Download Salary Slip"
+                            onClick={() => {
+                              setSelectedEmployeeData(employee);
+                              setIsSalarySlipModalOpen(true);
+                            }}
+                            className="p-2 addButton "
+                          >
+                            <Download size={18} />
+                          </button>
                         </td>
 
-    
-               {/* Salary Slip - Open Modal */}
-                <td className="px-4 py-3 whitespace-nowrap text-center">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedEmployeeData(employee);
-                      setIsSalarySlipModalOpen(true);
-                    }}
-                    className="px-4 py-2 bg-[#042E41] text-white rounded-lg"
-                  >
-                    Open Employee Modal
-                  </button>
-                </td>
-
+                        
                       </tr>
                     );
                   })}
@@ -655,20 +650,21 @@ const [salarySlipEmployee, setSalarySlipEmployee] = useState(null);
       {/* Modal */}
       {isModalOpen && <EmployeeDetailModal />}
 
-
       {/* Employee Details Modal */}
-          <Modal
-            isOpen={isSalarySlipModalOpen}
-            title="Employee Details"
-            maxWidth="max-w-2xl"
-            onClose={() => {setIsSalarySlipModalOpen(false)}}
-          >
-          </Modal>
+      <Modal
+        isOpen={isSalarySlipModalOpen}
+        title="Employee Details"
+        maxWidth="max-w-4xl"
+        onClose={() => {
+          setIsSalarySlipModalOpen(false);
+        }}
+      >
+        <ViewSalarySlip selectedEmployee={selectedEmployeeData} onClose={()=>setIsSalarySlipModalOpen(false)} />
 
 
+      </Modal>
     </div>
   );
 }
-
 
 export default EmployeeSalaryStructureList;

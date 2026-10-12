@@ -1206,7 +1206,7 @@ export const getAdvancePaymentApprovedRequestApi = async (financialYearStart, em
   
 // Get employee monthly salary details for salary slip
 
-export const getEmployeeSalaryMonthWiseApi = async (
+export const getEmployeeSalarySlipMonthWiseApi = async (
   salaryMonth,
   salaryYear,
   employeeId
@@ -1225,3 +1225,17 @@ export const getEmployeeSalaryMonthWiseApi = async (
   return response.data;
 };
 
+
+// validate password for downlad salary slip
+
+export const validatePasswordForSalarySlipApi=async(employeeId,password)=>{
+  const response=await axiosInstance.post(`EmployeeSalarySlipPassword/validate-password?employeeId=${employeeId}&password=${password}`)
+  return response.data;
+}
+
+// downlaod salary slip in pdf formate 
+
+export const downloadEmployeeSalarySlipApi=async(employeeId,month,year)=>{
+  const response=await axiosInstance.get(`AdminHr/DownloadEmployeeSalaryMonthWisePdf?SalaryMonth=${month}&SalaryYear=${year}&EmployeeId=${employeeId}&format=pdf`)
+  return response.data;
+}

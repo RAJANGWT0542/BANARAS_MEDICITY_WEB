@@ -1,7 +1,8 @@
-import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
-import { useEffect, useState } from "react";
-import { getDepartments } from "../../../Api/hrms";
-import { useAuth } from "../../../hook/AuthContext";
+import { ChevronDown, Search, SlidersHorizontal } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { getDepartments } from '../../../Api/hrms';
+import { useAuth } from '../../../hook/AuthContext';
+import DateRangePicker from '../../utils/DateRangePicker';
 
 const OTFilterSearch = ({ filters, onFilterChange }) => {
   const { user } = useAuth();
@@ -12,7 +13,7 @@ const OTFilterSearch = ({ filters, onFilterChange }) => {
   // Generate 12 months for current year
   const monthsList = Array.from({ length: 12 }, (_, i) => {
     const d = new Date(currentYear, i, 1);
-    const monthName = d.toLocaleString("en-US", { month: "short" });
+    const monthName = d.toLocaleString('en-US', { month: 'short' });
     return {
       index: i,
       label: `${monthName} ${currentYear}`,
@@ -33,7 +34,7 @@ const OTFilterSearch = ({ filters, onFilterChange }) => {
         setDepartments(list);
       }
     } catch (error) {
-      console.log("Error fetching departments:", error);
+      console.log('Error fetching departments:', error);
     }
   };
 
@@ -46,17 +47,23 @@ const OTFilterSearch = ({ filters, onFilterChange }) => {
 
     const format = (d) => {
       const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
       return `${y}-${m}-${day}`;
     };
 
-    if (typeof onFilterChange === "function") {
+    if (typeof onFilterChange === 'function') {
       onFilterChange({
         selectedMonth: monthIdx,
         fromDate: format(firstDay),
         toDate: format(lastDay),
       });
+    }
+  };
+
+  const handleDateChange = (fromDate, toDate) => {
+    if (typeof onFilterChange === 'function') {
+      onFilterChange({ fromDate, toDate });
     }
   };
 
@@ -93,24 +100,19 @@ const OTFilterSearch = ({ filters, onFilterChange }) => {
 
         {/* Department */}
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">
-            Department
-          </label>
+          <label className="mb-1 block text-xs font-medium text-slate-700">Department</label>
           <div className="relative">
             <select
-              value={filters?.department || "All Departments"}
+              value={filters?.department || 'All Departments'}
               onChange={(e) =>
-                typeof onFilterChange === "function" &&
+                typeof onFilterChange === 'function' &&
                 onFilterChange({ department: e.target.value })
               }
               className="h-10 w-full appearance-none rounded-md border border-slate-300 bg-white px-3 pr-9 text-sm text-slate-700 outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]"
             >
               <option value="All Departments">All Departments</option>
               {departments.map((dept) => (
-                <option
-                  key={dept.DepartmentId || dept.DepartmentName}
-                  value={dept.DepartmentName}
-                >
+                <option key={dept.DepartmentId || dept.DepartmentName} value={dept.DepartmentName}>
                   {dept.DepartmentName}
                 </option>
               ))}
@@ -121,16 +123,14 @@ const OTFilterSearch = ({ filters, onFilterChange }) => {
 
         {/* Employee Search */}
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">
-            Employee
-          </label>
+          <label className="mb-1 block text-xs font-medium text-slate-700">Employee</label>
           <div className="relative">
             <input
               type="text"
               placeholder="Search Employee Name/Code"
-              value={filters?.employeeSearch || ""}
+              value={filters?.employeeSearch || ''}
               onChange={(e) =>
-                typeof onFilterChange === "function" &&
+                typeof onFilterChange === 'function' &&
                 onFilterChange({ employeeSearch: e.target.value })
               }
               className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 pr-10 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]"
@@ -141,15 +141,12 @@ const OTFilterSearch = ({ filters, onFilterChange }) => {
 
         {/* OT Type */}
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">
-            OT Type
-          </label>
+          <label className="mb-1 block text-xs font-medium text-slate-700">OT Type</label>
           <div className="relative">
             <select
-              value={filters?.otType || "All"}
+              value={filters?.otType || 'All'}
               onChange={(e) =>
-                typeof onFilterChange === "function" &&
-                onFilterChange({ otType: e.target.value })
+                typeof onFilterChange === 'function' && onFilterChange({ otType: e.target.value })
               }
               className="h-10 w-full appearance-none rounded-md border border-slate-300 bg-white px-3 pr-9 text-sm text-slate-700 outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]"
             >
@@ -162,56 +159,31 @@ const OTFilterSearch = ({ filters, onFilterChange }) => {
           </div>
         </div>
 
-        {/* From Date */}
+        {/* Date Range */}
+      </div>
+      <div className="w-full  flex justify-start items-center mt-2 gap-2">
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">
-            From Date
-          </label>
-          <div className="relative">
-            <input
-              type="date"
-              value={filters?.fromDate || ""}
-              onChange={(e) =>
-                typeof onFilterChange === "function" &&
-                onFilterChange({ fromDate: e.target.value })
-              }
-              className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]"
-            />
-          </div>
+          <label className="mb-1 block text-xs font-medium text-slate-700">Date Range</label>
+          <DateRangePicker
+            fromDate={filters?.fromDate}
+            toDate={filters?.toDate}
+            onDateChange={handleDateChange}
+            modal={true}
+          />
         </div>
-
-        {/* To Date */}
-        <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">
-            To Date
-          </label>
-          <div className="relative">
-            <input
-              type="date"
-              value={filters?.toDate || ""}
-              onChange={(e) =>
-                typeof onFilterChange === "function" &&
-                onFilterChange({ toDate: e.target.value })
-              }
-              className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]"
-            />
-          </div>
-        </div>
-
-        {/* Search / Apply Button */}
-        <div className="flex items-end">
+        <div className="flex mt-5 ">
           <button
             type="button"
-            onClick={() =>
-              typeof onFilterChange === "function" && onFilterChange({ ...filters })
-            }
-            className="flex h-10 w-full items-center justify-center gap-2 rounded-md bg-[#042e41] px-5 text-sm font-medium text-white transition hover:bg-[#063c53] sm:w-auto"
+            onClick={() => typeof onFilterChange === 'function' && onFilterChange({ ...filters })}
+            className="flex h-10 w-full items-center justify-center gap-2 addButton px-5 text-sm font-medium text-white transition hover:bg-[#063c53] sm:w-auto"
           >
             <Search className="h-4 w-4" />
             Apply Filter
           </button>
         </div>
       </div>
+
+      {/* Search / Apply Button */}
     </div>
   );
 };

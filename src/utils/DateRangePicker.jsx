@@ -68,6 +68,41 @@ const DateRangePicker = ({ fromDate, toDate, onDateChange, modal = false }) => {
 
   return (
     <div className="relative" ref={pickerRef}>
+      {/* Custom styles to override react-date-range selected color */}
+      <style>{`
+        .react-date-range-custom .rdrSelected,
+        .react-date-range-custom .rdrStartEdge,
+        .react-date-range-custom .rdrEndEdge,
+        .react-date-range-custom .rdrInRange {
+          background-color: #042e41 !important;
+        }
+        .react-date-range-custom .rdrDayStartPreview,
+        .react-date-range-custom .rdrDayEndPreview,
+        .react-date-range-custom .rdrDayInPreview {
+          border-color: #042e41 !important;
+        }
+        .react-date-range-custom .rdrDayNumber span {
+          color: inherit;
+        }
+        .react-date-range-custom .rdrDayToday .rdrDayNumber span:after {
+          background-color: #042e41 !important;
+        }
+        .react-date-range-custom .rdrDayPassive .rdrDayNumber span {
+          color: #d5dce0;
+        }
+        .react-date-range-custom .rdrDayStartEdge .rdrDayNumber span,
+        .react-date-range-custom .rdrDayEndEdge .rdrDayNumber span,
+        .react-date-range-custom .rdrDayInRange .rdrDayNumber span {
+          color: #ffffff !important;
+        }
+        .react-date-range-custom .rdrDateDisplayItemActive {
+          border-color: #042e41 !important;
+        }
+        .react-date-range-custom .rdrDateDisplayItemActive input {
+          color: #042e41 !important;
+        }
+      `}</style>
+
       <button
         type="button"
         onClick={handleTogglePicker}
@@ -110,4 +145,4 @@ const DateRangePicker = ({ fromDate, toDate, onDateChange, modal = false }) => {
   );
 };
 
-export default DateRangePicker;
+export default DateRangePicker; 
