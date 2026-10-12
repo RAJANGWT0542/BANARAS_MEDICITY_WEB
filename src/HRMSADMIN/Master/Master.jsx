@@ -8,6 +8,7 @@ import ShiftList from "./ShiftList";
 import AnnouncementList from "./AnnoumentList";
 import AddUpdateAppVersion from "./AddUpdateAppVersion";
 import LeaveMasterList from "./LeaveMasterList";
+import MasterPassword from "./MasterPassword";
 
 const TABS = [
     {
@@ -63,6 +64,12 @@ const TABS = [
         label: "Leave Master",
         icon: "❤️",
         component: () => <LeaveMasterList />,
+    },
+    {
+        key: "Master Password",
+        label: "Master Password",
+        icon: "🔐",
+        component: () => <MasterPassword />,
     },
 ];
 
