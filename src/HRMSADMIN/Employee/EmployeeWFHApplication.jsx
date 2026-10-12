@@ -31,7 +31,8 @@ function EmployeeWFHApplication() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [filterStatus, setFilterStatus] = useState('all');
-  const { fromDate, toDate, user, refreshApp, setDateRange, globalSearch, setGlobalSearch } = useAuth();
+  const { fromDate, toDate, user, refreshApp, setDateRange, globalSearch, setGlobalSearch } =
+    useAuth();
 
   // Effect to fetch data when dates change
   useEffect(() => {
@@ -342,14 +343,10 @@ function EmployeeWFHApplication() {
   return (
     <div className="mx-auto">
       <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-  {/* Left: title */}
+        {/* Left: title */}
         <div>
-          <h1 className="text-md font-bold text-gray-800">
-            Work From Home Applications
-          </h1>
-          <p className="text-xs text-gray-600 mt-1">
-            Total Applications: {wfhData.length}
-          </p>
+          <h1 className="text-md font-bold text-gray-800">Work From Home Applications</h1>
+          <p className="text-xs text-gray-600 mt-1">Total Applications: {wfhData.length}</p>
         </div>
 
         {/* Right: filters */}
@@ -386,8 +383,6 @@ function EmployeeWFHApplication() {
           </button>
         </div>
       </div>
-
-    
 
       <div className="bg-white rounded-lg shadow overflow-hidden">
         <div className="overflow-x-auto">
@@ -454,14 +449,47 @@ function EmployeeWFHApplication() {
                     </td>
                     <td
                       onClick={() => handleViewDetails(item)}
-                      className="px-4 py-3 cursor-pointer"
+                      className="px-4 py-3 cursor-pointer group"
                     >
-                      <span
-                        className={`px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded-full border ${getStatusBadge(item.ApprovalStatus)}`}
-                      >
-                        {getStatusIcon(item.ApprovalStatus)}
-                        {item.ApprovalStatus || 'Unknown'}
-                      </span>
+                      <div className="flex flex-col gap-1">
+                        {/* Status badge */}
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-semibold rounded-full border w-fit ${getStatusBadge(
+                            item.ApprovalStatus
+                          )}`}
+                        >
+                          <span className="flex-shrink-0">
+                            {getStatusIcon(item.ApprovalStatus)}
+                          </span>
+                          <span className="tracking-wide">{item.ApprovalStatus || 'Unknown'}</span>
+                        </span>
+
+                        {/* Approved by */}
+                        {item?.ApprovedByUserName ? (
+                          <div className="flex items-center gap-1.5 text-xs text-gray-600">
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              viewBox="0 0 20 20"
+                              fill="currentColor"
+                              className="w-3.5 h-3.5 text-gray-400"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                            <span
+                              className="truncate max-w-[200px] capitalize text-[10px] text-gray-400"
+                              title={item.ApprovedByUserName}
+                            >
+                              Action By: {item.ApprovedByEmployeeName}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-gray-400 italic">Not approved yet</span>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))

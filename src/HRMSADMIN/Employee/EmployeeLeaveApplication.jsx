@@ -326,21 +326,21 @@ const EmployeeLeaveApplication = () => {
   return (
     <div className="min-h-screen ">
       <div className="mx-auto w-full">
-        <div className=' flex flex-row justify-between  items-center '>
+        <div className=" flex flex-row justify-between  items-center ">
           <div className="mb-2">
-          <h1 className="text-md md:text-md font-bold text-gray-800">Leave Applications</h1>
-          <p className="text-xs text-gray-500 ">View and manage your leave requests</p>
-           <p className="text-[8px] text-gray-500 mt-1 ml-1 mb-2">
-          {filteredData.length} application{filteredData.length !== 1 ? 's' : ''} found
-        </p>
-        </div>
-        <div className="flex flex-wrap gap-2 ">
-          {['All', 'Pending', 'Approved', 'Rejected'].map((status) => (
-            <button
-              key={status}
-              type="button"
-              onClick={() => setSelectedStatus(status)}
-              className={`
+            <h1 className="text-md md:text-md font-bold text-gray-800">Leave Applications</h1>
+            <p className="text-xs text-gray-500 ">View and manage your leave requests</p>
+            <p className="text-[8px] text-gray-500 mt-1 ml-1 mb-2">
+              {filteredData.length} application{filteredData.length !== 1 ? 's' : ''} found
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 ">
+            {['All', 'Pending', 'Approved', 'Rejected'].map((status) => (
+              <button
+                key={status}
+                type="button"
+                onClick={() => setSelectedStatus(status)}
+                className={`
                 px-4 py-1.5 rounded-full text-sm font-medium transition pointer
                 ${
                   selectedStatus === status
@@ -348,12 +348,12 @@ const EmployeeLeaveApplication = () => {
                     : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
                 }
               `}
-            >
-              {status}
-            </button>
-          ))}
-        </div>
-        <button
+              >
+                {status}
+              </button>
+            ))}
+          </div>
+          <button
             type="button"
             onClick={() => setShowDateFilter(true)}
             className="flex pointer addButton items-center gap-2 px-4 py-2.5 border border-gray-200 text-gray-700 rounded-xl hover:border-[#032e40] transition"
@@ -362,13 +362,6 @@ const EmployeeLeaveApplication = () => {
             <span className="text-sm font-semibold">Date Range</span>
           </button>
         </div>
-
-        
-       
-
-        
-
-        
 
         {/* LOADING STATE */}
         {loading ? (
@@ -451,31 +444,97 @@ const EmployeeLeaveApplication = () => {
                           <td className="px-6 py-4 whitespace-nowrap text-gray-700">
                             {formatDisplayDate(application?.ToDate)}
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <span
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleStatusClick(application);
-                              }}
-                              className={`
-                              inline-flex items-center gap-1.5 px-3 py-1 rounded-full
-                              text-xs font-semibold border
-                              ${getStatusStyle(application?.Status)}
-                              ${
-                                application?.Status?.toLowerCase() === 'pending'
-                                  ? 'cursor-pointer hover:opacity-80'
-                                  : 'cursor-default'
-                              }
-                              `}
-                              title={
-                                application?.Status?.toLowerCase() === 'pending'
-                                  ? 'Click to update status'
-                                  : ''
-                              }
-                            >
-                              {getStatusIcon(application?.Status)}
-                              {application?.Status || 'Unknown'}
-                            </span>
+                          <td className="px-6 py-4 whitespace-nowrap align-middle">
+                            <div className="flex flex-col items-start gap-1.5">
+                              {/* Status badge */}
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (application?.Status?.toLowerCase() === 'pending') {
+                                    handleStatusClick(application);
+                                  }
+                                }}
+                                disabled={application?.Status?.toLowerCase() !== 'pending'}
+                                className={`
+        inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full
+        text-xs font-semibold border transition
+        ${getStatusStyle(application?.Status)}
+        ${
+          application?.Status?.toLowerCase() === 'pending'
+            ? 'cursor-pointer hover:shadow-sm hover:opacity-90'
+            : 'cursor-default'
+        }
+      `}
+                                title={
+                                  application?.Status?.toLowerCase() === 'pending'
+                                    ? 'Click to update status'
+                                    : ''
+                                }
+                              >
+                                <span className="flex-shrink-0">
+                                  {getStatusIcon(application?.Status)}
+                                </span>
+                                <span className="tracking-wide">
+                                  {application?.Status || 'Unknown'}
+                                </span>
+                              </button>
+
+
+                              {application?.ApprovedByName ? (
+  <div className="flex flex-col gap-1 text-[10px] text-gray-500">
+    {/* Action By row */}
+    <div className="flex items-center gap-1.5">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 20 20"
+        fill="currentColor"
+        className="w-3 h-3 text-gray-400 flex-shrink-0"
+        aria-hidden="true"
+      >
+        <path
+          fillRule="evenodd"
+          d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
+          clipRule="evenodd"
+        />
+      </svg>
+      <span className="text-gray-500">
+        Action By:{' '}
+        <span
+          className="font-medium text-gray-700 truncate max-w-[140px] inline-block align-bottom"
+          title={application.ApprovedByName}
+        >
+          {application.ApprovedByName}
+        </span>
+      </span>
+    </div>
+
+    {/* Date row */}
+    {application?.ApprovedDate && (
+      <div className="flex items-center gap-1.5 text-gray-400 italic">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          className="w-3 h-3 flex-shrink-0"
+          aria-hidden="true"
+        >
+          <path
+            fillRule="evenodd"
+            d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z"
+            clipRule="evenodd"
+          />
+        </svg>
+        <span>{formatDateTime(application.ApprovedDate)}</span>
+      </div>
+    )}
+  </div>
+) : (
+  <span className="text-[10px] text-gray-400 italic">Action By: —</span>
+)}
+
+                              
+                            </div>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-500">
                             {formatDateTime(application?.AppliedDate)}
