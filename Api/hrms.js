@@ -1190,6 +1190,9 @@ export const getAdvancePaymentPendingRequestApi = async (financialYearStart, emp
   const response = await axiosInstance.get(`EmployeeAdvance/pending-requests?${params.toString()}`);
   return response.data;
 };
+
+
+
 export const getAdvancePaymentApprovedRequestApi = async (financialYearStart, employeeId, departmentId) => {
   const params = new URLSearchParams();
 
@@ -1201,3 +1204,24 @@ export const getAdvancePaymentApprovedRequestApi = async (financialYearStart, em
   return response.data;
 };
   
+// Get employee monthly salary details for salary slip
+
+export const getEmployeeSalaryMonthWiseApi = async (
+  salaryMonth,
+  salaryYear,
+  employeeId
+) => {
+  const response = await axiosInstance.get(
+    `AdminHr/GetEmployeeSalaryMonthWise`,
+    {
+      params: {
+        SalaryMonth: salaryMonth,
+        SalaryYear: salaryYear,
+        EmployeeId: employeeId,
+      },
+    }
+  );
+
+  return response.data;
+};
+

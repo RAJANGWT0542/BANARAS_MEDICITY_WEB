@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../../hook/AuthContext';
-import { getEmployeeSalaryStructureBranchWise } from '../../../Api/hrms';
+import { getEmployeeSalaryStructureBranchWise, getEmployeeSalaryMonthWiseApi } from '../../../Api/hrms';
+import Modal from '../../components/Modal';
+
 import {
   Search,
   Eye,
@@ -31,6 +33,8 @@ function EmployeeSalaryStructureList() {
   const [selectedEmployeeData, setSelectedEmployeeData] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
+const [isSalarySlipModalOpen, setIsSalarySlipModalOpen] = useState(false);
+const [salarySlipEmployee, setSalarySlipEmployee] = useState(null);
 
   useEffect(() => {
     if (companyId) {
@@ -71,6 +75,43 @@ function EmployeeSalaryStructureList() {
       maximumFractionDigits: 0,
     }).format(amount || 0);
   };
+
+
+// const testMonthlySalaryApi = async () => {
+//   try {
+//     const salaryMonth = 9;
+//     const salaryYear = 2026;
+//     const employeeId = 16;
+
+   
+// const response = await getEmployeeSalaryMonthWiseApi(
+//   selectedMonth,
+//   selectedYear,
+//   // salarySlipEmployee
+//    employeeId
+// );
+
+// console.log("SALARY API RESPONSE:", response);
+
+// if (response?.status === 1 && response?.data?.length > 0) {
+//   const salary = response.data[0];
+
+//   console.log("SALARY DATA FOR PDF:", salary);
+
+//   generateSalarySlipPDF(salary);
+// } else {
+//   alert(response?.message || "Salary data not found.");
+// }
+
+//     console.log("MONTHLY SALARY API RESPONSE:", response);
+  
+//   } catch (error) {
+//     console.error("MONTHLY SALARY API ERROR:", error);
+//     console.error("ERROR RESPONSE:", error?.response?.data);
+//     console.error("HTTP STATUS:", error?.response?.status);
+//   }
+// };
+
 
   // Filter employees
   const filteredEmployees = salaryStructures.filter((employee) => {
@@ -456,6 +497,10 @@ function EmployeeSalaryStructureList() {
                     <th className="px-4 py-3 text-center text-xs font-bold text-color uppercase tracking-wider">
                       Action
                     </th>
+
+                    <th className="px-4 py-3 text-center text-xs font-bold text-color uppercase tracking-wider">
+                      Salary Slip
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
@@ -465,7 +510,7 @@ function EmployeeSalaryStructureList() {
                       <tr
                         key={employee.EmployeeId}
                         className="hover:bg-gray-50 transition-colors cursor-pointer"
-                        onClick={() => handleRowClick(employee)}
+                        // onClick={() => handleRowClick(employee)}
                       >
                         <td className="px-4 py-3 whitespace-nowrap">
                           <div className="flex items-center gap-3">
@@ -541,6 +586,22 @@ function EmployeeSalaryStructureList() {
                             <Eye size={18} />
                           </button>
                         </td>
+
+    
+               {/* Salary Slip - Open Modal */}
+                <td className="px-4 py-3 whitespace-nowrap text-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedEmployeeData(employee);
+                      setIsSalarySlipModalOpen(true);
+                    }}
+                    className="px-4 py-2 bg-[#042E41] text-white rounded-lg"
+                  >
+                    Open Employee Modal
+                  </button>
+                </td>
+
                       </tr>
                     );
                   })}
@@ -593,8 +654,21 @@ function EmployeeSalaryStructureList() {
 
       {/* Modal */}
       {isModalOpen && <EmployeeDetailModal />}
+
+
+      {/* Employee Details Modal */}
+          <Modal
+            isOpen={isSalarySlipModalOpen}
+            title="Employee Details"
+            maxWidth="max-w-2xl"
+            onClose={() => {setIsSalarySlipModalOpen(false)}}
+          >
+          </Modal>
+
+
     </div>
   );
 }
+
 
 export default EmployeeSalaryStructureList;
