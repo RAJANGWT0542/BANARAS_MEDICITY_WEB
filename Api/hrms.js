@@ -1257,3 +1257,12 @@ export const downloadEmployeeSalarySlipApi = async (
   return response.data;
 };
 
+
+
+// save master password 
+
+export const saveUpadteMasterPasswordApi =async(payload)=>{
+  const response=await axiosInstance.post(`EmployeeSalarySlipPassword/save-update-master`,payload)
+  return response.data;
+}
+
