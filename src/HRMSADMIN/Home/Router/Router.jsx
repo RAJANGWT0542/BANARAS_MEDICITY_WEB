@@ -30,6 +30,7 @@ import AdvancePayment from '../../AdvancePayment/AdvancePaymentMain.jsx';
 import AdvanceRequestForm from '../../AdvancePayment/AdvanceRequestForm/RequestFormMain.jsx';
 import AdvancePaymentPendingRequest from '../../AdvancePayment/AdvancePaymentPendingRequest.jsx';
 import AdvancePaymentApprovedRequest from '../../AdvancePayment/AdvancePaymentApprovedRequest.jsx';
+import AssetManagement from '../../AssetManagement/AssetManagement.jsx';
 
 function Router() {
   return (
@@ -67,6 +68,7 @@ function Router() {
         <Route path='/advance-paymen/pending-request' element={<AdvancePaymentPendingRequest/>}/>
         <Route path='/advance-paymen/pending-request' element={<AdvancePaymentPendingRequest/>}/>
         <Route path='/advance-paymen/approved-request' element={<AdvancePaymentApprovedRequest/>}/>
+        <Route path='/asset-management' element={<AssetManagement/>}/>
         
         {/* Redirect Kaizen paths and any unauthorized or undefined routes to HRMS new admin dashboard */}
         <Route path="*" element={<Navigate to="/new-admin-dashboard" replace />} />

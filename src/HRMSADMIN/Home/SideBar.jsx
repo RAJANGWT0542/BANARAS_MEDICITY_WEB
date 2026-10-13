@@ -20,7 +20,8 @@ import {
   FiBriefcase, // for WFH Applications
   FiUserCheck, // for Client Side Employee
 FiClipboard  ,
-FiCreditCard
+FiCreditCard,
+FiPackage
 } from 'react-icons/fi';
 import { useAuth } from '../../../hook/AuthContext.jsx';
 import { Angle, ChessKnightIcon, Circle, Crown, MarsStroke, Monitor, PaperBag, Timeline, Workflow } from 'lucide-react';
@@ -153,6 +154,13 @@ export const MENU_ITEMS = [
     icon: FiCreditCard,
     path: '/advance-payment',
   },
+  {
+    id: 'Asset Management',
+    name: 'Asset Management',
+    icon: FiPackage,
+    path: '/asset-management',
+  },
+
 ];
 
 
