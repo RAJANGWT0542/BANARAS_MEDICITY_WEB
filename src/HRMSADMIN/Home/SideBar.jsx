@@ -59,8 +59,8 @@ export const MENU_ITEMS = [
     path: '/employee-attendance',
   },
   {
-    id: 'Leavs',
-    name: 'Leavs',
+    id: 'Leaves',
+    name: 'Leaves',
     icon: FiMessageCircle,
     path: '/employee-leave-application',
   },
@@ -119,8 +119,8 @@ export const MENU_ITEMS = [
     path: '/duty-roaster',
   },
   {
-    id: 'Master',
-    name: 'Master',
+    id: 'Branch Setting Master',
+    name: 'Branch Setting Master',
     icon: MarsStroke, // ✅ client employee
     path: '/master',
   },
