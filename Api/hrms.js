@@ -1274,3 +1274,12 @@ export const saveEmployeePasswordApi =async(payload)=>{
 }
 
 
+
+// check eleigbility by employee id
+
+export const checkEligbilityByEmployeeIdApi = async (employeeId) => {
+  const response = await axiosInstance.get(`Employee/eligibility/${employeeId}`);
+  return response.data;
+};
+
+

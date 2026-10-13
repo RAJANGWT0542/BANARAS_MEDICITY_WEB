@@ -12,6 +12,7 @@ import {
   Eye,
   AlertCircle,
   Filter,
+  User,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import Modal from '../../components/Modal';
@@ -450,7 +451,7 @@ function EmployeeWFHApplication() {
                     <td
                       onClick={() => handleViewDetails(item)}
                       className="px-4 py-3 cursor-pointer group"
-                    >
+                     >
                       <div className="flex flex-col gap-1">
                         {/* Status badge */}
                         <span
@@ -466,25 +467,38 @@ function EmployeeWFHApplication() {
 
                         {/* Approved by */}
                         {item?.ApprovedByUserName ? (
-                          <div className="flex items-center gap-1.5 text-xs text-gray-600">
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              viewBox="0 0 20 20"
-                              fill="currentColor"
-                              className="w-3.5 h-3.5 text-gray-400"
-                            >
-                              <path
-                                fillRule="evenodd"
-                                d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
-                                clipRule="evenodd"
+                          <div className="flex flex-col gap-0.5 text-[10px] text-gray-600">
+                            {/* Row 1: icon + Action By + name */}
+                            <div className="flex items-center gap-1.5">
+                              <User
+                                size={10}
+                                className="text-gray-400 flex-shrink-0"
+                                aria-hidden="true"
                               />
-                            </svg>
-                            <span
-                              className="truncate max-w-[200px] capitalize text-[10px] text-gray-400"
-                              title={item.ApprovedByUserName}
-                            >
-                              Action By: {item.ApprovedByEmployeeName}
-                            </span>
+                              <span className="text-gray-400 italic whitespace-nowrap">
+                                Action By:{' '}
+                                <span
+                                  className="font-medium text-gray-400 capitalize truncate max-w-[140px] inline-block align-bottom"
+                                  title={item?.ApprovedByUserName}
+                                >
+                                  {item?.ApprovedByUserName}
+                                </span>
+                              </span>
+                            </div>
+
+                            {/* Row 2: date, indented under the name */}
+                            {item?.ApprovedDate && (
+                              <div className="flex items-center gap-1.5  text-gray-400 italic">
+                                <Clock
+                                  size={10}
+                                  className="text-gray-400 flex-shrink-0"
+                                  aria-hidden="true"
+                                />
+                                <span className="whitespace-nowrap">
+                                  {formatDateTime(item?.ApprovedDate)}
+                                </span>
+                              </div>
+                            )}
                           </div>
                         ) : (
                           <span className="text-xs text-gray-400 italic">Not approved yet</span>

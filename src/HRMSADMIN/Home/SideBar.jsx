@@ -23,7 +23,7 @@ FiClipboard  ,
 FiCreditCard
 } from 'react-icons/fi';
 import { useAuth } from '../../../hook/AuthContext.jsx';
-import { Angle, ChessKnightIcon, Circle, Crown, MarsStroke, Monitor, Timeline, Workflow } from 'lucide-react';
+import { Angle, ChessKnightIcon, Circle, Crown, MarsStroke, Monitor, PaperBag, Timeline, Workflow } from 'lucide-react';
 // import logo from '../../assets/RDLOGO.png'
 import logo from '../../assets/logotrsp.png'
 
@@ -70,9 +70,9 @@ export const MENU_ITEMS = [
     path: '/create-salary-structure',
   },
   {
-    id: 'Salary Structure',
-    name: 'Salary Structure',
-    icon: FiFramer,
+    id: 'Salary Slip',
+    name: 'Salary Slip',
+    icon: PaperBag,
     path: '/employee-salary-structure',
   },
   // {

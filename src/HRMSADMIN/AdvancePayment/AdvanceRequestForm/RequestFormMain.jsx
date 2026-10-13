@@ -7,7 +7,7 @@ import AdvanceEligibility from './AdvanceEligibility';
 import ImportantGuidelines from './ImportantGuidelines';
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { saveUpdateAdvanceRequestApi } from '../../../../Api/hrms';
+import { checkEligbilityByEmployeeIdApi, saveUpdateAdvanceRequestApi } from '../../../../Api/hrms';
 import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -20,10 +20,10 @@ const AdvanceRequestForm = () => {
   const advanceRequest = location.state?.advanceRequest;
   const employee = location.state?.employee;
   const isEditMode = Boolean(advanceRequest);
-
   const [purposeCategory, setPurposeCategory] = useState('Medical');
   const [remarks, setRemarks] = useState('');
   const [formData, setFormData] = useState({});
+  const [eligbiltyData, setEligbiltyData] = useState([]);
 
   const convertMonthToDate = (monthValue) => {
     if (!monthValue) return null;
@@ -50,6 +50,22 @@ const AdvanceRequestForm = () => {
     if (!month || !year) return null;
 
     return `${year}-${month}-01T00:00:00`;
+  };
+
+  useEffect(() => {
+    if (formData.employeeId) {
+      fetchEmployeeEligbility(formData.employeeId);
+    }
+  }, [formData.employeeId]);
+
+  const fetchEmployeeEligbility = async (employeeId) => {
+    try {
+      const response = await checkEligbilityByEmployeeIdApi(employeeId);
+      console.log('Eleigbilty:', response);
+      setEligbiltyData(response?.data);
+    } catch (error) {
+      console.log(error);
+    }
   };
 
   const handleSubmit = async () => {
@@ -113,6 +129,7 @@ const AdvanceRequestForm = () => {
           <div className="space-y-3">
             {/* Request Details */}
             <AdvanceRequestDetails
+              eligbiltyData={eligbiltyData}
               onFormDataChange={setFormData}
               advanceRequest={advanceRequest}
               selectedEmployee={employee}
@@ -153,7 +170,7 @@ const AdvanceRequestForm = () => {
             <EmployeeSummary employeeId={formData?.employeeId} />
 
             {/* Eligibility */}
-            <AdvanceEligibility />
+            <AdvanceEligibility data={eligbiltyData} />
 
             {/* Guidelines */}
             <ImportantGuidelines />
