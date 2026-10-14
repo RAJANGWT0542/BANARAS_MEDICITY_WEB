@@ -1283,3 +1283,36 @@ export const checkEligbilityByEmployeeIdApi = async (employeeId) => {
 };
 
 
+// get all vacine
+
+export const getAllVaccinesApi = async () => {
+  const response = await axiosInstance.get("Employee/get-vaccines");
+  return response.data;
+};
+
+// save /update vacine
+export const saveUpdateVaccineApi = async (payload) => {
+  const response = await axiosInstance.post("Employee/save-update-vaccine", payload);
+  return response.data;
+};
+
+
+// vacinated new employee and update also 
+
+export const createUpdateNewVaccineEmployee=async(payload)=>{
+  const response = await axiosInstance.post(`Employee/save-employee-vaccinated`,payload)
+  return response.data;
+}
+
+
+
+
+export const saveVaccineApi = async (payload) => {
+  const response = await axiosInstance.post(
+    "Employee/save-vaccine",
+    payload
+  );
+
+  return response.data;
+};
+

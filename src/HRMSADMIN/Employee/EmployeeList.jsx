@@ -21,6 +21,8 @@ import ActiveDeactiveEmployee from './ActiveDeactiveEmployee';
 import { User2 } from 'lucide-react';
 import { FaBuildingCircleCheck } from 'react-icons/fa6';
 import AdminAttendanceMarked from '../Dashboard/AdminAttendanceMarked';
+import { FaSyringe } from 'react-icons/fa';
+import EmployeeVaccineForm from './EmployeeVaccineForm';
 
 function EmployeeList() {
   const { user, globalSearch, refreshKey } = useAuth();
@@ -42,6 +44,7 @@ function EmployeeList() {
   const [deactiveModal, setDeactiveModal] = useState(false);
   const [selectedEmployeeForAttendance, setSelectedEmployeeForAttendance] = useState(null);
   const [attendanceModal, setAttendanceModal] = useState(false);
+  const [showInjectionModal, setShowInjectionModal] = useState(false);
 
   useEffect(() => {
     allEmployeesList();
@@ -146,6 +149,12 @@ function EmployeeList() {
     setSelectedStatus('All');
     setSelectedDepartment('All');
   };
+
+
+  const handleInjection=(emp)=>{
+    setSelectedEmployee(emp)
+    setShowInjectionModal(true)    
+  }
 
   return (
     <div className=" min-h-screen">
@@ -267,12 +276,31 @@ function EmployeeList() {
                           </div>
 
                           {/* Employee Details */}
-                          <div>
-                            <p className="font-medium text-gray-800 text-sm ">
-                              {emp?.EmployeeName.toUpperCase()}
-                            </p>
-                            <p className="text-xs text-gray-500">{emp?.Email.toLowerCase()}</p>
-                            <span className="text-[10px]">{emp?.EmployeeCode}</span>
+                          <div className="flex flex-col">
+                            <div>
+                              <p className="font-medium text-gray-800 text-sm ">
+                                {emp?.EmployeeName.toUpperCase()}
+                              </p>
+                              <p className="text-xs text-gray-500">{emp?.Email.toLowerCase()}</p>
+                              <span className="text-[10px]">{emp?.EmployeeCode}</span>
+                            </div>
+                            <div className="flex flex-row justify-between">
+                              <ul className="flex flex-row flex-wrap gap-2">
+                                {emp?.Vaccinations?.map((vaccine, index) => (
+                                  <li
+                                    key={index}
+                                    className="
+                                      text-[10px] text-yellow-500
+                                      flex items-center gap-2
+                                      after:content-['•'] after:text-yellow-500
+                                      last:after:hidden
+                                    "
+                                  >
+                                    {vaccine?.VaccineName}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
                           </div>
                         </div>
                       </td>
@@ -294,6 +322,14 @@ function EmployeeList() {
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex flex-col md:flex-row items-center gap-2 ">
                           <button
+                            onClick={() => handleInjection(emp)}
+                            title="Injection"
+                            aria-label="Injection"
+                            className="addButton flex h-8 w-8 items-center justify-center rounded-md p-0"
+                          >
+                            <FaSyringe size={16} />
+                          </button>
+                          <button
                             onClick={() => handleEditEmployee(emp)}
                             title="Edit"
                             aria-label="Edit"
@@ -311,7 +347,6 @@ function EmployeeList() {
                             >
                               <FiEye size={16} />
                             </button>
-                            
                           )}
 
                           <button
@@ -335,7 +370,6 @@ function EmployeeList() {
                           >
                             <FaBuildingCircleCheck size={16} />
                           </button>} */}
-                          
                         </div>
                       </td>
                     </tr>
@@ -435,11 +469,29 @@ function EmployeeList() {
         onClose={() => setAttendanceModal(false)}
         title="Employee Attendance"
         maxWidth={'max-w-3xl'}
-      >
+       >
         <AdminAttendanceMarked
           selectedEmployee={selectedEmployeeForAttendance}
           onClose={() => {
             setAttendanceModal(false);
+            allEmployeesList();
+          }}
+        />
+      </Modal>
+
+      <Modal
+        isOpen={showInjectionModal}
+        onClose={() => {
+          setShowInjectionModal(false);
+          allEmployeesList();
+        }}
+        title="Employee Vaccination"
+        maxWidth="max-w-5xl"
+      >
+        <EmployeeVaccineForm
+          selectedEmployee={selectedEmployee}
+          onClose={() => {
+            setShowInjectionModal(false);
             allEmployeesList();
           }}
         />

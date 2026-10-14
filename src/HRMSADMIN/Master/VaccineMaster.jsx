@@ -1,8 +1,8 @@
 import{ useEffect, useState } from 'react';
 import { Plus, Search, Syringe } from 'lucide-react';
-import { saveVaccineApi, getVaccinesApi } from '../../../Api/hrms.js';
+import { saveVaccineApi, getAllVaccinesApi } from '../../../Api/hrms.js';
 
-const SaveVaccine = () => {
+const VaccineMaster = () => {
   const [vaccines, setVaccines] = useState([]);
   const [vaccineName, setVaccineName] = useState('');
   const [description, setDescription] = useState('');
@@ -27,7 +27,7 @@ const SaveVaccine = () => {
     try {
       setErrorMessage('');
 
-      const response = await getVaccinesApi();
+      const response = await getAllVaccinesApi();
 
       const status = response?.Status ?? response?.status;
       const records = response?.data ?? response?.Data;
@@ -314,4 +314,4 @@ const SaveVaccine = () => {
   );
 };
 
-export default SaveVaccine;
+export default VaccineMaster;
