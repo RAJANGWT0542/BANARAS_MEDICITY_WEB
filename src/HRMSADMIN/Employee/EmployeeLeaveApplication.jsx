@@ -10,6 +10,10 @@ import {
 } from 'react-icons/fi';
 import { FaChevronRight, FaCalendarAlt } from 'react-icons/fa';
 import { DateRangePicker } from 'react-date-range';
+import {
+  DateRangePicker as ReactDateRangePicker,
+  Calendar,
+} from 'react-date-range';
 import 'react-date-range/dist/styles.css';
 import 'react-date-range/dist/theme/default.css';
 import {
@@ -46,6 +50,17 @@ const EmployeeLeaveApplication = () => {
       key: 'selection',
     },
   ]);
+
+
+const [startCalendarDate, setStartCalendarDate] = useState(
+  () => new Date(dateRange[0].startDate)
+);
+
+const [endCalendarDate, setEndCalendarDate] = useState(
+  () => new Date(dateRange[0].endDate)
+);
+
+
 
   const [pagination, setPagination] = useState({
     currentPage: 1,
@@ -209,6 +224,33 @@ const EmployeeLeaveApplication = () => {
     setShowDateFilter(false);
     fetchLeaveApplications(startDate, endDate, 1);
   };
+
+
+
+const handleStartCalendarChange = (date) => {
+  setDateRange((prev) => [
+    {
+      ...prev[0],
+      startDate: date,
+      endDate: date > prev[0].endDate ? date : prev[0].endDate,
+      key: "selection",
+    },
+  ]);
+};
+
+const handleEndCalendarChange = (date) => {
+  setDateRange((prev) => [
+    {
+      ...prev[0],
+      startDate: prev[0].startDate,
+      endDate: date < prev[0].startDate ? prev[0].startDate : date,
+      key: "selection",
+    },
+  ]);
+};
+
+
+
 
   // HANDLE DATE CLEAR - Reset to Auth dates or default
   const handleDateClear = () => {
@@ -596,7 +638,7 @@ const EmployeeLeaveApplication = () => {
           />
           <div className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white rounded-2xl shadow-2xl z-50 p-6 mx-4 max-w-[95vw] overflow-auto">
             <div className="flex flex-col items-center gap-4">
-              <DateRangePicker
+              {/* <DateRangePicker
                 onChange={(item) => setDateRange([item.selection])}
                 showSelectionPreview={true}
                 moveRangeOnFirstSelection={false}
@@ -604,7 +646,48 @@ const EmployeeLeaveApplication = () => {
                 ranges={dateRange}
                 direction="horizontal"
                 className="react-date-range-custom"
-              />
+              /> */}
+
+
+
+<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+  {/* START DATE CALENDAR */}
+  <div>
+    <h3 className="mb-2 font-semibold text-[#032e40]">
+      Start Date
+    </h3>
+
+    <Calendar
+      date={dateRange[0].startDate}
+      shownDate={startCalendarDate}
+      onShownDateChange={setStartCalendarDate}
+      onChange={handleStartCalendarChange}
+      maxDate={dateRange[0].endDate}
+      showDateDisplay={false}
+      showMonthAndYearPickers={true}
+    />
+  </div>
+
+  {/* END DATE CALENDAR */}
+  <div>
+    <h3 className="mb-2 font-semibold text-[#032e40]">
+      End Date
+    </h3>
+
+    <Calendar
+      date={dateRange[0].endDate}
+      shownDate={endCalendarDate}
+      onShownDateChange={setEndCalendarDate}
+      onChange={handleEndCalendarChange}
+      minDate={dateRange[0].startDate}
+      showDateDisplay={false}
+      showMonthAndYearPickers={true}
+    />
+  </div>
+</div>
+
+
+
               <div className="w-full flex justify-end gap-3 pt-3 border-t border-gray-200">
                 <button
                   type="button"

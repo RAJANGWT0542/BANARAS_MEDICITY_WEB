@@ -19,14 +19,25 @@ import {
   FiBarChart2, // for Attendance Report
   FiBriefcase, // for WFH Applications
   FiUserCheck, // for Client Side Employee
-FiClipboard  ,
-FiCreditCard,
-FiPackage
+  FiClipboard,
+  FiCreditCard,
+  FiPackage,
 } from 'react-icons/fi';
 import { useAuth } from '../../../hook/AuthContext.jsx';
-import { Angle, ChessKnightIcon, Circle, Crown, MarsStroke, Monitor, PaperBag, Timeline, Workflow } from 'lucide-react';
+import {
+  Angle,
+  ChessKnightIcon,
+  Circle,
+  Crown,
+  MarsStroke,
+  Monitor,
+  PaperBag,
+  ReceiptText,
+  Timeline,
+  Workflow,
+} from 'lucide-react';
 // import logo from '../../assets/RDLOGO.png'
-import logo from '../../assets/logotrsp.png'
+import logo from '../../assets/logotrsp.png';
 
 // ============================================================
 // CONSTANTS
@@ -112,7 +123,7 @@ export const MENU_ITEMS = [
     icon: FiUserCheck, // ✅ client employee
     path: '/client-side-employee',
   },
-   {
+  {
     id: 'Duty Roaster',
     name: 'Duty Roaster',
     icon: Workflow, // ✅ client employee
@@ -160,9 +171,47 @@ export const MENU_ITEMS = [
     icon: FiPackage,
     path: '/asset-management',
   },
-
+  {
+    id: 'Expense Master',
+    name: 'Expense Master',
+    icon: FiFileText,
+    path: '/expense-master',
+  },
 ];
 
+
+const MENU_SECTIONS = [
+  {
+    title: 'MAIN MENU',
+    items: ['dashboard', 'Employees', 'Add Employee', 'Attendance', 'Leaves'],
+  },
+  {
+    title: 'PAYROLL & FINANCE',
+    items: [
+      'Create Salary Structure',
+      'Salary Slip',
+      'Allocate Leave',
+      'Advance Payment',
+      'Expense Master',
+    ],
+  },
+  {
+    title: 'ADMINISTRATION',
+    items: [
+      'Allow Permission',
+      'Attendance Report',
+      'WFH Applications',
+      'Client Side Employee',
+      'Duty Roaster',
+      'Branch Setting Master',
+      'Interview Master',
+      'Interview',
+      'Employee 360',
+      'OT master',
+      'Asset Management',
+    ],
+  },
+];
 
 function SideBar({ isCollapsed, setIsCollapsed }) {
   const { logout, user, profileData } = useAuth();
@@ -291,25 +340,46 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
       <li key={item.id} ref={isActive ? activeItemRef : null}>
         <button
           onClick={() => handleNavigation(item)}
+          // className={`
+          //   pointer
+          //   w-full
+          //   flex
+          //   items-center
+          //   ${isCollapsed ? 'justify-center' : 'gap-3'}
+          //   px-4
+          //   py-3.5
+          //   rounded-2xl
+          //   transition-all
+          //   duration-200
+          //   group
+          //   relative
+          //   ${
+          //     isActive
+          //       ? 'bg-[#032e40] text-white font-semibold shadow-md shadow-[#032e40]/20'
+          //       : 'text-gray-600 hover:bg-gray-100 hover:text-gray-800'
+          //   }
+          // `}
+
           className={`
-            pointer
-            w-full 
-            flex 
-            items-center 
-            ${isCollapsed ? 'justify-center' : 'gap-3'} 
-            px-4 
-            py-3.5 
-            rounded-2xl 
-            transition-all 
-            duration-200 
-            group 
-            relative
-            ${
-              isActive
-                ? 'bg-[#032e40] text-white font-semibold shadow-md shadow-[#032e40]/20'
-                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-800'
-            }
-          `}
+          cursor-pointer
+          w-full
+          flex
+          items-center
+          ${isCollapsed ? 'justify-center' : 'gap-3'}
+          px-4
+          py-3.5
+          rounded-2xl
+          transition-all
+          duration-200
+          ease-in-out
+          group
+          relative
+          ${
+            isActive
+              ? 'bg-[#042e41] text-white font-semibold shadow-md shadow-[#042e41]/20'
+              : 'text-gray-600 hover:bg-[#eaf1f4] hover:text-[#042e41]'
+          }
+        `}
         >
           {/* Active Indicator on Left */}
           {isActive && (
@@ -329,12 +399,22 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
           )}
 
           {/* Icon */}
-          <Icon
+          {/* <Icon
             className={`
               text-xl 
               transition-all 
               duration-200
               ${isActive ? 'text-white' : 'text-gray-400 group-hover:text-gray-600'}
+            `}
+          /> */}
+
+          <Icon
+            className={`
+              shrink-0
+              text-xl
+              transition-colors
+              duration-200
+              ${isActive ? 'text-white' : 'text-gray-400 group-hover:text-[#042e41]'}
             `}
           />
 
@@ -549,35 +629,29 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
       >
         {/* Logo Section */}
         <div className="relative flex items-center justify-between p-5 border-b border-gray-100">
-  <div className="flex items-center gap-3 overflow-hidden">
-    {/* <div
-      className="
-        w-10 h-10 
-        rounded-2xl 
-        bg-gradient-to-br from-[#073950] to-[#022231]
-        flex items-center justify-center 
-        text-xl font-bold text-white 
-        shadow-lg shadow-blue-500/30 
-        shrink-0
-        relative
-      "
-    >
-      <span className="relative z-10 uppercase text-[10px]">R.D</span>
-      <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-blue-400/20 to-transparent" />
-    </div> */}
-     <img
-      src={logo}
-      alt="logo"
-      className="w-[60px] h-[60px] object-contain"
-    />
-  </div>
+          <div className="flex items-center gap-3 overflow-hidden">
+                      {/* <div
+                className="
+                  w-10 h-10 
+                  rounded-2xl 
+                  bg-gradient-to-br from-[#073950] to-[#022231]
+                  flex items-center justify-center 
+                  text-xl font-bold text-white 
+                  shadow-lg shadow-blue-500/30 
+                  shrink-0
+                  relative
+                "
+              >
+                <span className="relative z-10 uppercase text-[10px]">R.D</span>
+                <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-blue-400/20 to-transparent" />
+              </div> */}
+            <img src={logo} alt="logo" className="w-[60px] h-[60px] object-contain" />
+          </div>
 
-  
-
-  {/* Toggle Button */}
-  <button
-    onClick={toggleSidebar}
-    className={`
+          {/* Toggle Button */}
+          <button
+            onClick={toggleSidebar}
+            className={`
       p-2.5 pointer
       rounded-xl 
       hover:bg-gray-100 
@@ -588,24 +662,50 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
       hover:text-gray-700
       ${isCollapsed ? 'absolute -right-3 top-6 bg-white shadow-md border border-gray-200' : ''}
     `}
-  >
-    {isCollapsed ? (
-      <FiChevronRight className="text-lg" />
-    ) : (
-      <FiChevronLeft className="text-lg" />
-    )}
-  </button>
-</div>
+          >
+            {isCollapsed ? (
+              <FiChevronRight className="text-lg" />
+            ) : (
+              <FiChevronLeft className="text-lg" />
+            )}
+          </button>
+        </div>
 
         {/* Search Bar */}
         {renderSearchBar()}
 
         {/* Navigation Menu */}
-        <nav className="flex-1 overflow-y-auto py-4 px-3 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent">
+        {/* <nav className="flex-1 overflow-y-auto py-4 px-3 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent"> */}
+
+        <nav className="flex-1 overflow-y-auto px-3 py-3 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent">
           {filteredItems.length === 0 && searchTerm && !isCollapsed ? (
             renderNoResults()
           ) : (
-            <ul className="space-y-1.5">{filteredItems.map(renderMenuItem)}</ul>
+            // <ul className="space-y-1.5">{filteredItems.map(renderMenuItem)}</ul>
+
+            <div className="space-y-5">
+              {MENU_SECTIONS.map((section) => {
+                const sectionItems = filteredItems.filter((item) =>
+                  section.items.includes(item.id)
+                );
+
+                if (sectionItems.length === 0) {
+                  return null;
+                }
+
+                return (
+                  <div key={section.title}>
+                    {!isCollapsed && (
+                      <p className="mb-2 px-4 text-[12px] font-bold tracking-[1.5px]  text-[#334155]">
+                        {section.title}
+                      </p>
+                    )}
+
+                    <ul className="space-y-1.5">{sectionItems.map(renderMenuItem)}</ul>
+                  </div>
+                );
+              })}
+            </div>
           )}
         </nav>
 

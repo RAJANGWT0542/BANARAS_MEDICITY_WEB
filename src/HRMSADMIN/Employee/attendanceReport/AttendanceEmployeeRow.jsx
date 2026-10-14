@@ -73,7 +73,7 @@ const AttendanceEmployeeRow = ({ employee, attendanceDays = [] }) => {
       </td>
 
       {/* ================= ATTENDANCE ================= */}
-      {attendanceDays.map((day) => {
+      {/* {attendanceDays.map((day) => {
         const dayKey = `Day${String(day).padStart(2, "0")}`;
 
         const status = getAttendanceCode(employee?.[dayKey]);
@@ -87,7 +87,28 @@ const AttendanceEmployeeRow = ({ employee, attendanceDays = [] }) => {
             isWeekend={isWeekend}
           />
         );
+      })} */}
+
+      {/* ================= ATTENDANCE ================= */}
+      {attendanceDays.map((day) => {
+        const dayKey = `Day${String(day).padStart(2, "0")}`;
+        const checkInKey = `${dayKey}CheckInTime`;
+        const checkOutKey = `${dayKey}CheckOutTime`;
+
+        const status = getAttendanceCode(employee?.[dayKey]);
+        const isWeekend = status === "R";
+
+        return (
+          <AttendanceCell
+            key={`${employee?.EmployeeId}-${day}`}
+            status={status}
+            isWeekend={isWeekend}
+            checkInTime={employee?.[checkInKey]}
+            checkOutTime={employee?.[checkOutKey]}
+          />
+        );
       })}
+
 
       {/* ================= PRESENT ================= */}
       <td className="w-[48px] min-w-[48px] border border-[#cfd6da] bg-white px-1 py-1.5 text-center align-middle text-[10px] font-semibold text-slate-800">

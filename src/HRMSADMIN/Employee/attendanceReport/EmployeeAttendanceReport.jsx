@@ -95,8 +95,8 @@ const EmployeeAttendanceReport = () => {
         attendance: attendance,
         salaryByEmployeeId: salaryByEmployeeId,
         summary: summary,
-        salaryMonth: attendanceMonth || 9,
-        salaryYear: attendanceYear || 2026,
+        attendanceMonth: attendanceMonth,
+        attendanceYear: attendanceYear,
       });
       console.log('Excel download completed.');
     } catch (error) {
@@ -106,6 +106,8 @@ const EmployeeAttendanceReport = () => {
       updateDownloadingState(false);
     }
   };
+
+
 
   const handleDownload = async () => {
     const element = attendanceSheetRef.current;

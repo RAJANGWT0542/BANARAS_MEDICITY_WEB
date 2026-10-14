@@ -50,7 +50,7 @@ const AttendanceTable = ({ attendance = [] }) => {
           {attendanceDays.map((day) => (
             <col
               key={day}
-              style={{ width: "28px" }}
+              style={{ width: "82px" }}
             />
           ))}
 
@@ -144,8 +144,10 @@ const AttendanceTable = ({ attendance = [] }) => {
             {/* Date */}
             <th
               colSpan={attendanceDays.length}
-              className="sticky top-0 z-20 h-[25px] border border-[#9db3c4] bg-[#063b67] px-1 text-center align-middle text-[11px] font-bold text-white"
-            >
+              // className="sticky top-0 z-20 h-[25px] border border-[#9db3c4] bg-[#063b67] px-1 text-center align-middle text-[11px] font-bold text-white"
+           
+           className="sticky top-[25px] z-20 h-[24px] w-[82px] min-w-[82px] border border-[#9db3c4] bg-[#063b67] p-0 text-center align-middle text-[9px] font-bold text-white"
+           >
               Date (1 - {totalDays})
             </th>
 

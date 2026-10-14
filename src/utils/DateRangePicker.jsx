@@ -146,3 +146,5 @@ const DateRangePicker = ({ fromDate, toDate, onDateChange, modal = false }) => {
 };
 
 export default DateRangePicker; 
+
+
