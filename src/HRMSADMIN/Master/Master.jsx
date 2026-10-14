@@ -9,6 +9,7 @@ import AnnouncementList from "./AnnoumentList";
 import AddUpdateAppVersion from "./AddUpdateAppVersion";
 import LeaveMasterList from "./LeaveMasterList";
 import MasterPassword from "./MasterPassword";
+import SaveVaccine from "./SaveVaccine";
 
 const TABS = [
     {
@@ -70,6 +71,12 @@ const TABS = [
         label: "Master Password",
         icon: "🔐",
         component: () => <MasterPassword />,
+    },
+    {
+        key: "Save Vaccine",
+        label: "Save Vaccine",
+        icon: "💉",
+        component: () => <SaveVaccine />,
     },
 ];
 

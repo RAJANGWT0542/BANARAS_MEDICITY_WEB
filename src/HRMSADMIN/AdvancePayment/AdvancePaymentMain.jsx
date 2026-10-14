@@ -40,8 +40,14 @@ const EmployeeAdvancePayment = () => {
         refreshKey={dashboardRefreshKey}
       />
 
-      <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
-        <div className="space-y-3 xl:col-span-2">
+     
+      <div
+        className={`grid grid-cols-1 gap-3 ${
+          selectedEmployeeId ? 'xl:grid-cols-3' : 'grid-cols-1'
+        }`}
+      >
+        {/* Advance Payment List */}
+        <div className={selectedEmployeeId ? 'xl:col-span-2' : 'col-span-1'}>
           <AdvancePaymentList
             onStatusUpdated={handleDashboardRefresh}
             onEmployeeSelect={setSelectedEmployeeId}
@@ -50,16 +56,21 @@ const EmployeeAdvancePayment = () => {
             setSelectedDepartment={setSelectedDepartment}
             onAdvanceRequestsChange={setAdvanceRequests}
           />
-
-          {/* <ApprovalWorkflow /> */}
         </div>
 
-        <div className="space-y-3">
-          <EmployeeSummary employeeId={selectedEmployeeId} onRepaymentHistoryChange={setRepaymentHistory}/>
+        {/* Show summary and repayment history only after employee selection */}
+        {selectedEmployeeId && (
+          <div className="space-y-3">
+            <EmployeeSummary
+              employeeId={selectedEmployeeId}
+              onRepaymentHistoryChange={setRepaymentHistory}
+            />
 
-          <RepaymentHistory repaymentHistory={repaymentHistory} />
-        </div>
+            <RepaymentHistory repaymentHistory={repaymentHistory} />
+          </div>
+        )}
       </div>
+
     </div>
   );
 };
