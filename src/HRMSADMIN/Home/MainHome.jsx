@@ -4,6 +4,8 @@ import TopNav from './TopNav';
 import Router from './Router/Router';
 import { useAuth } from '../../../hook/AuthContext';
 import { getAllEmployeeListApi } from '../../../Api/hrms';
+import { useDispatch, useSelector } from 'react-redux';
+import { getAllDepartmentsApi, getEmployeesByBranchIds, getEmployeesByDepartmentId } from '../../app/features/adminHrSlice';
 
 function MainHome() {
   const [isCollapsed, setIsCollapsed] = useState(window.innerWidth < 768);
@@ -11,6 +13,21 @@ function MainHome() {
   const { user, setAllEmployees } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
+
+  const dispatch = useDispatch();
+  const selectedDepartmentId = useSelector((state) => state.adminHr.selectedDepartmentId);
+
+  useEffect(() => {
+    if (branchId) {
+      dispatch(getEmployeesByBranchIds(branchId));
+    }
+    if (companyId && branchId) {
+      dispatch(getAllDepartmentsApi({ companyId, branchId }));
+    }
+    if (selectedDepartmentId) {
+      dispatch(getEmployeesByDepartmentId(selectedDepartmentId));
+    }
+  }, [dispatch, branchId, companyId, selectedDepartmentId]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -77,11 +94,7 @@ function MainHome() {
       {/* Right Content */}
       <main
         className={`flex-1 min-h-screen transition-all duration-300 flex flex-col min-w-0 ${
-          isMobile
-            ? 'ml-0'
-            : isCollapsed
-              ? 'ml-20'
-              : 'ml-70'
+          isMobile ? 'ml-0' : isCollapsed ? 'ml-20' : 'ml-70'
         }`}
       >
         {/* Top Navigation */}

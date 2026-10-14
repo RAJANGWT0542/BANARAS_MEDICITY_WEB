@@ -39,8 +39,6 @@ const AddEmployee = () => {
   const { user } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
-
-  console.log('user data  : ', user);
   const [roleData, setRoleData] = useState([]);
   const [loading, setLoading] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);

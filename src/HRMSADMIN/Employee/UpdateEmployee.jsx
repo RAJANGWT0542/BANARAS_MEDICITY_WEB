@@ -31,7 +31,7 @@ const UpdateEmployee = ({ selectedEmployee, onClose }) => {
   const { employeeId: routeEmployeeId } = useParams();
   const { user,refreshApp } = useAuth();
 
-  const employeeId = selectedEmployee?.EmployeeId || routeEmployeeId;
+  const employeeId = selectedEmployee?.EmployeeId || selectedEmployee?.employeeId || routeEmployeeId;
 
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(false);
@@ -272,12 +272,11 @@ const UpdateEmployee = ({ selectedEmployee, onClose }) => {
 
   /* ---------------- FETCH FULL DETAILS ---------------- */
   useEffect(() => {
-    if (selectedEmployee?.EmployeeId) {
-      fetchEmployeeDetails(selectedEmployee.EmployeeId);
-    } else if (routeEmployeeId) {
-      fetchEmployeeDetails(routeEmployeeId);
+    const targetId = selectedEmployee?.EmployeeId || selectedEmployee?.employeeId || routeEmployeeId;
+    if (targetId) {
+      fetchEmployeeDetails(targetId);
     }
-  }, [selectedEmployee?.EmployeeId, routeEmployeeId]);
+  }, [selectedEmployee?.EmployeeId, selectedEmployee?.employeeId, routeEmployeeId]);
 
   const fetchEmployeeDetails = async (id) => {
     setFetching(true);

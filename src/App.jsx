@@ -10,11 +10,9 @@ import KaizenMainHome from './Kaizen/KaizenMainHome';
 function App() {
   const { token, user, loading } = useAuth();
   const { Kuser } = useKAuth();
-
   if (loading) {
     return <GlobalLoader fullScreen message="Loading your session..." />;
   }
-
   // Kaizen User login
   if (Kuser?.audience === 'User') {
     return <KaizenMainHome />;

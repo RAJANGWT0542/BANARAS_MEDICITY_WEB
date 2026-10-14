@@ -4,6 +4,8 @@ import { getEmployeeDeatilsByEmployeeId } from '../../../Api/hrms';
 import logo from '../../assets/logotrsp.png';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
+import Modal from '../../components/Modal';
+import UpdateEmployee from '../Employee/UpdateEmployee';
 
 const DetailItem = ({ icon, label, value, iconClass = 'text-[#042e41]' }) => (
   <div className="flex min-w-0 items-start gap-2">
@@ -29,62 +31,67 @@ const getProfileImage = (image) => {
 
 const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, employeeId }) => {
   const [profileEmployee, setProfileEmployee] = useState(employee);
+  const [rawEmployee, setRawEmployee] = useState(null);
   const [downloading, setDownloading] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   const idCardRef = useRef(null);
 
-  useEffect(() => {
-    const fetchEmployeeDetails = async () => {
-      try {
-        const response = await getEmployeeDeatilsByEmployeeId(employeeId);
+  const fetchEmployeeDetails = async () => {
+    if (!employeeId) return;
+    try {
+      const response = await getEmployeeDeatilsByEmployeeId(employeeId);
 
-        console.log('GetEmployeeDetails API Response:', response);
+      console.log('GetEmployeeDetails API Response:', response);
 
-        const apiEmployee = response?.data?.employee;
+      const apiEmployee = response?.data?.employee;
 
-        if (!apiEmployee) {
-          console.warn('Employee data not found in API response');
-          return;
-        }
-
-        const mappedEmployee = {
-          name: apiEmployee.EmployeeName,
-
-          employeeId: apiEmployee.EmployeeCode,
-
-          status: apiEmployee.EmploymentStatus,
-
-          designation: apiEmployee.DesignationName,
-
-          department: apiEmployee.DepartmentName,
-
-          phone: apiEmployee.MobileNo,
-
-          email: apiEmployee.Email || apiEmployee.LoginEmail || apiEmployee.PersonalEmail,
-
-          joiningDate: formatDate(apiEmployee.JoiningDate),
-
-          dateOfBirth: formatDate(apiEmployee.DOB),
-          gender: apiEmployee.Gender,
-          bloodGroup: apiEmployee.BloodGroup,
-          employmentType: apiEmployee.EmployeeType,
-          maritalStatus: apiEmployee.MaritalStatus,
-          companyId: apiEmployee.CompanyId,
-          companyName: apiEmployee.CompanyName,
-          branchId: apiEmployee.BranchId,
-          branchName: apiEmployee.BranchName,
-          departmentId: apiEmployee.DepartmentId,
-          designationId: apiEmployee.DesignationId,
-          reportingTo: apiEmployee.ReportingManagerName?.trim() || '',
-          profileImage: getProfileImage(apiEmployee.ProfileImage),
-        };
-
-        setProfileEmployee(mappedEmployee);
-      } catch (error) {
-        console.error('GetEmployeeDetails API Error:', error);
+      if (!apiEmployee) {
+        console.warn('Employee data not found in API response');
+        return;
       }
-    };
 
+      setRawEmployee(apiEmployee);
+
+      const mappedEmployee = {
+        name: apiEmployee.EmployeeName,
+
+        employeeId: apiEmployee.EmployeeCode,
+
+        status: apiEmployee.EmploymentStatus,
+
+        designation: apiEmployee.DesignationName,
+
+        department: apiEmployee.DepartmentName,
+
+        phone: apiEmployee.MobileNo,
+
+        email: apiEmployee.Email || apiEmployee.LoginEmail || apiEmployee.PersonalEmail,
+
+        joiningDate: formatDate(apiEmployee.JoiningDate),
+
+        dateOfBirth: formatDate(apiEmployee.DOB),
+        gender: apiEmployee.Gender,
+        bloodGroup: apiEmployee.BloodGroup,
+        employmentType: apiEmployee.EmployeeType,
+        maritalStatus: apiEmployee.MaritalStatus,
+        companyId: apiEmployee.CompanyId,
+        companyName: apiEmployee.CompanyName,
+        branchId: apiEmployee.BranchId,
+        branchName: apiEmployee.BranchName,
+        departmentId: apiEmployee.DepartmentId,
+        designationId: apiEmployee.DesignationId,
+        reportingTo: apiEmployee.ReportingManagerName?.trim() || '',
+        profileImage: getProfileImage(apiEmployee.ProfileImage),
+      };
+
+      setProfileEmployee(mappedEmployee);
+    } catch (error) {
+      console.error('GetEmployeeDetails API Error:', error);
+    }
+  };
+
+  useEffect(() => {
     if (employeeId) {
       fetchEmployeeDetails();
     }
@@ -185,8 +192,13 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
         <div className="absolute right-3 top-3 z-10 flex items-center gap-2">
           <button
             type="button"
-            onClick={onEdit}
-            className="flex h-8 items-center gap-1.5 rounded-md bg-[#042e41] px-3 text-[11px] font-semibold text-white transition hover:bg-[#063c53]"
+            onClick={() => {
+              setIsEditModalOpen(true);
+              if (typeof onEdit === 'function') {
+                onEdit();
+              }
+            }}
+            className="flex h-8 items-center gap-1.5 rounded-md bg-[#042e41] px-3 text-[11px] font-semibold text-white transition hover:bg-[#063c53] cursor-pointer"
           >
             ✎ Edit Profile
           </button>
@@ -954,6 +966,24 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
           </div>
         </div>
       </div>
+
+      {/* Edit Employee Modal */}
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        title="Update Employee Information"
+        maxWidth="max-w-7xl"
+      >
+        <UpdateEmployee
+          selectedEmployee={rawEmployee || { EmployeeId: employeeId, employeeId }}
+          onClose={() => {
+            setIsEditModalOpen(false);
+            if (employeeId) {
+              fetchEmployeeDetails();
+            }
+          }}
+        />
+      </Modal>
     </section>
   );
 };
