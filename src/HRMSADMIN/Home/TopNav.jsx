@@ -57,6 +57,13 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
   const [hasCheckedOut, setHasCheckedOut] = useState(false);
   const [downloadDropdownOpen, setDownloadDropdownOpen] = useState(false);
 
+  // Reset search text when navigating to another page
+  useEffect(() => {
+    if (typeof setGlobalSearch === 'function') {
+      setGlobalSearch('');
+    }
+  }, [location.pathname, setGlobalSearch]);
+
   // Fetch leave applications & attendance
   useEffect(() => {
     if (employeeId) {
