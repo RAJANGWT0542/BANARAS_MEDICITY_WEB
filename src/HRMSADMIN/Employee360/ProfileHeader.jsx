@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { Syringe } from 'lucide-react';
 import { formatDate } from '../../utils/dateUtils';
 import { getEmployeeDeatilsByEmployeeId } from '../../../Api/hrms';
 import logo from '../../assets/logotrsp.png';
@@ -7,31 +9,122 @@ import { jsPDF } from 'jspdf';
 import Modal from '../../components/Modal';
 import UpdateEmployee from '../Employee/UpdateEmployee';
 
+/* ============================================================
+   SMALL BUILDING BLOCKS
+============================================================ */
 const DetailItem = ({ icon, label, value, iconClass = 'text-[#042e41]' }) => (
   <div className="flex min-w-0 items-start gap-2">
     <span className={`mt-0.5 shrink-0 text-sm font-semibold ${iconClass}`}>{icon}</span>
-
     <div className="min-w-0">
       {label && <p className="text-[10px] leading-tight text-slate-500">{label}</p>}
-
-      <p className="break-words text-xs font-medium leading-4 text-slate-800">{value || '—'}</p>
+      <p className="break-words text-xs font-medium leading-4 text-slate-800">
+        {value || '—'}
+      </p>
     </div>
   </div>
 );
 
 const getProfileImage = (image) => {
   if (!image) return '';
-
-  if (image.startsWith('data:image')) {
-    return image;
-  }
-
+  if (image.startsWith('data:image')) return image;
   return `data:image/jpeg;base64,${image}`;
 };
 
+/* ============================================================
+   VACCINATION BADGE
+============================================================ */
+const VaccinationBadge = ({ vaccine, index = 0 }) => {
+  const name = vaccine?.VaccineName || vaccine?.vaccineName || 'Vaccine';
+  const description = vaccine?.VaccineDescription || vaccine?.Description;
+  const isActive = vaccine?.IsActive !== false;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 4, scale: 0.96 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.2, delay: index * 0.05 }}
+      className={`
+        group inline-flex items-center gap-1.5
+        rounded-full border px-2.5 py-1
+        text-[11px] font-semibold
+        transition-all duration-200
+        ${
+          isActive
+            ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:border-emerald-300 hover:bg-emerald-100 hover:shadow-sm'
+            : 'border-slate-200 bg-slate-50 text-slate-500'
+        }
+      `}
+      title={description || name}
+    >
+      <Syringe
+        className={`h-3 w-3 shrink-0 ${
+          isActive ? 'text-emerald-600' : 'text-slate-400'
+        }`}
+      />
+      <span className="truncate max-w-[110px]">{name}</span>
+    </motion.div>
+  );
+};
+
+/* ============================================================
+   VACCINATION LIST WITH OVERFLOW HANDLING
+============================================================ */
+const VaccinationList = ({ vaccinations = [] }) => {
+  const [showAll, setShowAll] = useState(false);
+
+  if (!vaccinations || vaccinations.length === 0) {
+    return (
+      <div className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-slate-300 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-400">
+        <Syringe className="h-3 w-3" />
+        No vaccinations recorded
+      </div>
+    );
+  }
+
+  const VISIBLE_LIMIT = 3;
+  const visibleItems = showAll ? vaccinations : vaccinations.slice(0, VISIBLE_LIMIT);
+  const hiddenCount = vaccinations.length - VISIBLE_LIMIT;
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {visibleItems.map((v, i) => (
+        <VaccinationBadge
+          key={v?.EmployeeVaccinationId || v?.VaccineId || i}
+          vaccine={v}
+          index={i}
+        />
+      ))}
+
+      {!showAll && hiddenCount > 0 && (
+        <button
+          type="button"
+          onClick={() => setShowAll(true)}
+          className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-[#042e41]/30 hover:bg-[#042e41]/5 hover:text-[#042e41]"
+        >
+          +{hiddenCount} more
+        </button>
+      )}
+
+      {showAll && vaccinations.length > VISIBLE_LIMIT && (
+        <button
+          type="button"
+          onClick={() => setShowAll(false)}
+          className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-500 transition hover:bg-slate-50"
+        >
+          Show less
+        </button>
+      )}
+    </div>
+  );
+};
+
+/* ============================================================
+   MAIN COMPONENT
+============================================================ */
 const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, employeeId }) => {
   const [profileEmployee, setProfileEmployee] = useState(employee);
   const [rawEmployee, setRawEmployee] = useState(null);
+  const [vaccinations, setVaccinations] = useState([]);
   const [downloading, setDownloading] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
@@ -45,6 +138,7 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
       console.log('GetEmployeeDetails API Response:', response);
 
       const apiEmployee = response?.data?.employee;
+      const apiVaccinations = response?.data?.vaccinations || [];
 
       if (!apiEmployee) {
         console.warn('Employee data not found in API response');
@@ -52,24 +146,17 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
       }
 
       setRawEmployee(apiEmployee);
+      setVaccinations(apiVaccinations);
 
       const mappedEmployee = {
         name: apiEmployee.EmployeeName,
-
         employeeId: apiEmployee.EmployeeCode,
-
         status: apiEmployee.EmploymentStatus,
-
         designation: apiEmployee.DesignationName,
-
         department: apiEmployee.DepartmentName,
-
         phone: apiEmployee.MobileNo,
-
         email: apiEmployee.Email || apiEmployee.LoginEmail || apiEmployee.PersonalEmail,
-
         joiningDate: formatDate(apiEmployee.JoiningDate),
-
         dateOfBirth: formatDate(apiEmployee.DOB),
         gender: apiEmployee.Gender,
         bloodGroup: apiEmployee.BloodGroup,
@@ -95,17 +182,16 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
     if (employeeId) {
       fetchEmployeeDetails();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [employeeId]);
 
   const fullName = profileEmployee.name || profileEmployee.employeeName || 'Employee Name';
-
   const isInactive = profileEmployee.status?.toLowerCase() === 'inactive';
 
+  /* ---------- Download ID Card ---------- */
   const handleDownloadIDCard = async () => {
     try {
       setDownloading(true);
-
-      console.log('Download Profile');
 
       if (!idCardRef.current) {
         console.error('ID Card element not found.');
@@ -115,15 +201,10 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
       await new Promise((resolve) => setTimeout(resolve, 500));
       const element = idCardRef.current;
 
-  
       const images = element.querySelectorAll('img');
-
       await Promise.all(
         Array.from(images).map((img) => {
-          if (img.complete) {
-            return Promise.resolve();
-          }
-
+          if (img.complete) return Promise.resolve();
           return new Promise((resolve) => {
             img.onload = resolve;
             img.onerror = resolve;
@@ -133,8 +214,6 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
 
       const actualWidth = element.scrollWidth;
       const actualHeight = element.scrollHeight;
-
-      console.log('ID Card size:', actualWidth, actualHeight);
 
       const canvas = await html2canvas(element, {
         scale: 3,
@@ -154,16 +233,12 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
       const imgData = canvas.toDataURL('image/png', 1.0);
 
       const cardWidth = 85.6;
-
       const cardHeight = (canvas.height / canvas.width) * cardWidth;
 
       const pdf = new jsPDF({
         orientation: 'portrait',
-
         unit: 'mm',
-
         format: [cardWidth, cardHeight],
-
         compress: true,
       });
 
@@ -175,28 +250,27 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
         .replace(/[\\/:*?"<>|]/g, '');
 
       pdf.save(`${safeName}_ID_Card.pdf`);
-
-      console.log('Employee ID Card downloaded successfully.');
     } catch (error) {
       console.error('Failed to generate ID Card PDF:', error);
-
       alert('Unable to generate ID Card. Please try again.');
     } finally {
       setDownloading(false);
     }
   };
 
+  /* ============================================================
+     RENDER
+  ============================================================ */
   return (
     <section className="w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
       <div className="relative min-h-[170px] p-3 sm:p-4">
+        {/* ---------- Action buttons ---------- */}
         <div className="absolute right-3 top-3 z-10 flex items-center gap-2">
           <button
             type="button"
             onClick={() => {
               setIsEditModalOpen(true);
-              if (typeof onEdit === 'function') {
-                onEdit();
-              }
+              if (typeof onEdit === 'function') onEdit();
             }}
             className="flex h-8 items-center gap-1.5 rounded-md bg-[#042e41] px-3 text-[11px] font-semibold text-white transition hover:bg-[#063c53] cursor-pointer"
           >
@@ -212,7 +286,6 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
             {downloading ? (
               <>
                 <span className="h-3 w-3 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-
                 <span>Downloading...</span>
               </>
             ) : (
@@ -230,7 +303,9 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
           </button>
         </div>
 
+        {/* ---------- Profile body ---------- */}
         <div className="grid grid-cols-1 gap-4 pt-10 sm:pt-12 lg:grid-cols-[125px_255px_minmax(0,1fr)] lg:gap-3 lg:pt-0">
+          {/* Avatar */}
           <div className="flex justify-center lg:justify-start">
             {profileEmployee.profileImage ? (
               <img
@@ -245,10 +320,10 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
             )}
           </div>
 
+          {/* Name / Role / Contacts / Vaccinations */}
           <div className="min-w-0">
             <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
               <h2 className="text-xl font-bold leading-tight text-slate-800">{fullName}</h2>
-
               <span
                 className={`rounded-full px-3 py-1 text-[10px] font-semibold ${
                   isInactive ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'
@@ -264,7 +339,6 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
               <span className="mx-2">|</span>
               {profileEmployee.designation || '—'}
             </p>
-
             <p className="mt-0.5 text-sm text-slate-600">{profileEmployee.department || '—'}</p>
 
             <div className="mt-2 space-y-1">
@@ -273,17 +347,30 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
               <DetailItem icon="▦" value={profileEmployee.joiningDate} />
               <DetailItem icon="⌖" value={profileEmployee.branchName} />
             </div>
+
+            {/* ---------- Vaccination Badges ---------- */}
+            <div className="mt-3 pt-3 border-t border-slate-100">
+              <div className="flex items-center gap-1.5 mb-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Vaccinations
+                </span>
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-100 px-1.5 text-[10px] font-bold text-emerald-700">
+                  {vaccinations.length}
+                </span>
+              </div>
+
+              <VaccinationList vaccinations={vaccinations} />
+            </div>
           </div>
 
+          {/* Details grid */}
           <div className="grid grid-cols-2 content-center gap-x-3 gap-y-4 border-t border-slate-200 pt-4 sm:grid-cols-3 lg:mt-12 lg:grid-cols-6 lg:gap-x-0 lg:gap-y-3 lg:border-l lg:border-t-0 lg:pt-0">
             <div className="lg:border-r lg:border-slate-200 lg:px-2">
               <DetailItem icon="▦" label="Date of Birth" value={profileEmployee.dateOfBirth} />
             </div>
-
             <div className="lg:border-r lg:border-slate-200 lg:px-2">
               <DetailItem icon="⚥" label="Gender" value={profileEmployee.gender} />
             </div>
-
             <div className="lg:border-r lg:border-slate-200 lg:px-2">
               <DetailItem
                 icon="●"
@@ -292,15 +379,12 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
                 value={profileEmployee.bloodGroup}
               />
             </div>
-
             <div className="lg:border-r lg:border-slate-200 lg:px-2">
               <DetailItem icon="▣" label="Employment Type" value={profileEmployee.employmentType} />
             </div>
-
             <div className="lg:border-r lg:border-slate-200 lg:px-2">
               <DetailItem icon="♟" label="Marital Status" value={profileEmployee.maritalStatus} />
             </div>
-
             <div className="lg:px-2">
               <DetailItem icon="⌖" label="Branch" value={profileEmployee.branchName} />
             </div>
@@ -308,6 +392,10 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
         </div>
       </div>
 
+      {/* ============================================================
+         HIDDEN ID-CARD (used for PDF download)
+         Header band uses Tailwind; rest kept inline for html2canvas.
+      ============================================================ */}
       <div
         style={{
           position: 'absolute',
@@ -336,87 +424,68 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
             flexDirection: 'column',
           }}
         >
+          {/* ============ Header band (Tailwind) ============ */}
           <div
-            style={{
-              minHeight: '108px',
-              backgroundColor: '#042e41',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '9px 15px',
-              boxSizing: 'border-box',
-              borderTopLeftRadius: '18px',
-              borderTopRightRadius: '18px',
-            }}
+            className="
+              min-h-[108px]
+              bg-[#042e41]
+              flex flex-col items-center justify-center
+              py-[9px] px-[15px]
+              box-border
+              rounded-t-[18px]
+            "
           >
+            {/* White logo plate */}
             <div
-              style={{
-                width: '270px',
-                height: '78px',
-                backgroundColor: '#ffffff',
-                borderRadius: '12px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                overflow: 'hidden',
-                marginBottom: '7px',
-                flexShrink: 0,
-              }}
+              className="
+                w-[270px] h-[78px]
+                bg-white
+                rounded-xl
+                flex items-center justify-center
+                overflow-hidden
+                mb-[7px]
+                shrink-0
+              "
             >
               <img
                 src={logo}
-                alt="Dr. R. D. Memorial Hospital"
+                alt="Gravity Web Technologies"
                 crossOrigin="anonymous"
-                style={{
-                  width: '250px',
-                  height: 'auto',
-                  maxHeight: '70px',
-                  objectFit: 'contain',
-                  display: 'block',
-                }}
+                className="w-[250px] h-auto max-h-[70px] object-contain block"
               />
             </div>
 
+            {/* Company name */}
             <div
-              style={{
-                color: '#ffffff',
-
-                fontSize: '14px',
-
-                fontWeight: '800',
-
-                letterSpacing: '0.4px',
-
-                textAlign: 'center',
-
-                lineHeight: '18px',
-
-                whiteSpace: 'nowrap',
-              }}
+              className="
+                text-white
+                text-[14px]
+                font-extrabold
+                tracking-[0.4px]
+                text-center
+                leading-[18px]
+                whitespace-nowrap
+              "
             >
               Gravity Web Technologies Pvt. Ltd.
             </div>
 
+            {/* Subtitle */}
             <div
-              style={{
-                color: '#b8d8e3',
-
-                fontSize: '8px',
-
-                fontWeight: '700',
-
-                letterSpacing: '1.7px',
-
-                marginTop: '2px',
-
-                lineHeight: '11px',
-              }}
+              className="
+                text-[#b8d8e3]
+                text-[8px]
+                font-bold
+                tracking-[1.7px]
+                mt-[2px]
+                leading-[11px]
+              "
             >
               EMPLOYEE IDENTITY CARD
             </div>
           </div>
 
+          {/* ============ Photo band (inline) ============ */}
           <div
             style={{
               minHeight: '174px',
@@ -458,14 +527,7 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
                   }}
                 />
               ) : (
-                <div
-                  style={{
-                    fontSize: '30px',
-                    color: '#94a3b8',
-                  }}
-                >
-                  👤
-                </div>
+                <div style={{ fontSize: '30px', color: '#94a3b8' }}>👤</div>
               )}
             </div>
 
@@ -530,6 +592,7 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
             </div>
           </div>
 
+          {/* ============ Details list (inline) ============ */}
           <div
             style={{
               backgroundColor: '#ffffff',
@@ -539,390 +602,111 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
               flexDirection: 'column',
             }}
           >
-            <div
-              style={{
-                minHeight: '32px',
-                padding: '7px 0',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                borderBottom: '1px solid #e8eef2',
-                boxSizing: 'border-box',
-                gap: '10px',
-              }}
-            >
-              <span
+            {[
+              ['Department', profileEmployee.department],
+              ['Status', `● ${profileEmployee.status || '—'}`, isInactive ? '#dc2626' : '#059669'],
+              ['Mobile No.', profileEmployee.phone],
+              ['Email', profileEmployee.email],
+              ['Date of Birth', profileEmployee.dateOfBirth],
+              ['Gender', profileEmployee.gender],
+              ['Blood Group', profileEmployee.bloodGroup, '#dc2626'],
+              ['Employment Type', profileEmployee.employmentType],
+              ['Marital Status', profileEmployee.maritalStatus],
+              ['Date of Joining', profileEmployee.joiningDate],
+              ['Branch', profileEmployee.branchName],
+            ].map(([label, value, color], i, arr) => (
+              <div
+                key={label}
                 style={{
-                  color: '#64748b',
-                  fontSize: '9px',
-                  lineHeight: '12px',
-                  flexShrink: 0,
+                  minHeight: '32px',
+                  padding: '7px 0',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  borderBottom: i === arr.length - 1 ? 'none' : '1px solid #e8eef2',
+                  boxSizing: 'border-box',
+                  gap: '10px',
                 }}
               >
-                Department
-              </span>
+                <span
+                  style={{
+                    color: '#64748b',
+                    fontSize: '9px',
+                    lineHeight: '12px',
+                    flexShrink: 0,
+                  }}
+                >
+                  {label}
+                </span>
+                <span
+                  style={{
+                    color: color || '#1e293b',
+                    fontSize:
+                      label === 'Email' ? '7.5px' : label === 'Branch' ? '8px' : '9px',
+                    lineHeight: label === 'Email' ? '10px' : '13px',
+                    fontWeight: '700',
+                    maxWidth: '225px',
+                    textAlign: 'right',
+                    whiteSpace: 'normal',
+                    overflowWrap: 'anywhere',
+                    wordBreak: 'break-word',
+                  }}
+                >
+                  {value || '—'}
+                </span>
+              </div>
+            ))}
 
-              <span
-                style={{
-                  color: '#1e293b',
-                  fontSize: '9px',
-                  lineHeight: '13px',
-                  fontWeight: '700',
-                  maxWidth: '230px',
-                  textAlign: 'right',
-                  whiteSpace: 'normal',
-                  overflowWrap: 'break-word',
-                }}
-              >
-                {profileEmployee.department || '—'}
-              </span>
-            </div>
-
-            <div
-              style={{
-                minHeight: '32px',
-                padding: '7px 0',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                borderBottom: '1px solid #e8eef2',
-                boxSizing: 'border-box',
-              }}
-            >
-              <span
-                style={{
-                  color: '#64748b',
-                  fontSize: '9px',
-                  lineHeight: '12px',
-                }}
-              >
-                Status
-              </span>
-
-              <span
-                style={{
-                  color: isInactive ? '#dc2626' : '#059669',
-                  fontSize: '9px',
-                  lineHeight: '13px',
-                  fontWeight: '700',
-                }}
-              >
-                ● {profileEmployee.status || '—'}
-              </span>
-            </div>
-
-            <div
-              style={{
-                minHeight: '32px',
-                padding: '7px 0',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                borderBottom: '1px solid #e8eef2',
-                boxSizing: 'border-box',
-              }}
-            >
-              <span
-                style={{
-                  color: '#64748b',
-                  fontSize: '9px',
-                  lineHeight: '12px',
-                }}
-              >
-                Mobile No.
-              </span>
-
-              <span
-                style={{
-                  color: '#1e293b',
-                  fontSize: '9px',
-                  lineHeight: '13px',
-                  fontWeight: '700',
-                }}
-              >
-                {profileEmployee.phone || '—'}
-              </span>
-            </div>
-
-            <div
-              style={{
-                minHeight: '43px',
-                padding: '7px 0',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                borderBottom: '1px solid #e8eef2',
-                boxSizing: 'border-box',
-                gap: '10px',
-              }}
-            >
-              <span
-                style={{
-                  color: '#64748b',
-                  fontSize: '9px',
-                  lineHeight: '12px',
-                  flexShrink: 0,
-                }}
-              >
-                Email
-              </span>
-
-              <span
-                style={{
-                  color: '#1e293b',
-                  fontSize: '7.5px',
-                  lineHeight: '10px',
-                  fontWeight: '700',
-                  width: '225px',
-                  textAlign: 'right',
-                  whiteSpace: 'normal',
-                  overflowWrap: 'anywhere',
-                  wordBreak: 'break-word',
-                }}
-              >
-                {profileEmployee.email || '—'}
-              </span>
-            </div>
-
-            <div
-              style={{
-                minHeight: '32px',
-                padding: '7px 0',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                borderBottom: '1px solid #e8eef2',
-                boxSizing: 'border-box',
-              }}
-            >
-              <span
-                style={{
-                  color: '#64748b',
-                  fontSize: '9px',
-                  lineHeight: '12px',
-                }}
-              >
-                Date of Birth
-              </span>
-
-              <span
-                style={{
-                  color: '#1e293b',
-                  fontSize: '9px',
-                  lineHeight: '13px',
-                  fontWeight: '700',
-                }}
-              >
-                {profileEmployee.dateOfBirth || '—'}
-              </span>
-            </div>
-
-            <div
-              style={{
-                minHeight: '32px',
-                padding: '7px 0',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                borderBottom: '1px solid #e8eef2',
-                boxSizing: 'border-box',
-              }}
-            >
-              <span
-                style={{
-                  color: '#64748b',
-                  fontSize: '9px',
-                  lineHeight: '12px',
-                }}
-              >
-                Gender
-              </span>
-
-              <span
-                style={{
-                  color: '#1e293b',
-                  fontSize: '9px',
-                  lineHeight: '13px',
-                  fontWeight: '700',
-                }}
-              >
-                {profileEmployee.gender || '—'}
-              </span>
-            </div>
-
-            <div
-              style={{
-                minHeight: '32px',
-                padding: '7px 0',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                borderBottom: '1px solid #e8eef2',
-                boxSizing: 'border-box',
-              }}
-            >
-              <span
-                style={{
-                  color: '#64748b',
-                  fontSize: '9px',
-                  lineHeight: '12px',
-                }}
-              >
-                Blood Group
-              </span>
-
-              <span
-                style={{
-                  color: '#dc2626',
-                  fontSize: '9px',
-                  lineHeight: '13px',
-                  fontWeight: '800',
-                }}
-              >
-                {profileEmployee.bloodGroup || '—'}
-              </span>
-            </div>
-
-            <div
-              style={{
-                minHeight: '32px',
-                padding: '7px 0',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                borderBottom: '1px solid #e8eef2',
-                boxSizing: 'border-box',
-              }}
-            >
-              <span
-                style={{
-                  color: '#64748b',
-                  fontSize: '9px',
-                  lineHeight: '12px',
-                }}
-              >
-                Employment Type
-              </span>
-
-              <span
-                style={{
-                  color: '#1e293b',
-                  fontSize: '9px',
-                  lineHeight: '13px',
-                  fontWeight: '700',
-                }}
-              >
-                {profileEmployee.employmentType || '—'}
-              </span>
-            </div>
-
-            <div
-              style={{
-                minHeight: '32px',
-                padding: '7px 0',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                borderBottom: '1px solid #e8eef2',
-                boxSizing: 'border-box',
-              }}
-            >
-              <span
-                style={{
-                  color: '#64748b',
-                  fontSize: '9px',
-                  lineHeight: '12px',
-                }}
-              >
-                Marital Status
-              </span>
-
-              <span
-                style={{
-                  color: '#1e293b',
-                  fontSize: '9px',
-                  lineHeight: '13px',
-                  fontWeight: '700',
-                }}
-              >
-                {profileEmployee.maritalStatus || '—'}
-              </span>
-            </div>
-
-            <div
-              style={{
-                minHeight: '32px',
-                padding: '7px 0',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                borderBottom: '1px solid #e8eef2',
-                boxSizing: 'border-box',
-              }}
-            >
-              <span
-                style={{
-                  color: '#64748b',
-                  fontSize: '9px',
-                  lineHeight: '12px',
-                }}
-              >
-                Date of Joining
-              </span>
-
-              <span
-                style={{
-                  color: '#1e293b',
-                  fontSize: '9px',
-                  lineHeight: '13px',
-                  fontWeight: '700',
-                }}
-              >
-                {profileEmployee.joiningDate || '—'}
-              </span>
-            </div>
-
-            <div
-              style={{
-                minHeight: '40px',
-                padding: '7px 0',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                borderBottom: '1px solid #e8eef2',
-                boxSizing: 'border-box',
-                gap: '10px',
-              }}
-            >
-              <span
-                style={{
-                  color: '#64748b',
-                  fontSize: '9px',
-                  lineHeight: '12px',
-                  flexShrink: 0,
-                }}
-              >
-                Branch
-              </span>
-
-              <span
-                style={{
-                  color: '#1e293b',
-                  fontSize: '8px',
-                  lineHeight: '11px',
-                  fontWeight: '700',
-                  width: '225px',
-                  textAlign: 'right',
-                  whiteSpace: 'normal',
-                  overflowWrap: 'break-word',
-                  wordBreak: 'break-word',
-                }}
-              >
-                {profileEmployee.branchName || '—'}
-              </span>
-            </div>
+            {/* Vaccination block on the ID card */}
+            {vaccinations.length > 0 && (
+              <div style={{ marginTop: '10px' }}>
+                <div
+                  style={{
+                    color: '#042e41',
+                    fontSize: '9px',
+                    fontWeight: '800',
+                    letterSpacing: '0.6px',
+                    textTransform: 'uppercase',
+                    paddingBottom: '6px',
+                    borderBottom: '1px solid #e8eef2',
+                  }}
+                >
+                  Vaccinations ({vaccinations.length})
+                </div>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '5px',
+                    marginTop: '6px',
+                  }}
+                >
+                  {vaccinations.map((v, i) => (
+                    <span
+                      key={v?.EmployeeVaccinationId || v?.VaccineId || i}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '3px 8px',
+                        borderRadius: '999px',
+                        backgroundColor: '#ecfdf5',
+                        border: '1px solid #a7f3d0',
+                        color: '#065f46',
+                        fontSize: '8px',
+                        fontWeight: '700',
+                        lineHeight: '11px',
+                      }}
+                    >
+                      💉 {v?.VaccineName || v?.vaccineName || 'Vaccine'}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
+          {/* ============ Footer band (inline) ============ */}
           <div
             style={{
               minHeight: '50px',
@@ -936,6 +720,7 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
               padding: '8px 10px',
               borderBottomLeftRadius: '18px',
               borderBottomRightRadius: '18px',
+              marginTop: 'auto',
             }}
           >
             <div
@@ -949,7 +734,6 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
             >
               Gravity Web Technologies Pvt. Ltd.
             </div>
-
             <div
               style={{
                 marginTop: '3px',
@@ -967,7 +751,7 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
         </div>
       </div>
 
-      {/* Edit Employee Modal */}
+      {/* ---------- Edit Employee Modal ---------- */}
       <Modal
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
@@ -978,9 +762,7 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
           selectedEmployee={rawEmployee || { EmployeeId: employeeId, employeeId }}
           onClose={() => {
             setIsEditModalOpen(false);
-            if (employeeId) {
-              fetchEmployeeDetails();
-            }
+            if (employeeId) fetchEmployeeDetails();
           }}
         />
       </Modal>

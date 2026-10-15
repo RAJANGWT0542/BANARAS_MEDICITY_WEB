@@ -10,6 +10,8 @@ import {
 } from 'react-icons/fa';
 import { getAllVaccinesApi, createUpdateNewVaccineEmployee } from '../../../Api/hrms';
 import { useAuth } from '../../../hook/AuthContext';
+import Modal from '../../components/Modal';
+import AddNewVaccine from '../Master/AddNewVaccine';
 
 function EmployeeVaccineForm({ selectedEmployee, onClose }) {
   const { refreshKey, setRefreshKey, user,refreshApp } = useAuth();
@@ -21,6 +23,7 @@ function EmployeeVaccineForm({ selectedEmployee, onClose }) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [submitSuccess, setSubmitSuccess] = useState('');
+  const [showAddNewVaccineModal, setShowAddNewVaccineModal] = useState(false);
   const empId = Number(selectedEmployee?.EmployeeId ?? selectedEmployee?.employeeId);
   const empName = selectedEmployee?.EmployeeName ?? selectedEmployee?.employeeName ?? 'Employee';
   const empCode = selectedEmployee?.EmployeeCode ?? selectedEmployee?.employeeCode ?? '';
@@ -247,10 +250,18 @@ function EmployeeVaccineForm({ selectedEmployee, onClose }) {
             <div className="rounded-xl border border-dashed border-slate-300 py-12 text-center text-slate-500">
               <FaSyringe size={24} className="mx-auto text-slate-300 mb-2" />
               <p className="text-sm font-medium">No vaccines found.</p>
-              {search && (
+              {search ? (
                 <p className="text-xs text-slate-400 mt-1">
                   Try clearing your search query "{search}"
                 </p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowAddNewVaccineModal(true)}
+                  className="addButton mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg cursor-pointer"
+                >
+                  + Add New Vaccine
+                </button>
               )}
             </div>
           ) : (
@@ -322,7 +333,13 @@ function EmployeeVaccineForm({ selectedEmployee, onClose }) {
               <div className='flex justify-end w-full items-center gap-5'>
                 <span className="text-slate-400 italic">Click any vaccine to proceed</span>
                 <span>Or</span>
-                <span className='text-[#042e41] hover:underline cursor-pointer'>Add New Vaccine</span>
+                <button
+                  type="button"
+                  onClick={() => setShowAddNewVaccineModal(true)}
+                  className='text-[#042e41] hover:underline cursor-pointer font-semibold'
+                >
+                  Add New Vaccine
+                </button>
               </div>
             </div>
           )}
@@ -442,6 +459,23 @@ function EmployeeVaccineForm({ selectedEmployee, onClose }) {
           </div>
         </div>
       )}
+
+      {/* Add New Vaccine Modal */}
+      <Modal
+        isOpen={showAddNewVaccineModal}
+        onClose={() => setShowAddNewVaccineModal(false)}
+        title="Add New Vaccine"
+        subtitle="Register a new vaccine to add to the employee vaccination options"
+        maxWidth="max-w-xl"
+      >
+        <AddNewVaccine
+          onClose={() => setShowAddNewVaccineModal(false)}
+          onSuccess={() => {
+            setShowAddNewVaccineModal(false);
+            fetchVaccineList();
+          }}
+        />
+      </Modal>
     </div>
   );
 }

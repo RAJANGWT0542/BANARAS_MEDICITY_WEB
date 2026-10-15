@@ -1,49 +1,49 @@
-import{ useEffect, useState } from 'react';
-import { Plus, Search, Syringe } from 'lucide-react';
-import { saveVaccineApi, getAllVaccinesApi } from '../../../Api/hrms.js';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Plus, Search, Syringe, RefreshCw, Edit2, X, AlertCircle } from 'lucide-react';
+import { getAllVaccinesApi } from '../../../Api/hrms.js';
+import Modal from '../../components/Modal';
+import AddNewVaccine from './AddNewVaccine';
 
 const VaccineMaster = () => {
   const [vaccines, setVaccines] = useState([]);
-  const [vaccineName, setVaccineName] = useState('');
-  const [description, setDescription] = useState('');
-  const [isActive, setIsActive] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-
   const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
   const [errorMessage, setErrorMessage] = useState('');
 
-  const resetForm = () => {
-    setVaccineName('');
-    setDescription('');
-    setIsActive(true);
-    setError('');
-    setSuccess('');
-  };
+  // Modal State
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [editVaccineData, setEditVaccineData] = useState(null);
 
   const fetchVaccines = async () => {
     try {
+      setLoading(true);
       setErrorMessage('');
 
       const response = await getAllVaccinesApi();
+      console.log('Get Vaccines Response:', response);
 
       const status = response?.Status ?? response?.status;
       const records = response?.data ?? response?.Data;
 
-      if (status === 1 && Array.isArray(records)) {
+      if ((status === 1 || status === 200) && Array.isArray(records)) {
         setVaccines(records);
       } else if (Array.isArray(response)) {
         setVaccines(response);
+      } else if (Array.isArray(response?.data?.data)) {
+        setVaccines(response.data.data);
       } else {
         setVaccines([]);
-        setErrorMessage(response?.Message ?? response?.message ?? 'Unable to load vaccines.');
+        if (response?.Message || response?.message) {
+          setErrorMessage(response.Message || response.message);
+        }
       }
     } catch (error) {
       console.error('GET VACCINES ERROR:', error.response?.data ?? error);
-
-      setErrorMessage('Unable to load vaccines. Please try again.');
+      setErrorMessage('Unable to load vaccine records. Please try again.');
+      setVaccines([]);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -51,265 +51,286 @@ const VaccineMaster = () => {
     fetchVaccines();
   }, []);
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-
-    if (!vaccineName.trim()) {
-      setError('Please enter the vaccine name.');
-      return;
-    }
-
-    try {
-      setSaving(true);
-      setError('');
-      setSuccess('');
-
-      const payload = {
-        vaccineId: 0,
-        vaccineName: vaccineName.trim(),
-        description: description.trim(),
-        isActive,
-        createdBy: 0,
-      };
-
-      const response = await saveVaccineApi(payload);
-
-      if (response?.Status === 1) {
-        setSuccess(response?.message || 'Vaccine saved successfully.');
-        resetForm();
-        setSuccess(response?.message || 'Vaccine saved successfully.');
-        await fetchVaccines();
-      } else {
-        setError(response?.message || 'Unable to save vaccine.');
-      }
-    } catch (err) {
-      console.error('Save vaccine error:', err);
-      setError(err?.response?.data?.message || 'Unable to save vaccine. Please try again.');
-    } finally {
-      setSaving(false);
-    }
+  const handleOpenAddModal = () => {
+    setEditVaccineData(null);
+    setAddModalOpen(true);
   };
 
-  const filteredVaccines = vaccines.filter((vaccine) =>
-    `${vaccine.VaccineName || ''} ${vaccine.Description || ''}`
-      .toLowerCase()
-      .includes(searchTerm.toLowerCase())
-  );
+  const handleOpenEditModal = (vaccine) => {
+    setEditVaccineData(vaccine);
+    setAddModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setAddModalOpen(false);
+    setEditVaccineData(null);
+  };
+
+  const handleSaveSuccess = () => {
+    handleCloseModal();
+    fetchVaccines();
+  };
+
+  // Filtered list
+  const filteredVaccines = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return vaccines.filter((v) => {
+      const name = (v.VaccineName || v.vaccineName || '').toLowerCase();
+      const desc = (v.Description || v.description || '').toLowerCase();
+      const matchesSearch = !q || name.includes(q) || desc.includes(q);
+
+      const isActive = v.IsActive ?? v.isActive ?? true;
+      const matchesStatus =
+        statusFilter === 'All' ||
+        (statusFilter === 'Active' && isActive) ||
+        (statusFilter === 'Inactive' && !isActive);
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [vaccines, searchTerm, statusFilter]);
 
   return (
-    <div className="min-h-screen ">
-      <div className="mx-auto max-w-none space-y-5">
-        {/* Page Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-none space-y-4">
+        {/* ================= PAGE HEADER ================= */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-sky-100 p-3 text-sky-800">
-              <Syringe size={24} />
+            <div className="rounded-xl bg-[#042e41]/10 p-3 text-[#042e41]">
+              <Syringe size={22} />
             </div>
-
             <div>
-              <h1 className="text-xl font-bold text-slate-800">Vaccine Master</h1>
-              <p className="mt-1 text-sm text-slate-500">Create and manage vaccine records</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Vaccine Form */}
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-200 px-5 py-4">
-            <h2 className="font-semibold text-slate-800">Add New Vaccine</h2>
-            <p className="mt-1 text-xs text-slate-500">Enter the vaccine details below.</p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-5 p-5">
-            {error && (
-              <div
-                role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-              >
-                {error}
+              <div className="flex items-center gap-2">
+                <h1 className="text-lg font-bold text-slate-800">Vaccine Master</h1>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold border border-slate-200">
+                  {filteredVaccines.length} of {vaccines.length}
+                </span>
               </div>
-            )}
-
-            {success && (
-              <div
-                role="status"
-                className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700"
-              >
-                {success}
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="vaccineName"
-                  className="mb-2 block text-sm font-medium text-slate-700"
-                >
-                  Vaccine Name <span className="text-red-500">*</span>
-                </label>
-
-                <input
-                  id="vaccineName"
-                  type="text"
-                  value={vaccineName}
-                  onChange={(event) => setVaccineName(event.target.value)}
-                  placeholder="Enter vaccine name"
-                  maxLength={150}
-                  required
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-100"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="isActive" className="mb-2 block text-sm font-medium text-slate-700">
-                  Status
-                </label>
-
-                <select
-                  id="isActive"
-                  value={String(isActive)}
-                  onChange={(event) => setIsActive(event.target.value === 'true')}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-100"
-                >
-                  <option value="true">Active</option>
-                  <option value="false">Inactive</option>
-                </select>
-              </div>
-
-              <div className="md:col-span-2">
-                <label
-                  htmlFor="description"
-                  className="mb-2 block text-sm font-medium text-slate-700"
-                >
-                  Description
-                </label>
-
-                <textarea
-                  id="description"
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                  placeholder="Enter vaccine description"
-                  rows={3}
-                  maxLength={500}
-                  className="w-full resize-y rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-100"
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-4">
-              <button
-                type="button"
-                onClick={resetForm}
-                className="addButton rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                Reset
-              </button>
-
-              <button
-                type="submit"
-                disabled={saving}
-                className="addButton inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm"
-              >
-                <Plus size={17} />
-                {saving ? 'Saving...' : 'Save Vaccine'}
-              </button>
-            </div>
-          </form>
-        </div>
-
-        {/* Vaccine List */}
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-            <div>
-              <h2 className="font-semibold text-slate-800">Vaccine Records</h2>
-              <p className="mt-1 text-xs text-slate-500">
-                {filteredVaccines.length} record(s) displayed
+              <p className="text-xs text-slate-500 mt-0.5">
+                Manage company-wide vaccination catalog and records
               </p>
             </div>
+          </div>
 
-            <div className="relative w-full sm:w-72">
+          {/* Right Side Controls */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Search Input */}
+            <div className="relative w-full sm:w-64">
               <Search
-                size={17}
+                size={14}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
               />
               <input
                 type="text"
                 value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Search vaccine..."
-                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-100"
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search vaccine name or description..."
+                className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-8 pr-8 text-xs outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]"
               />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                >
+                  <X size={12} />
+                </button>
+              )}
             </div>
-          </div>
 
-          <div className="overflow-auto max-h-[285px]">
-            <table className="w-full min-w-[650px] border-collapse text-left text-sm">
-              <thead className="bg-slate-100 text-xs uppercase text-slate-600">
+            {/* Status Filter */}
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41] cursor-pointer"
+            >
+              <option value="All">All Status</option>
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+
+            {/* Refresh Button */}
+            <button
+              type="button"
+              onClick={fetchVaccines}
+              disabled={loading}
+              title="Refresh vaccine list"
+              className="p-2 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            </button>
+
+            {/* Add New Vaccine Button */}
+            <button
+              type="button"
+              onClick={handleOpenAddModal}
+              className="addButton inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold shadow-xs transition cursor-pointer whitespace-nowrap"
+            >
+              <Plus size={15} />
+              Add New Vaccine
+            </button>
+          </div>
+        </div>
+
+        {/* Error Alert */}
+        {errorMessage && (
+          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertCircle size={15} className="shrink-0 text-red-600" />
+              <span>{errorMessage}</span>
+            </div>
+            <button
+              type="button"
+              onClick={fetchVaccines}
+              className="text-xs font-semibold text-red-800 hover:underline"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {/* ================= VACCINE LIST TABLE ================= */}
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+          <div className="overflow-x-auto max-h-[calc(100vh-250px)]">
+            <table className="w-full min-w-[700px] border-collapse text-left text-xs">
+              <thead className="sticky top-0 z-10 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-600 border-b border-slate-200">
                 <tr>
-                  <th className="border-b border-slate-200 px-4 py-3">S.No.</th>
-                  <th className="border-b border-slate-200 px-4 py-3">Vaccine Name</th>
-                  <th className="border-b border-slate-200 px-4 py-3">Description</th>
-                  <th className="border-b border-slate-200 px-4 py-3">Status</th>
-                  <th className="border-b border-slate-200 px-4 py-3">Created By</th>
-                  <th className="border-b border-slate-200 px-4 py-3">Created Date</th>
+                  <th className="px-4 py-3 font-semibold">S.No.</th>
+                  <th className="px-4 py-3 font-semibold">Vaccine Name</th>
+                  <th className="px-4 py-3 font-semibold">Description</th>
+                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3 font-semibold">Created By</th>
+                  <th className="px-4 py-3 font-semibold">Created Date</th>
+                  <th className="px-4 py-3 font-semibold text-right">Action</th>
                 </tr>
               </thead>
 
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-slate-500">
-                      Loading vaccine records...
+                    <td colSpan={7} className="px-4 py-16 text-center text-slate-500">
+                      <div className="flex flex-col items-center justify-center gap-2">
+                        <div className="w-6 h-6 border-2 border-[#042e41] border-t-transparent rounded-full animate-spin" />
+                        <span className="text-xs font-medium">Loading vaccine records...</span>
+                      </div>
                     </td>
                   </tr>
                 ) : filteredVaccines.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-slate-500">
-                      No vaccine records found.
+                    <td colSpan={7} className="px-4 py-16 text-center text-slate-500">
+                      <div className="flex flex-col items-center justify-center gap-2">
+                        <Syringe size={28} className="text-slate-300" />
+                        <p className="text-sm font-semibold text-slate-700">No vaccine records found</p>
+                        <p className="text-xs text-slate-400">
+                          {searchTerm
+                            ? `No records match your search "${searchTerm}"`
+                            : 'Get started by adding your first vaccine.'}
+                        </p>
+                        {!searchTerm && (
+                          <button
+                            type="button"
+                            onClick={handleOpenAddModal}
+                            className="addButton mt-2 inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg"
+                          >
+                            <Plus size={13} />
+                            Add Vaccine
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ) : (
-                  filteredVaccines.map((vaccine, index) => (
-                    <tr key={vaccine.VaccineId ?? index} className="transition hover:bg-slate-50">
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-600">{index + 1}</td>
+                  filteredVaccines.map((vaccine, index) => {
+                    const vacId = vaccine.VaccineId ?? vaccine.vaccineId ?? index;
+                    const vacName = vaccine.VaccineName || vaccine.vaccineName || '-';
+                    const vacDesc = vaccine.Description || vaccine.description || '-';
+                    const vacIsActive = vaccine.IsActive ?? vaccine.isActive ?? true;
+                    const createdBy =
+                      vaccine.CreatedByEmployeeName ||
+                      vaccine.CreatedByName ||
+                      vaccine.createdByName ||
+                      '-';
+                    const createdDate = vaccine.CreatedDate || vaccine.createdDate;
 
-                      <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-800">
-                        {vaccine.VaccineName || '-'}
-                      </td>
+                    return (
+                      <tr
+                        key={vacId}
+                        className="transition hover:bg-slate-50/80"
+                      >
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-500 font-mono">
+                          {index + 1}
+                        </td>
 
-                      <td className="max-w-xs px-4 py-3 text-slate-600">
-                        {vaccine.Description || '-'}
-                      </td>
+                        <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-800">
+                          <div className="flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full bg-yellow-500" />
+                            {vacName}
+                          </div>
+                        </td>
 
-                      <td className="px-4 py-3">
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
-                            vaccine.IsActive
-                              ? 'bg-green-100 text-green-700'
-                              : 'bg-slate-100 text-slate-600'
-                          }`}
-                        >
-                          {vaccine.IsActive ? 'Active' : 'Inactive'}
-                        </span>
-                      </td>
+                        <td className="max-w-xs px-4 py-3 text-slate-600 line-clamp-2">
+                          {vacDesc}
+                        </td>
 
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-600">
-                        {vaccine.CreatedByEmployeeName || vaccine.CreatedByName || '-'}
-                      </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                              vacIsActive
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : 'bg-slate-100 text-slate-600 border border-slate-200'
+                            }`}
+                          >
+                            {vacIsActive ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
 
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-600">
-                        {vaccine.CreatedDate
-                          ? new Date(vaccine.CreatedDate).toLocaleDateString('en-IN')
-                          : '-'}
-                      </td>
-                    </tr>
-                  ))
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                          {createdBy}
+                        </td>
+
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-600 font-mono text-[11px]">
+                          {createdDate
+                            ? new Date(createdDate).toLocaleDateString('en-IN', {
+                                day: '2-digit',
+                                month: 'short',
+                                year: 'numeric',
+                              })
+                            : '-'}
+                        </td>
+
+                        <td className="whitespace-nowrap px-4 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditModal(vaccine)}
+                            className="p-1.5 rounded-md text-slate-600 hover:text-[#042e41] hover:bg-slate-100 transition cursor-pointer"
+                            title="Edit Vaccine"
+                          >
+                            <Edit2 size={13} />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
           </div>
         </div>
       </div>
+
+      {/* ================= ADD / EDIT VACCINE MODAL ================= */}
+      <Modal
+        isOpen={addModalOpen}
+        onClose={handleCloseModal}
+        title={editVaccineData ? 'Edit Vaccine' : 'Add New Vaccine'}
+        subtitle="Configure vaccine details for employee health and immunization records"
+        maxWidth="max-w-xl"
+      >
+        <AddNewVaccine
+          editData={editVaccineData}
+          onClose={handleCloseModal}
+          onSuccess={handleSaveSuccess}
+        />
+      </Modal>
     </div>
   );
 };
