@@ -24,7 +24,7 @@ const EmployeeAdvancePayment = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-2 sm:p-3 lg:p-4">
+    <div className="min-h-screen bg-slate-50 p-1 sm:p-0 ">
       <AdvancePageHeader
         onNewRequest={handleNewRequest}
         selectedDepartment={selectedDepartment}

@@ -32,6 +32,7 @@ import AdvancePaymentPendingRequest from '../../AdvancePayment/AdvancePaymentPen
 import AdvancePaymentApprovedRequest from '../../AdvancePayment/AdvancePaymentApprovedRequest.jsx';
 import AssetManagement from '../../AssetManagement/AssetManagement.jsx';
 import ExpenseMaster from '../../ExpenseMaster/ExpenseMaster.jsx';
+import TrainingMaster from '../../TrainingMaster/TrainingMaster.jsx';
 
 function Router() {
   return (
@@ -71,6 +72,7 @@ function Router() {
         <Route path='/advance-paymen/approved-request' element={<AdvancePaymentApprovedRequest/>}/>
         <Route path='/asset-management' element={<AssetManagement/>}/>
         <Route path='/expense-master' element={<ExpenseMaster/>}/>
+        <Route path='/training-master' element={<TrainingMaster/>}/>
         
         {/* Redirect Kaizen paths and any unauthorized or undefined routes to HRMS new admin dashboard */}
         <Route path="*" element={<Navigate to="/new-admin-dashboard" replace />} />

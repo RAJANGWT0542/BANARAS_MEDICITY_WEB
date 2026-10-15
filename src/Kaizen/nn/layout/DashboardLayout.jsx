@@ -7,7 +7,7 @@ const DashboardLayout = ({ children }) => {
       <Sidebar />
 
       {/* Main Content */}
-      <main className="ml-56 min-h-screen">
+      <main className="ml-56 min-h-screen ">
         {children}
       </main>
     </div>

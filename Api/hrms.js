@@ -1316,3 +1316,13 @@ export const saveVaccineApi = async (payload) => {
   return response.data;
 };
 
+
+export const TrainingModel = async (payload) => {
+  const response = await axiosInstance.post(
+    "TrainingContentModule/SaveUpdateTrainingPlan",
+    payload
+  );
+
+  return response.data;
+};
+

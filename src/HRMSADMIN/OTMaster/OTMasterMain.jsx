@@ -49,7 +49,7 @@ const OvertimePayCalculation = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-3 sm:p-4 lg:p-5">
+    <div className="min-h-screen bg-slate-50 p-1 sm:p-0">
       <div className="mx-auto max-w-[1600px]">
         {/* Page Header */}
         <OTPageHeader />
@@ -60,23 +60,23 @@ const OvertimePayCalculation = () => {
           setActiveTab={setActiveTab}
         />
 
-        {/* OT Settings tab */}
-{activeTab === "OT Settings" ? (
-  <div className="mt-3">
-    <OTRuleSettings />
-  </div>
-) : activeTab === "OT Summary" ? (
-  <div className="mt-3 max-w-2xl">
-    <OTSummary filters={filters} />
-  </div>
-) : activeTab === "OT Approval" ? (
-  <div className="mt-3">
-    <EmployeeOTCalculation
-      filters={filters}
-      approvalOnly={true}
-    />
-  </div>
-) : (
+              {/* OT Settings tab */}
+      {activeTab === "OT Settings" ? (
+        <div className="mt-3">
+          <OTRuleSettings />
+        </div>
+      ) : activeTab === "OT Summary" ? (
+        <div className="mt-3 max-w-2xl">
+          <OTSummary filters={filters} />
+        </div>
+      ) : activeTab === "OT Approval" ? (
+        <div className="mt-3">
+          <EmployeeOTCalculation
+            filters={filters}
+            approvalOnly={true}
+          />
+        </div>
+      ) : (
 
           <>
 

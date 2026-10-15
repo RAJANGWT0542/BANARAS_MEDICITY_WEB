@@ -556,7 +556,8 @@ const NewInterview = () => {
   }, [backId, navigate]);
 
   return (
-    <div className="min-h-screen">
+    
+    <div className="min-h-screen ">
       <div className="mx-auto max-w-[1500px]">
         {/* Top Header Bar with Back Button */}
        { backId &&<button

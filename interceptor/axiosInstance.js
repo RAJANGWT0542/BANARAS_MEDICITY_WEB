@@ -16,7 +16,7 @@ const axiosInstance = axios.create({
   timeout: 30000,
 });
 
-// 🔹 Request interceptor — attach token automatically
+//  Request interceptor — attach token automatically
 axiosInstance.interceptors.request.use(
   (config) => {
     const token =

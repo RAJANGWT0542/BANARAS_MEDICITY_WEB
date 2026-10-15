@@ -323,7 +323,7 @@ const VaccineMaster = () => {
         onClose={handleCloseModal}
         title={editVaccineData ? 'Edit Vaccine' : 'Add New Vaccine'}
         subtitle="Configure vaccine details for employee health and immunization records"
-        maxWidth="max-w-xl"
+        maxWidth="max-w-xl"wh
       >
         <AddNewVaccine
           editData={editVaccineData}

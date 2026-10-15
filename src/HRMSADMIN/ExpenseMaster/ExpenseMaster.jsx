@@ -228,7 +228,7 @@ function ExpenseMaster() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f7f9] p-4 sm:p-5">
+    <div className="min-h-screen bg-[#f4f7f9] p-1 sm:p-0">
 
       {/* Page Header */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">

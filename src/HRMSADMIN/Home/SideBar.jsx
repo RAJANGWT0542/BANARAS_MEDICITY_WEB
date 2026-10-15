@@ -22,6 +22,7 @@ import {
   FiClipboard,
   FiCreditCard,
   FiPackage,
+  FiBookOpen,
 } from 'react-icons/fi';
 import { useAuth } from '../../../hook/AuthContext.jsx';
 import {
@@ -177,6 +178,12 @@ export const MENU_ITEMS = [
     icon: FiFileText,
     path: '/expense-master',
   },
+  {
+    id: 'Training Master',
+    name: 'Training Master',
+    icon: FiBookOpen,
+    path: '/training-master',
+  },
 ];
 
 
@@ -211,6 +218,12 @@ const MENU_SECTIONS = [
       'Asset Management',
     ],
   },
+  {
+  title: "LEARNING & DEVELOPMENT",
+  items: [
+    "Training Master",
+  ],
+},
 ];
 
 function SideBar({ isCollapsed, setIsCollapsed }) {

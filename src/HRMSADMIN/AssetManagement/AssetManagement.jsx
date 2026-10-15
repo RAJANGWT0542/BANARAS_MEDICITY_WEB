@@ -360,7 +360,7 @@ export default function AssetManagement() {
   // 9. Render dashboard.
   // --------------------------------------------------
   return (
-    <div className="min-h-screen bg-[#f5f7fa] p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-[#f5f7fa] p-1 sm:p-0">
       <div className="mx-auto max-w-[1600px] space-y-6">
 
         {/* Page heading */}

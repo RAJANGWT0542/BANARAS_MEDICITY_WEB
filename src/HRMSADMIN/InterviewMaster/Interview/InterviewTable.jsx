@@ -222,7 +222,7 @@ const InterviewTable = ({ candidates, onRefresh }) => {
   }
 
   return (
-    <div className="overflow-hidden rounded-lg bg-white shadow-sm">
+    <div className="overflow-hidden rounded-lg bg-white shadow-sm ">
       <div className="overflow-x-auto ">
         <table className="w-full min-w-[950px] border-collapse text-sm">
           {/* Table Header */}
