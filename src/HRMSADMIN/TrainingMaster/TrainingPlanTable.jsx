@@ -4,11 +4,12 @@ import {
   FiEye,
   FiEdit2,
   FiTrash2,
+  FiPrinter,
 } from "react-icons/fi";
 import { FiCheck, FiClock, FiChevronDown, FiChevronUp } from "react-icons/fi";
 import { useState } from "react";
 
-function TrainingPlanTable({ trainings = [], onEdit, onDelete, onStatusChange,}) {
+function TrainingPlanTable({ trainings = [], onEdit, onDelete, onStatusChange,onDownloadCertificate,}) {
 
   const [openStatusId, setOpenStatusId] = useState(null);
 
@@ -34,6 +35,9 @@ function TrainingPlanTable({ trainings = [], onEdit, onDelete, onStatusChange,})
 
     return typeColors[type] || "bg-gray-100 text-gray-700";
   }
+
+
+
 
   return (
     <div className="h-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
@@ -169,36 +173,54 @@ function TrainingPlanTable({ trainings = [], onEdit, onDelete, onStatusChange,})
   </div>
 </td>
 
-                  <td className="px-3 py-3">
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        title="View training"
-                        onClick={() => onEdit?.(item)}
-                        className="rounded-md p-1.5 text-gray-500 hover:bg-[#e5eef2] hover:text-[#042e41]"
-                      >
-                        <FiEye size={15} />
-                      </button>
+                
+<td className="px-3 py-3">
+  <div className="flex items-center gap-1.5">
+    {/* View */}
+    <button
+      type="button"
+      title="View training"
+      onClick={() => onEdit?.(item)}
+      className="rounded-md p-1.5 text-gray-500 hover:bg-[#e5eef2] hover:text-[#042e41]"
+    >
+      <FiEye size={15} />
+    </button>
 
-                      <button
-                        type="button"
-                        title="Edit training"
-                        onClick={() => onEdit?.(item)}
-                        className="rounded-md p-1.5 text-gray-500 hover:bg-[#e5eef2] hover:text-[#042e41]"
-                      >
-                        <FiEdit2 size={15} />
-                      </button>
+    {/* Edit */}
+    <button
+      type="button"
+      title="Edit training"
+      onClick={() => onEdit?.(item)}
+      className="rounded-md p-1.5 text-gray-500 hover:bg-[#e5eef2] hover:text-[#042e41]"
+    >
+      <FiEdit2 size={15} />
+    </button>
 
-                      <button
-                        type="button"
-                        title="Delete training"
-                        onClick={() => onDelete?.(item.id)}
-                        className="rounded-md p-1.5 text-red-500 hover:bg-red-50"
-                      >
-                        <FiTrash2 size={15} />
-                      </button>
-                    </div>
-                  </td>
+    {/* Print - only for Approved training */}
+ {item.status === "Approved" && (
+  <button
+    type="button"
+    title="Print Certificate"
+    onClick={() => onDownloadCertificate?.(item)}
+    className="rounded-md p-1.5 text-green-600 hover:bg-green-50 hover:text-green-800"
+  >
+    <FiPrinter size={15} />
+  </button>
+)}
+
+    {/* Delete */}
+    <button
+      type="button"
+      title="Delete training"
+      onClick={() => onDelete?.(item.id)}
+      className="rounded-md p-1.5 text-red-500 hover:bg-red-50"
+    >
+      <FiTrash2 size={15} />
+    </button>
+  </div>
+</td>
+
+
                 </tr>
               ))
             ) : (

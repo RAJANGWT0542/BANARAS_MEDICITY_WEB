@@ -16,6 +16,7 @@ import Modal from "../../components/Modal";
 import NewEmployeeTrainingForm from "./NewEmployeeTrainingForm";
 import { getTrainingPlansApi, updateTrainingPlanApprovalApi } from "../../../Api/hrms";
 import { useAuth } from "../../../hook/AuthContext";
+import TrainingCertificate from "./TrainingCertificate/TrainingCertificate";
 
 function TrainingMaster() {
   const [trainings, setTrainings] = useState([]);
@@ -27,6 +28,7 @@ function TrainingMaster() {
   const [trainer, setTrainer] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [selectedTraining, setSelectedTraining] = useState(null);
+  const [selectedCertificate, setSelectedCertificate] = useState(null);
 
   const [newEmployeeModalOpen, setNewEmployeeModalOpen] = useState(false);
   const [existingEmployeeModalOpen, setExistingEmployeeModalOpen] = useState(false);
@@ -185,6 +187,11 @@ const handleStatusChange = async (planId, status) => {
   }
 };
 
+const handlePrintCertificate = (training) => {
+    console.log("Selected training:", training);
+  setSelectedCertificate(training);
+};
+
   return (
     <div className="min-h-screen bg-[#f4f7f9] p-1 sm:p-0">
 
@@ -275,13 +282,22 @@ const handleStatusChange = async (planId, status) => {
             onEdit={handleEditTraining}
             onDelete={handleDeleteTraining}
             onStatusChange={handleStatusChange}
+            onDownloadCertificate={handlePrintCertificate}
           />
+
         </div>
 
         <div className="min-w-0 2xl:col-span-5">
           <TrainingCalendar trainings={filteredTrainings} />
         </div>
       </div>
+
+  {selectedCertificate && (
+      <TrainingCertificate
+        certificateData={selectedCertificate}
+        onDownloaded={() => setSelectedCertificate(null)}
+      />
+    )}
 
       {/* Charts */}
       <div className="mt-4">

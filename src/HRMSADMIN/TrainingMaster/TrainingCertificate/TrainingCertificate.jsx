@@ -12,6 +12,9 @@ import {
   Award,
 } from "lucide-react";
 
+import { useEffect, useRef } from "react";
+import html2pdf from "html2pdf.js";
+
 const certificateData = {
   certificateNo: "GWT/TRN/2026/001",
   traineeName: "Vishal Maurya",
@@ -43,11 +46,87 @@ const formatDate = (date) => {
   });
 };
 
-const TrainingCertificate = () => {
-  const data = certificateData;
+const TrainingCertificate = ({ certificateData, onDownloaded }) => {
+   const certificateRef = useRef(null);
+
+
+   if (!certificateData) {
+    return (
+      <div className="p-6 text-center text-gray-500">
+        Please select an approved training from Training Master
+        to generate a certificate.
+      </div>
+    );
+  }
+
+  const data = {
+       certificateNo:
+      certificateData.certificateNo ||
+      `GWT/TRN/${certificateData.id || "001"}`,
+    traineeName:
+      certificateData.traineeName ||
+      certificateData.employeeName ||
+      "Training Participant",
+    trainingTitle: certificateData.title || "Training",
+    modules: certificateData.modules || [],
+    startDate: certificateData.startDate,
+    endDate: certificateData.endDate,
+    durationDays: certificateData.durationDays || "-",
+    durationHours: certificateData.durationHours || "-",
+    trainerName: certificateData.trainer || "-",
+    trainerDesignation: certificateData.trainerDesignation || "Trainer",
+    trainingMode: certificateData.mode || "-",
+    issueDate: new Date().toISOString().slice(0, 10),
+    hrHeadName: certificateData.hrHeadName || "HR Head",
+    authorizedSignatory:
+      certificateData.authorizedSignatory || "Authorized Signatory",
+  };
+
+useEffect(() => {
+  if (!certificateRef.current) return;
+
+  const downloadCertificate = async () => {
+    try {
+      await html2pdf()
+        .set({
+          margin: 0,
+          filename: `Training_Certificate_${data.certificateNo}.pdf`,
+          image: { type: "jpeg", quality: 0.98 },
+          html2canvas: {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: "#ffffff",
+          },
+          jsPDF: {
+            unit: "mm",
+            format: "a4",
+            orientation: "landscape",
+          },
+        })
+        .from(certificateRef.current)
+        .save();
+
+      onDownloaded?.();
+    } catch (error) {
+      console.error("Certificate download failed:", error);
+    }
+  };
+
+  downloadCertificate();
+}, [certificateData, onDownloaded]);
+
 
   return (
-    <div className="tc-page min-h-screen bg-gray-100 p-6">
+    // <div className="tc-page min-h-screen bg-gray-100 p-6">
+    <div
+  style={{
+    position: "fixed",
+    left: "-10000px",
+    top: 0,
+    width: "1122px",
+    background: "#ffffff",
+  }}
+>
       
 <style>{`
   * {
@@ -849,20 +928,11 @@ const TrainingCertificate = () => {
             Preview and generate employee training certificates.
           </p>
         </div>
-
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="flex items-center gap-2 rounded-lg bg-[#042e41] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#06435d]"
-        >
-          <FileBadge size={18} />
-          Print / Save PDF
-        </button>
       </div>
 
       {/* CERTIFICATE PREVIEW */}
       <div className="tc-preview-wrapper overflow-x-auto p-2">
-        <article className="tc-certificate">
+        <article className="tc-certificate" ref={certificateRef}>
           <div className="tc-inner">
             {/* HEADER */}
             <header className="tc-header">

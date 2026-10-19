@@ -33,7 +33,7 @@ import AdvancePaymentApprovedRequest from '../../AdvancePayment/AdvancePaymentAp
 import AssetManagement from '../../AssetManagement/AssetManagement.jsx';
 import ExpenseMaster from '../../ExpenseMaster/ExpenseMaster.jsx';
 import TrainingMaster from '../../TrainingMaster/TrainingMaster.jsx';
-import TrainingCertificate from '../../TrainingCertificate/TrainingCertificate.jsx';
+import TrainingCertificate from '../../TrainingMaster/TrainingCertificate/TrainingCertificate.jsx';
 
 function Router() {
   return (
