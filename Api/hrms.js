@@ -1393,3 +1393,21 @@ export const updateTrainingPlanApprovalApi = async (payload) => {
     throw error;
   }
 };
+
+
+export const AddTrainingContentModuleApi = async (payload) => {
+  try {
+    const response = await axiosInstance.post(
+      `TrainingContentModule/SaveTrainingContentModule`,
+      payload
+    );
+
+    return response.data;
+  } catch (error) {
+    console.error(
+      "Update Training Approval API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};

@@ -34,10 +34,6 @@ function TrainingMaster() {
   const {user}= useAuth()
 
 
-console.log("ye userhai",user);
-
-
-
   const userId = Number(user?.UserId)
   // Filter training records
   const filteredTrainings = trainings.filter((item) => {
@@ -81,7 +77,7 @@ console.log("ye userhai",user);
     ? Math.round((completedTrainings / plannedTrainings) * 100)
     : 0;
 
-  // Open form for a new training
+ 
   function handleAddTraining() {
     setSelectedTraining(null);
     setFormOpen(true);
@@ -178,8 +174,6 @@ const handleStatusChange = async (planId, status) => {
       approvedBy: userId,
     };
 
-    console.log("Sending Payload:", payload);
-
     const response = await updateTrainingPlanApprovalApi(payload);
 
     console.log("API Response:", response);
@@ -208,7 +202,7 @@ const handleStatusChange = async (planId, status) => {
 
         <div className="flex flex-wrap gap-2">
 
-    <button
+       <button
             type="button"
             onClick={() => setNewEmployeeModalOpen(true)}
             className="flex items-center gap-2 rounded-lg bg-[#042e41] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#06445e]"
@@ -344,7 +338,6 @@ const handleStatusChange = async (planId, status) => {
     </div>
   </div>
 </Modal>
-
 
 <Modal
   isOpen={newEmployeeModalOpen}

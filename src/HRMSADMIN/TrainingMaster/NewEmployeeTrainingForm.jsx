@@ -8,10 +8,12 @@ import {
 } from "react-icons/fi";
 
 import TrainingPlanDetails from "./TrainingPlanDetails";
-import { GetTrainingContentModulesApi, TrainingModel, getTrainingTileMasterApi } from "../../../Api/hrms";
+import { AddTrainingContentModuleApi, GetTrainingContentModulesApi, TrainingModel, getTrainingTileMasterApi } from "../../../Api/hrms";
 import { useAuth } from '../../../hook/AuthContext';
 import { getAllEmployeeListApi } from '../../../Api/hrms';
-
+import { Plus } from "lucide-react";
+import Modal from "../../components/Modal";
+import { toast } from 'react-toastify';
 
 const initialFormData = {
   trainingTitle: "",
@@ -67,77 +69,113 @@ function NewEmployeeTrainingForm({
   const [trainingTitles, setTrainingTitles] = useState([]);
   const [employeeList, setEmployeeList] = useState(employees);
   const [Contentmodules, setContentModules] = useState([]);
- 
+  const [isAddModuleOpen, setIsAddModuleOpen] = useState(false);
+  const [isSavingModule, setIsSavingModule] = useState(false);
+
+  const [newModule, setNewModule] = useState({
+    moduleTopic: "",
+    description: "",
+  });  
+  
   const { user } = useAuth();
 
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
   const userId = user?.UserId;
 
-// const fetchEmployees = async () => {
-//   try {
-//     const payload = {
-//       companyId: Number(companyId),
-//       branchId: Number(branchId),
-//     };
-
-//     const response = await getAllEmployeeListApi(payload);
-
-//     if (response?.status === 1) {
-//       setEmployeeList(response.data || []);
-//       console.log("Employee List:", response.data);
-//     } else {
-//       setEmployeeList([]);
-//     }
-//   } catch (error) {
-//     console.error("Failed to fetch employees:", error);
-//     setEmployeeList([]);
-//   }
-// };
 
 
-  
-useEffect(() => {
-  if (!companyId || !branchId) return;
+  const handleSaveNewModule = async () => {
+  if (!newModule.moduleTopic.trim()) {
+    toast.error("Please enter the module name.");
+    return;
+  }
 
-  const fetchContentModules = async () => {
-    try {
-      const response = await GetTrainingContentModulesApi(
-        companyId,
-        branchId
-      );
-
-      console.log("Training Content Modules:", response);
-
-      if (response?.status === 1) {
-        setContentModules(response.data || []);
-      } else {
-        setContentModules([]);
-      }
-    } catch (error) {
-      console.error("Error fetching training modules:", error);
-      setContentModules([]);
-    }
+  const payload = {
+    moduleId: 0,
+    moduleTopic: newModule.moduleTopic.trim(),
+    description: newModule.description.trim(),
+    companyId: Number(companyId),
+    branchId: Number(branchId),
+    createdBy: Number(userId),
   };
 
+  try {
+    setIsSavingModule(true);
+
+    await AddTrainingContentModuleApi(payload);
+
+    toast.success("Training module added successfully!");
+    
+    await fetchContentModules();
+
+    setIsAddModuleOpen(false);
+
+    setNewModule({
+      moduleTopic: "",
+      description: "",
+    });
+
+    // Call your existing GET API here to refresh Contentmodules.
+    // Use the actual GET function name from your component.
+  } catch (error) {
+    toast.error("Add Training Module Error:", error);
+
+    toast.error(
+      error.response?.data?.message ||
+        "Failed to add training module."
+    );
+  } finally {
+    setIsSavingModule(false);
+  }
+};
+
+const handleAddModule = () => {
+  setNewModule({
+    moduleTopic: "",
+    description: "",
+  });
+
+  setIsAddModuleOpen(true);
+};
+
+
+const fetchContentModules = async () => {
+  if (!companyId || !branchId) return;
+
+  try {
+    const response = await GetTrainingContentModulesApi(
+      companyId,
+      branchId
+    );
+
+    if (response?.status === 1) {
+      setContentModules(response.data || []);
+    } else {
+      setContentModules([]);
+    }
+  } catch (error) {
+    toast.error("Error fetching training modules:", error);
+    setContentModules([]);
+  }
+};
+
+useEffect(() => {
   fetchContentModules();
 }, [companyId, branchId]);
-
-
 
   useEffect(() => {
   const fetchTrainingTitles = async () => {
     try {
       const response = await getTrainingTileMasterApi();
 
-      console.log("ye response hai:",response);
       if (response?.status === 1 && Array.isArray(response.data)) {
         setTrainingTitles(response.data);
       } else {
         setTrainingTitles([]);
       }
     } catch (error) {
-      console.error("Training titles API Error:", error);
+      toast.error("Training titles API Error:", error);
       setTrainingTitles([]);
     }
   };
@@ -158,8 +196,7 @@ useEffect(() => {
         companyId,
         branchId,
       });
-      console.log("all employee data are here",response);
-      
+    
       const employeeData = Array.isArray(response?.data)
         ? response.data
         : Array.isArray(response?.data?.data)
@@ -177,7 +214,7 @@ useEffect(() => {
       }
     } catch (error) {
       if (!cancelled) {
-        console.error("All Employee List API Error:", error);
+        toast.error("All Employee List API Error:", error);
         setEmployeeList([]);
       }
     }
@@ -388,6 +425,7 @@ useEffect(() => {
     }
   }
 
+
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
 
@@ -520,159 +558,246 @@ useEffect(() => {
           />
 
       {/* Training modules */}
-      <section className="overflow-hidden rounded-lg border border-gray-200 bg-white">
-        <div className="flex items-center justify-between gap-3 border-b border-gray-200 p-3">
+          <section className="overflow-hidden rounded-lg border border-gray-200 bg-white">
+        {/* Header: Title and Add Module Button */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 p-3">
           <h3 className="font-bold text-[#042e41]">
             Training Content / Modules
           </h3>
 
-<select
-  value={modules[0]?.trainingModuleId || ""}
-  onChange={(event) => {
-    const selectedModule = Contentmodules.find(
-      (item) => item.ModuleId === Number(event.target.value)
-    );
+          <button
+            type="button"
+            onClick={handleAddModule}
+            className="addButton inline-flex items-center gap-2 rounded-lg bg-[#042e41] px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-[#06445c] focus:outline-none focus:ring-2 focus:ring-[#042e41] focus:ring-offset-2"
+          >
+            <Plus size={18} />
+            Add Module
+          </button>
+        </div>
 
-    if (!selectedModule) {
-      setModules([]);
-      return;
-    }
 
-    const selectedTrainer = employeeList.find(
-      (employee) =>
-        Number(employee.EmployeeId) === Number(formData.trainerEmployeeId)
-    );
-
-    setModules([
-      {
-        trainingModuleId: selectedModule.ModuleId,
-        moduleTopic: selectedModule.ModuleTopic,
-        description: selectedModule.Description || "",
-        durationHours: 1,
-        trainerName: selectedTrainer?.EmployeeName || "",
-        trainerEmployeeId: Number(formData.trainerEmployeeId || 0),
-        traineeEmployeeId: 0,
-        employeeName: "",
-        isExisting: true,
-        displayOrder: 1,
-      },
-    ]);
-  }}
-  className={inputClass}
+<Modal
+  isOpen={isAddModuleOpen}
+  onClose={() => setIsAddModuleOpen(false)}
+  title="Add Training Module"
+  subtitle="Add a new reusable training content module"
+  maxWidth="max-w-xl"
 >
-  <option value="">Select Training Module</option>
+  <div className="space-y-4">
+    <div>
+      <label className="mb-1 block text-sm font-medium text-[#042e41]">
+        Module / Topic <span className="text-red-500">*</span>
+      </label>
 
-  {Contentmodules.map((item) => (
-    <option key={item.ModuleId} value={item.ModuleId}>
-      {item.ModuleTopic}
-    </option>
-  ))}
-</select>
+      <input
+        type="text"
+        value={newModule.moduleTopic}
+        onChange={(e) =>
+          setNewModule((prev) => ({
+            ...prev,
+            moduleTopic: e.target.value,
+          }))
+        }
+        placeholder="Enter module name"
+        className={inputClass}
+      />
+    </div>
 
-        </div>
+    <div>
+      <label className="mb-1 block text-sm font-medium text-[#042e41]">
+        Description
+      </label>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[650px] text-left text-xs">
-            <thead className="bg-[#e5eef2] text-[#042e41]">
-              <tr>
-                <th className="p-3">#</th>
-                <th className="p-3">Module / Topic</th>
-                <th className="p-3">Description</th>
-                <th className="p-3">Trainer Name</th>
-                <th className="p-3">Duration (Hours)</th>
-                <th className="p-3">Action</th>
-              </tr>
-            </thead>
+      <textarea
+        value={newModule.description}
+        onChange={(e) =>
+          setNewModule((prev) => ({
+            ...prev,
+            description: e.target.value,
+          }))
+        }
+        placeholder="Enter module description"
+        rows={3}
+        className={inputClass}
+      />
+    </div>
 
-         
-<tbody className="divide-y divide-gray-100">
-  {modules.map((module, index) => (
-    <tr key={index}>
-      <td className="p-2">{index + 1}</td>
-
-      {/* Selected Training Module */}
-      <td className="p-2">
-        <span className="font-medium text-gray-800">
-          {module.moduleTopic}
-        </span>
-      </td>
-
-      {/* Description */}
-      <td className="p-2">
-        <input
-          value={module.description || ""}
-          onChange={(event) =>
-            handleModuleChange(
-              index,
-              "description",
-              event.target.value
-            )
-          }
-          placeholder="Description"
-          className={inputClass}
-        />
-      </td>
-
-<td className="p-2">
-  <input
-    type="text"
-    value={module.trainerName || ""}
-    onChange={(event) =>
-      handleModuleChange(index, "trainerName", event.target.value)
-    }
-    placeholder="Trainer name"
-    className={inputClass}
-  />
-</td>
-
-
-      {/* Duration */}
-      <td className="p-2">
-        <input
-          type="number"
-          min="0"
-          value={module.durationHours}
-          onChange={(event) =>
-            handleModuleChange(
-              index,
-              "durationHours",
-              event.target.value
-            )
-          }
-          className={inputClass}
-        />
-      </td>
-
-      {/* Delete Button */}
-      <td className="p-2">
-        <button
-          type="button"
-          onClick={() => handleDeleteModule(index)}
-          className="rounded p-2 text-red-500 hover:bg-red-50"
-          title="Delete module"
-        >
-          <FiTrash2 size={16} />
-        </button>
-      </td>
-    </tr>
-  ))}
-
-  {modules.length === 0 && (
-    <tr>
-      <td
-        colSpan={6}
-        className="p-5 text-center text-gray-500"
+    <div className="flex justify-end gap-3 border-t border-gray-200 pt-4">
+      <button
+        type="button"
+        onClick={() => setIsAddModuleOpen(false)}
+        disabled={isSavingModule}
+        className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
       >
-        Select a training module from the dropdown above.
-      </td>
-    </tr>
-  )}
-</tbody>
+        Cancel
+      </button>
+
+      <button
+        type="button"
+        onClick={handleSaveNewModule}
+        disabled={isSavingModule}
+        className="rounded-lg bg-[#042e41] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#06445c] disabled:opacity-60"
+      >
+        {isSavingModule ? "Saving..." : "Save Module"}
+      </button>
+    </div>
+  </div>
+</Modal>
 
 
-          </table>
-        </div>
-      </section>
+  {/* Training Module Dropdown */}
+  <div className="border-b border-gray-100 p-3">
+    <select
+      value={modules[0]?.trainingModuleId || ""}
+      onChange={(event) => {
+        const selectedModule = Contentmodules.find(
+          (item) => item.ModuleId === Number(event.target.value)
+        );
+
+        if (!selectedModule) {
+          setModules([]);
+          return;
+        }
+
+        const selectedTrainer = employeeList.find(
+          (employee) =>
+            Number(employee.EmployeeId) ===
+            Number(formData.trainerEmployeeId)
+        );
+
+        setModules([
+          {
+            trainingModuleId: selectedModule.ModuleId,
+            moduleTopic: selectedModule.ModuleTopic,
+            description: selectedModule.Description || "",
+            durationHours: 1,
+            trainerName: selectedTrainer?.EmployeeName || "",
+            trainerEmployeeId: Number(formData.trainerEmployeeId || 0),
+            traineeEmployeeId: 0,
+            employeeName: "",
+            isExisting: true,
+            displayOrder: 1,
+          },
+        ]);
+      }}
+      className={inputClass}
+    >
+      <option value="">Select Training Module</option>
+
+      {Contentmodules.map((item) => (
+        <option key={item.ModuleId} value={item.ModuleId}>
+          {item.ModuleTopic}
+        </option>
+      ))}
+    </select>
+  </div>
+
+  {/* Training Modules Table */}
+  <div className="overflow-x-auto">
+    <table className="w-full min-w-[650px] text-left text-xs">
+      <thead className="bg-[#e5eef2] text-[#042e41]">
+        <tr>
+          <th className="p-3">#</th>
+          <th className="p-3">Module / Topic</th>
+          <th className="p-3">Description</th>
+          <th className="p-3">Trainer Name</th>
+          <th className="p-3">Duration (Hours)</th>
+          <th className="p-3">Action</th>
+        </tr>
+      </thead>
+
+      <tbody className="divide-y divide-gray-100">
+        {modules.map((module, index) => (
+          <tr key={index}>
+            {/* Serial Number */}
+            <td className="p-2">{index + 1}</td>
+
+            {/* Module Topic */}
+            <td className="p-2">
+              <span className="font-medium text-gray-800">
+                {module.moduleTopic}
+              </span>
+            </td>
+
+            {/* Description */}
+            <td className="p-2">
+              <input
+                value={module.description || ""}
+                onChange={(event) =>
+                  handleModuleChange(
+                    index,
+                    "description",
+                    event.target.value
+                  )
+                }
+                placeholder="Description"
+                className={inputClass}
+              />
+            </td>
+
+            {/* Trainer Name */}
+            <td className="p-2">
+              <input
+                type="text"
+                value={module.trainerName || ""}
+                onChange={(event) =>
+                  handleModuleChange(
+                    index,
+                    "trainerName",
+                    event.target.value
+                  )
+                }
+                placeholder="Trainer name"
+                className={inputClass}
+              />
+            </td>
+
+            {/* Duration */}
+            <td className="p-2">
+              <input
+                type="number"
+                min="0"
+                value={module.durationHours}
+                onChange={(event) =>
+                  handleModuleChange(
+                    index,
+                    "durationHours",
+                    event.target.value
+                  )
+                }
+                className={inputClass}
+              />
+            </td>
+
+            {/* Delete Module */}
+            <td className="p-2">
+              <button
+                type="button"
+                onClick={() => handleDeleteModule(index)}
+                className="rounded p-2 text-red-500 transition hover:bg-red-50"
+                title="Delete module"
+                aria-label={`Delete ${module.moduleTopic}`}
+              >
+                <FiTrash2 size={16} />
+              </button>
+            </td>
+          </tr>
+        ))}
+
+        {modules.length === 0 && (
+          <tr>
+            <td
+              colSpan={6}
+              className="p-5 text-center text-gray-500"
+            >
+              Select a training module from the dropdown above.
+            </td>
+          </tr>
+        )}
+      </tbody>
+    </table>
+  </div>
+</section>
 
       {/* Additional information */}
       <section className="rounded-lg border border-gray-200 bg-white p-4">
