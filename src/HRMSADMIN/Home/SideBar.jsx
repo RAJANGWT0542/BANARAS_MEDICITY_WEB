@@ -23,6 +23,7 @@ import {
   FiCreditCard,
   FiPackage,
   FiBookOpen,
+  FiAward,
 } from 'react-icons/fi';
 import { useAuth } from '../../../hook/AuthContext.jsx';
 import {
@@ -184,6 +185,12 @@ export const MENU_ITEMS = [
     icon: FiBookOpen,
     path: '/training-master',
   },
+  {
+    id: 'Training Certificate',
+    name: 'Training Certificate',
+    icon: FiAward,
+    path: '/training-certificate',
+  },
 ];
 
 
@@ -222,6 +229,7 @@ const MENU_SECTIONS = [
   title: "LEARNING & DEVELOPMENT",
   items: [
     "Training Master",
+    "Training Certificate"
   ],
 },
 ];

@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   FiFileText,
   FiPlus,
@@ -9,8 +8,11 @@ import {
 } from "react-icons/fi";
 
 import TrainingPlanDetails from "./TrainingPlanDetails";
+import { GetTrainingContentModulesApi, TrainingModel, getTrainingTileMasterApi } from "../../../Api/hrms";
+import { useAuth } from '../../../hook/AuthContext';
+import { getAllEmployeeListApi } from '../../../Api/hrms';
 
-// Initial form values
+
 const initialFormData = {
   trainingTitle: "",
   departmentId: "",
@@ -38,11 +40,16 @@ const initialFormData = {
   remarks: "",
   postTrainingEvaluation: "",
   employeeSelectionType: "SelectEmployees",
-  selectionDepartmentId: "",
-  selectionDesignationId: "",
-  newTraineeName: "",
+  selectionDepartmentId: null,
+  selectionDesignationId: null,
+  newTraineeName:"",
   trainedToEmployeeId: 0,
-  selectedEmployeeIds: [],
+  selectedEmployeeIds: null,
+  mobileNumber: "",
+  dob: "",
+  trainingModuleId: 0,
+  moduleTopic: "",
+  moduleDescription: "",
 };
 
 function NewEmployeeTrainingForm({
@@ -57,6 +64,164 @@ function NewEmployeeTrainingForm({
   }));
 
   const [modules, setModules] = useState([]);
+  const [trainingTitles, setTrainingTitles] = useState([]);
+  const [employeeList, setEmployeeList] = useState(employees);
+  const [Contentmodules, setContentModules] = useState([]);
+ 
+  const { user } = useAuth();
+
+  const companyId = user?.CompanyId;
+  const branchId = user?.BranchId;
+  const userId = user?.UserId;
+
+// const fetchEmployees = async () => {
+//   try {
+//     const payload = {
+//       companyId: Number(companyId),
+//       branchId: Number(branchId),
+//     };
+
+//     const response = await getAllEmployeeListApi(payload);
+
+//     if (response?.status === 1) {
+//       setEmployeeList(response.data || []);
+//       console.log("Employee List:", response.data);
+//     } else {
+//       setEmployeeList([]);
+//     }
+//   } catch (error) {
+//     console.error("Failed to fetch employees:", error);
+//     setEmployeeList([]);
+//   }
+// };
+
+
+  
+useEffect(() => {
+  if (!companyId || !branchId) return;
+
+  const fetchContentModules = async () => {
+    try {
+      const response = await GetTrainingContentModulesApi(
+        companyId,
+        branchId
+      );
+
+      console.log("Training Content Modules:", response);
+
+      if (response?.status === 1) {
+        setContentModules(response.data || []);
+      } else {
+        setContentModules([]);
+      }
+    } catch (error) {
+      console.error("Error fetching training modules:", error);
+      setContentModules([]);
+    }
+  };
+
+  fetchContentModules();
+}, [companyId, branchId]);
+
+
+
+  useEffect(() => {
+  const fetchTrainingTitles = async () => {
+    try {
+      const response = await getTrainingTileMasterApi();
+
+      console.log("ye response hai:",response);
+      if (response?.status === 1 && Array.isArray(response.data)) {
+        setTrainingTitles(response.data);
+      } else {
+        setTrainingTitles([]);
+      }
+    } catch (error) {
+      console.error("Training titles API Error:", error);
+      setTrainingTitles([]);
+    }
+  };
+
+  fetchTrainingTitles();
+}, []);
+
+
+  useEffect(() => {
+    if (!companyId || !branchId) return;
+
+
+   let cancelled = false;
+
+  const fetchEmployees = async () => {
+    try {
+      const response = await getAllEmployeeListApi({
+        companyId,
+        branchId,
+      });
+      console.log("all employee data are here",response);
+      
+      const employeeData = Array.isArray(response?.data)
+        ? response.data
+        : Array.isArray(response?.data?.data)
+          ? response.data.data
+          : Array.isArray(response)
+            ? response
+            : [];
+
+      if (!cancelled) {
+        setEmployeeList(
+          response?.status === 1 || response?.status === "1"
+            ? employeeData
+            : []
+        );
+      }
+    } catch (error) {
+      if (!cancelled) {
+        console.error("All Employee List API Error:", error);
+        setEmployeeList([]);
+      }
+    }
+  };
+
+  fetchEmployees();
+
+  return () => {
+    cancelled = true;
+  };
+}, [companyId, branchId]);
+
+  // Keep the module trainer synced with the Trainer / Faculty selection.
+  useEffect(() => {
+    const selectedTrainer = employeeList.find(
+      (employee) =>
+        Number(employee.EmployeeId) === Number(formData.trainerEmployeeId)
+    );
+
+    setModules((previous) =>
+      previous.map((module) => ({
+        ...module,
+        trainerEmployeeId: selectedTrainer
+          ? Number(formData.trainerEmployeeId)
+          : 0,
+        trainerName: selectedTrainer?.EmployeeName || "",
+      }))
+    );
+  }, [formData.trainerEmployeeId, employeeList]);
+
+  useEffect(() => {
+    if (
+      formData.trainerEmployeeId &&
+      formData.selectedEmployeeIds?.some(
+        (employeeId) =>
+          Number(employeeId) === Number(formData.trainerEmployeeId)
+      )
+    ) {
+      setFormData((previous) => ({
+        ...previous,
+        trainerEmployeeId: "",
+      }));
+    }
+  }, [formData.selectedEmployeeIds, formData.trainerEmployeeId]);
 
   const [additionalInfo, setAdditionalInfo] = useState({
     prerequisite: "",
@@ -64,26 +229,7 @@ function NewEmployeeTrainingForm({
     postTrainingEvaluation: "",
   });
 
-  const inputClass =
-    "w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#042e41]";
-
-  // Add a new training module
-  function handleAddModule() {
-    setModules((previous) => [
-      ...previous,
-      {
-        moduleTopic: "",
-        description: "",
-        durationHours: 1,
-        trainerEmployeeId: 0,
-        trainerName: "",
-        traineeEmployeeId: 0,
-        employeeName: "",
-        isExisting: employeeType === "existing",
-        displayOrder: previous.length + 1,
-      },
-    ]);
-  }
+  const inputClass = "w-full inputBox rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#042e41]";
 
   // Update module values
   function handleModuleChange(index, field, value) {
@@ -116,62 +262,129 @@ function NewEmployeeTrainingForm({
     }));
   }
 
-  // Validate and prepare form data
-  function handleSubmit(event) {
+
+  // Validate and save training plan
+  async function handleSubmit(event) {
     event.preventDefault();
 
+    // Check dates
     if (formData.endDate < formData.startDate) {
       alert("End date cannot be earlier than start date.");
       return;
     }
 
+    // Check new employee name
     if (employeeType === "new" && !formData.newTraineeName.trim()) {
       alert("Please enter the new employee name.");
       return;
     }
 
+    // Check existing employee selection
+ 
     if (
       employeeType === "existing" &&
       formData.employeeSelectionType === "SelectEmployees" &&
-      formData.selectedEmployeeIds.length === 0
+      (!formData.selectedEmployeeIds ||
+        formData.selectedEmployeeIds.length === 0)
     ) {
       alert("Please select at least one employee.");
       return;
     }
 
+    // Prepare API payload
     const payload = {
+      planId: 0,
       ...formData,
-      ...additionalInfo,
 
       departmentId: Number(formData.departmentId),
+      selectionDepartmentId: formData.selectionDepartmentId != null
+        ? Number(formData.selectionDepartmentId)
+        : null,
+      selectionDesignationId: formData.selectionDesignationId != null
+        ? Number(formData.selectionDesignationId)
+        : null,
       trainerEmployeeId: Number(formData.trainerEmployeeId),
+
+      trainedToEmployeeId:
+        employeeType === "existing"
+          ? Number(formData.selectedEmployeeIds[0] || 0)
+          : 0,
+
       trainingDuration: Number(formData.trainingDuration),
       estimatedCost: Number(formData.estimatedCost),
       planYear: Number(formData.planYear),
-
       categoryId: Number(formData.categoryId || 0),
+
+      prerequisite: additionalInfo.prerequisite,
+      remarks: additionalInfo.remarks,
+      postTrainingEvaluation: additionalInfo.postTrainingEvaluation,
+
+      newTraineeName:
+        employeeType === "new"
+          ? formData.newTraineeName.trim()
+          : null,
+
+      mobileNumber:
+        employeeType === "new"
+          ? formData.mobileNumber
+          : null,
+
+      dob:
+        employeeType === "new"
+          ? formData.dob || null
+          : null,
+   
 
       isExistingEmployee: employeeType === "existing",
 
-      trainedToEmployeeId:
-        employeeType === "existing" &&
-        formData.selectedEmployeeIds.length === 1
-          ? Number(formData.selectedEmployeeIds[0])
-          : 0,
-
       modules: modules.map((module, index) => ({
-        ...module,
+        trainingModuleId: Number(module.trainingModuleId || 0),
+        moduleTopic: module.moduleTopic,
+        description: module.description,
+        trainerEmployeeId: Number(module.trainerEmployeeId || 0),
+        trainerName: module.trainerName || "",
+        traineeEmployeeId: Number(module.traineeEmployeeId || 0),
+        employeeName: module.employeeName || "",
         durationHours: Number(module.durationHours || 0),
+        isExisting: Number(module.trainingModuleId) > 0,
         displayOrder: index + 1,
-        isExisting: employeeType === "existing",
       })),
+
+
+
+      
+       companyId: Number(companyId),
+       branchId: Number(branchId),
+       createdBy: Number(userId),
     };
 
-    console.log("Training form data:", payload);
+    console.log("Training API Payload:", payload);
 
-    // Parent component will handle the next step.
-    if (onSave) {
-      onSave(payload);
+    
+    try {
+
+      const response = await TrainingModel(payload);
+
+      console.log("Training API Response:", response);
+
+      alert("Training plan saved successfully!");
+
+      if (onSave) {
+        onSave(response);
+      }
+
+      if (onClose) {
+        onClose();
+      }
+    } catch (error) {
+      console.error("Training API Error:", error);
+      console.error("Backend Error:", error.response?.data);
+
+      alert(
+        error.response?.data?.message ||
+          error.response?.data?.title ||
+          "Failed to save training plan. Please check the console."
+      );
     }
   }
 
@@ -187,70 +400,124 @@ function NewEmployeeTrainingForm({
         </h3>
 
         {employeeType === "new" ? (
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-gray-700">
-              Employee Name *
-            </label>
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+    {/* Employee Name */}
+    <div>
+      <label className="mb-1 block text-xs font-semibold text-gray-700">
+        Employee Name <span className="text-red-600">*</span>
+      </label>
 
-            <input
-              name="newTraineeName"
-              value={formData.newTraineeName}
-              onChange={(event) =>
-                setFormData((previous) => ({
-                  ...previous,
-                  newTraineeName: event.target.value,
-                }))
-              }
-              placeholder="Enter employee name"
-              className={inputClass}
-              required
-            />
-          </div>
+      <input
+
+        name="newTraineeName"
+        value={formData.newTraineeName}
+        onChange={(event) =>
+          setFormData((previous) => ({
+            ...previous,
+            newTraineeName: event.target.value,
+          }))
+        }
+        placeholder="Enter employee name"
+        className={inputClass}
+        required
+      />
+    </div>
+
+    {/* Mobile Number */}
+    <div>
+      <label className="mb-1 block text-xs font-semibold text-gray-700">
+        Mobile Number <span className="text-red-600">*</span>
+      </label>
+
+      <input
+        type="tel"
+        name="mobileNumber"
+        value={formData.mobileNumber || ""}
+        onChange={(event) =>
+          setFormData((previous) => ({
+            ...previous,
+            mobileNumber: event.target.value,
+          }))
+        }
+        placeholder="Enter mobile number"
+        maxLength={10}
+        className={inputClass}
+        required
+      />
+    </div>
+
+    {/* Date of Birth */}
+    <div>
+      <label className="mb-1 block text-xs font-semibold text-gray-700">
+        Date of Birth <span className="text-red-600">*</span>
+      </label>
+
+      <input
+        type="date"
+        name="dob"
+        value={formData.dob || ""}
+        onChange={(event) =>
+          setFormData((previous) => ({
+            ...previous,
+            dob: event.target.value,
+          }))
+        }
+        className={inputClass}
+        required
+      />
+    </div>
+  </div>
+
         ) : (
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-gray-700">
-              Select Employee *
-            </label>
+         
+<div>
+  <label className="mb-1 block text-xs font-semibold text-gray-700">
+    Select Employee <span className="text-red-600">*</span>
+  </label>
 
-            <select
-              value={formData.selectedEmployeeIds[0] || ""}
-              onChange={(event) =>
-                setFormData((previous) => ({
-                  ...previous,
-                  selectedEmployeeIds: event.target.value
-                    ? [event.target.value]
-                    : [],
-                }))
-              }
-              className={inputClass}
-              required
-            >
-              <option value="">Select Employee</option>
+  <select
+    value={formData.selectedEmployeeIds?.[0] || ""}
+    onChange={(event) =>
+      setFormData((previous) => ({
+        ...previous,
+        selectedEmployeeIds: event.target.value
+          ? [Number(event.target.value)]
+          : [],
+      }))
+    }
+    className={inputClass}
+    required
+  >
+    <option value="">Select Employee</option>
 
-              {employees.map((employee) => (
-                <option
-                  key={employee.employeeId}
-                  value={employee.employeeId}
-                >
-                  {employee.employeeName}
-                </option>
-              ))}
-            </select>
+    {employeeList.map((employee) => (
+      <option
+        key={employee.EmployeeId}
+        value={employee.EmployeeId}
+      >
+        {employee.EmployeeName} ({employee.EmployeeCode})
+      </option>
+    ))}
+  </select>
 
-            {employees.length === 0 && (
-              <p className="mt-1 text-xs text-gray-500">
-                Employee list will appear here after integration.
-              </p>
-            )}
-          </div>
+    {employeeList.length === 0 && (
+      <p className="mt-1 text-xs text-gray-500">
+        No employees found.
+      </p>
+    )}
+</div>
+
         )}
       </section>
 
       {/* Shared training details */}
-      <TrainingPlanDetails
-        formData={formData}
-        setFormData={setFormData}
-      />
+              <TrainingPlanDetails
+            formData={formData}
+            setFormData={setFormData}
+            trainingTitles={trainingTitles}
+            employees={employeeList}
+            excludedEmployeeIds={formData.selectedEmployeeIds || []}
+          />
 
       {/* Training modules */}
       <section className="overflow-hidden rounded-lg border border-gray-200 bg-white">
@@ -259,14 +526,49 @@ function NewEmployeeTrainingForm({
             Training Content / Modules
           </h3>
 
-          <button
-            type="button"
-            onClick={handleAddModule}
-            className="flex items-center gap-2 rounded-md bg-[#042e41] px-3 py-2 text-sm font-semibold text-white hover:bg-[#06445e]"
-          >
-            <FiPlus size={16} />
-            Add Module
-          </button>
+<select
+  value={modules[0]?.trainingModuleId || ""}
+  onChange={(event) => {
+    const selectedModule = Contentmodules.find(
+      (item) => item.ModuleId === Number(event.target.value)
+    );
+
+    if (!selectedModule) {
+      setModules([]);
+      return;
+    }
+
+    const selectedTrainer = employeeList.find(
+      (employee) =>
+        Number(employee.EmployeeId) === Number(formData.trainerEmployeeId)
+    );
+
+    setModules([
+      {
+        trainingModuleId: selectedModule.ModuleId,
+        moduleTopic: selectedModule.ModuleTopic,
+        description: selectedModule.Description || "",
+        durationHours: 1,
+        trainerName: selectedTrainer?.EmployeeName || "",
+        trainerEmployeeId: Number(formData.trainerEmployeeId || 0),
+        traineeEmployeeId: 0,
+        employeeName: "",
+        isExisting: true,
+        displayOrder: 1,
+      },
+    ]);
+  }}
+  className={inputClass}
+>
+  <option value="">Select Training Module</option>
+
+  {Contentmodules.map((item) => (
+    <option key={item.ModuleId} value={item.ModuleId}>
+      {item.ModuleTopic}
+    </option>
+  ))}
+</select>
+
         </div>
 
         <div className="overflow-x-auto">
@@ -276,86 +578,98 @@ function NewEmployeeTrainingForm({
                 <th className="p-3">#</th>
                 <th className="p-3">Module / Topic</th>
                 <th className="p-3">Description</th>
+                <th className="p-3">Trainer Name</th>
                 <th className="p-3">Duration (Hours)</th>
                 <th className="p-3">Action</th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-gray-100">
-              {modules.map((module, index) => (
-                <tr key={index}>
-                  <td className="p-2">{index + 1}</td>
+         
+<tbody className="divide-y divide-gray-100">
+  {modules.map((module, index) => (
+    <tr key={index}>
+      <td className="p-2">{index + 1}</td>
 
-                  <td className="p-2">
-                    <input
-                      value={module.moduleTopic}
-                      onChange={(event) =>
-                        handleModuleChange(
-                          index,
-                          "moduleTopic",
-                          event.target.value
-                        )
-                      }
-                      placeholder="Module name"
-                      className={inputClass}
-                    />
-                  </td>
+      {/* Selected Training Module */}
+      <td className="p-2">
+        <span className="font-medium text-gray-800">
+          {module.moduleTopic}
+        </span>
+      </td>
 
-                  <td className="p-2">
-                    <input
-                      value={module.description}
-                      onChange={(event) =>
-                        handleModuleChange(
-                          index,
-                          "description",
-                          event.target.value
-                        )
-                      }
-                      placeholder="Description"
-                      className={inputClass}
-                    />
-                  </td>
+      {/* Description */}
+      <td className="p-2">
+        <input
+          value={module.description || ""}
+          onChange={(event) =>
+            handleModuleChange(
+              index,
+              "description",
+              event.target.value
+            )
+          }
+          placeholder="Description"
+          className={inputClass}
+        />
+      </td>
 
-                  <td className="p-2">
-                    <input
-                      type="number"
-                      min="0"
-                      value={module.durationHours}
-                      onChange={(event) =>
-                        handleModuleChange(
-                          index,
-                          "durationHours",
-                          event.target.value
-                        )
-                      }
-                      className={inputClass}
-                    />
-                  </td>
+<td className="p-2">
+  <input
+    type="text"
+    value={module.trainerName || ""}
+    onChange={(event) =>
+      handleModuleChange(index, "trainerName", event.target.value)
+    }
+    placeholder="Trainer name"
+    className={inputClass}
+  />
+</td>
 
-                  <td className="p-2">
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteModule(index)}
-                      className="rounded p-2 text-red-500 hover:bg-red-50"
-                      title="Delete module"
-                    >
-                      <FiTrash2 size={16} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
 
-              {modules.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={5}
-                    className="p-5 text-center text-gray-500"
-                  >
-                    No modules added. Click Add Module to start.
-                  </td>
-                </tr>
-              )}
-            </tbody>
+      {/* Duration */}
+      <td className="p-2">
+        <input
+          type="number"
+          min="0"
+          value={module.durationHours}
+          onChange={(event) =>
+            handleModuleChange(
+              index,
+              "durationHours",
+              event.target.value
+            )
+          }
+          className={inputClass}
+        />
+      </td>
+
+      {/* Delete Button */}
+      <td className="p-2">
+        <button
+          type="button"
+          onClick={() => handleDeleteModule(index)}
+          className="rounded p-2 text-red-500 hover:bg-red-50"
+          title="Delete module"
+        >
+          <FiTrash2 size={16} />
+        </button>
+      </td>
+    </tr>
+  ))}
+
+  {modules.length === 0 && (
+    <tr>
+      <td
+        colSpan={6}
+        className="p-5 text-center text-gray-500"
+      >
+        Select a training module from the dropdown above.
+      </td>
+    </tr>
+  )}
+</tbody>
+
+
           </table>
         </div>
       </section>
@@ -423,7 +737,7 @@ function NewEmployeeTrainingForm({
         <button
           type="button"
           onClick={onClose}
-          className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100"
+          className="flex  addButton items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100"
         >
           <FiX size={16} />
           Cancel
@@ -431,7 +745,7 @@ function NewEmployeeTrainingForm({
 
         <button
           type="submit"
-          className="flex items-center gap-2 rounded-lg bg-[#042e41] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#06445e]"
+          className="flex addButton items-center gap-2 rounded-lg bg-[#042e41] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#06445e]"
         >
           <FiSave size={16} />
           Save Training Plan

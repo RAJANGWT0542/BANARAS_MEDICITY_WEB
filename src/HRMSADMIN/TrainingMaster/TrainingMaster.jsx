@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect} from "react";
 import {
   FiPlus,
   FiUserPlus,
@@ -13,110 +13,14 @@ import TrainingCalendar from "./TrainingCalendar";
 import TrainingCharts from "./TrainingCharts";
 import TrainingForm from "./TrainingForm";
 import Modal from "../../components/Modal";
-
-const initialTrainings = [
-  {
-    id: 1,
-    title: "Hospital Orientation",
-    department: "All",
-    type: "Induction",
-    mode: "Offline",
-    startDate: "2025-01-05",
-    endDate: "2025-01-05",
-    employees: 20,
-    status: "Completed",
-    trainer: "HR Team",
-  },
-  {
-    id: 2,
-    title: "HIMS Software Training",
-    department: "IT",
-    type: "Technical",
-    mode: "Offline",
-    startDate: "2025-01-10",
-    endDate: "2025-01-12",
-    employees: 10,
-    status: "Ongoing",
-    trainer: "IT Team",
-  },
-  {
-    id: 3,
-    title: "Patient Care & Safety",
-    department: "Nursing",
-    type: "Compliance",
-    mode: "Offline",
-    startDate: "2025-01-15",
-    endDate: "2025-01-16",
-    employees: 25,
-    status: "Scheduled",
-    trainer: "Nursing Head",
-  },
-  {
-    id: 4,
-    title: "Fire Safety & Emergency",
-    department: "All",
-    type: "Safety",
-    mode: "Offline",
-    startDate: "2025-01-20",
-    endDate: "2025-01-22",
-    employees: 50,
-    status: "Scheduled",
-    trainer: "Safety Officer",
-  },
-  {
-    id: 5,
-    title: "Communication Skills",
-    department: "Front Office",
-    type: "Soft Skills",
-    mode: "Online",
-    startDate: "2025-02-01",
-    endDate: "2025-02-05",
-    employees: 15,
-    status: "Planned",
-    trainer: "Training Team",
-  },
-  {
-    id: 6,
-    title: "Quality & NABH Standards",
-    department: "All",
-    type: "Compliance",
-    mode: "Offline",
-    startDate: "2025-02-10",
-    endDate: "2025-02-12",
-    employees: 30,
-    status: "Planned",
-    trainer: "Quality Team",
-  },
-  {
-    id: 7,
-    title: "Infection Control",
-    department: "Nursing",
-    type: "Compliance",
-    mode: "Offline",
-    startDate: "2025-02-18",
-    endDate: "2025-02-19",
-    employees: 25,
-    status: "Planned",
-    trainer: "Nursing Head",
-  },
-  {
-    id: 8,
-    title: "Leadership Development",
-    department: "Management",
-    type: "Management",
-    mode: "Online",
-    startDate: "2025-03-01",
-    endDate: "2025-03-03",
-    employees: 10,
-    status: "Planned",
-    trainer: "HR Team",
-  },
-];
+import NewEmployeeTrainingForm from "./NewEmployeeTrainingForm";
+import { getTrainingPlansApi, updateTrainingPlanApprovalApi } from "../../../Api/hrms";
+import { useAuth } from "../../../hook/AuthContext";
 
 function TrainingMaster() {
-  const [trainings, setTrainings] = useState(initialTrainings);
+  const [trainings, setTrainings] = useState([]);
   const [search, setSearch] = useState("");
-  const [year, setYear] = useState("2025");
+  const [year, setYear] = useState("");
   const [department, setDepartment] = useState("");
   const [type, setType] = useState("");
   const [status, setStatus] = useState("");
@@ -124,9 +28,17 @@ function TrainingMaster() {
   const [formOpen, setFormOpen] = useState(false);
   const [selectedTraining, setSelectedTraining] = useState(null);
 
-const [newEmployeeModalOpen, setNewEmployeeModalOpen] = useState(false);
-const [existingEmployeeModalOpen, setExistingEmployeeModalOpen] = useState(false);
+  const [newEmployeeModalOpen, setNewEmployeeModalOpen] = useState(false);
+  const [existingEmployeeModalOpen, setExistingEmployeeModalOpen] = useState(false);
+  const [employees, setEmployees] = useState([]);
+  const {user}= useAuth()
 
+
+console.log("ye userhai",user);
+
+
+
+  const userId = Number(user?.UserId)
   // Filter training records
   const filteredTrainings = trainings.filter((item) => {
     const matchesSearch = item.title
@@ -206,6 +118,7 @@ const [existingEmployeeModalOpen, setExistingEmployeeModalOpen] = useState(false
   function handleDeleteTraining(id) {
     if (!window.confirm("Delete this training plan?")) return;
 
+
     setTrainings((previous) =>
       previous.filter((item) => item.id !== id)
     );
@@ -219,6 +132,64 @@ const [existingEmployeeModalOpen, setExistingEmployeeModalOpen] = useState(false
     setStatus("");
     setTrainer("");
   }
+
+const fetchTrainingPlans = async () => {
+  try {
+    const response = await getTrainingPlansApi({
+      pageNumber: 1,
+      pageSize: 10,
+    });
+
+    if (response?.status !== 1 && response?.status !== "1") {
+      setTrainings([]);
+      return;
+    }
+
+    const formattedData = (response.data || []).map((item) => ({
+      id: item.PlanId,
+      title: item.TrainingTitle,
+      department: item.DepartmentName || item.DepartmentId,
+      type: item.TrainingType,
+      mode: item.TrainingMode,
+      startDate: item.StartDate?.split("T")[0] || "",
+      endDate: item.EndDate?.split("T")[0] || "",
+      employees: item.TrainedToEmployeeId ? 1 : 0,
+      status: item.Status,
+      trainer: item.TrainerEmployeeName,
+    }));
+
+    setTrainings(formattedData);
+  } catch (error) {
+    console.error("Training Plans API Error:", error);
+    setTrainings([]);
+  }
+};
+
+useEffect(() => {
+  fetchTrainingPlans();
+}, []);
+
+
+const handleStatusChange = async (planId, status) => {
+  try {
+    const payload = {
+      planId: planId,
+      status: status,
+      approvedBy: userId,
+    };
+
+    console.log("Sending Payload:", payload);
+
+    const response = await updateTrainingPlanApprovalApi(payload);
+
+    console.log("API Response:", response);
+
+    await fetchTrainingPlans();
+  } catch (error) {
+    console.error("Status Update Error:", error);
+    alert("Failed to update status.");
+  }
+};
 
   return (
     <div className="min-h-screen bg-[#f4f7f9] p-1 sm:p-0">
@@ -309,6 +280,7 @@ const [existingEmployeeModalOpen, setExistingEmployeeModalOpen] = useState(false
             trainings={filteredTrainings}
             onEdit={handleEditTraining}
             onDelete={handleDeleteTraining}
+            onStatusChange={handleStatusChange}
           />
         </div>
 
@@ -323,7 +295,7 @@ const [existingEmployeeModalOpen, setExistingEmployeeModalOpen] = useState(false
       </div>
 
 
-{/* New Employee Modal */}
+   {/* New Employee Modal */}
     <Modal
       isOpen={newEmployeeModalOpen}
       onClose={() => setNewEmployeeModalOpen(false)}
@@ -374,8 +346,7 @@ const [existingEmployeeModalOpen, setExistingEmployeeModalOpen] = useState(false
 </Modal>
 
 
-
-{/* <Modal
+<Modal
   isOpen={newEmployeeModalOpen}
   onClose={() => setNewEmployeeModalOpen(false)}
   title="New Employee Training"
@@ -385,7 +356,7 @@ const [existingEmployeeModalOpen, setExistingEmployeeModalOpen] = useState(false
   <NewEmployeeTrainingForm
     employeeType="new"
     onClose={() => setNewEmployeeModalOpen(false)}
-    onSave={(data) => console.log("New employee:", data)}
+    onSave={() => fetchTrainingPlans()}
   />
 </Modal>
 
@@ -401,9 +372,9 @@ const [existingEmployeeModalOpen, setExistingEmployeeModalOpen] = useState(false
     employeeType="existing"
     employees={employees}
     onClose={() => setExistingEmployeeModalOpen(false)}
-    onSave={(data) => console.log("Existing employee:", data)}
+    onSave={() => fetchTrainingPlans()}
   />
-</Modal> */}
+</Modal>
       
     
     {/* Add / Edit Training Modal */}

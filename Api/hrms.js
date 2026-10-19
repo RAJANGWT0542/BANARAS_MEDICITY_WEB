@@ -1326,3 +1326,70 @@ export const TrainingModel = async (payload) => {
   return response.data;
 };
 
+
+export const getTrainingTileMasterApi = async () => {
+  const response = await axiosInstance.get(
+    "TrainingContentModule/GetTrainingTileMaster",
+    {
+      params: {
+        CompanyId: 5,
+        BranchId: 1,
+      },
+    }
+  );
+
+  return response.data;
+};
+
+
+
+export const GetTrainingContentModulesApi = async (companyId,branchId) => {
+  const response = await axiosInstance.get(
+    "TrainingContentModule/GetTrainingContentModules",
+    {
+      params: {
+        CompanyId:companyId ,
+        BranchId: branchId,
+      },
+    }
+  );
+
+  return response.data;
+};
+
+
+
+
+export const getTrainingPlansApi = async (payload) => {
+  try {
+    const response = await axiosInstance.get(
+      `TrainingContentModule/GetTrainingPlans`,
+      { params: payload }
+    );
+
+    return response.data;
+  } catch (error) {
+    console.error(
+      "Get Training Plans API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+export const updateTrainingPlanApprovalApi = async (payload) => {
+  try {
+    const response = await axiosInstance.post(
+      `TrainingContentModule/UpdateTrainingPlanApproval`,
+      payload
+    );
+
+    return response.data;
+  } catch (error) {
+    console.error(
+      "Update Training Approval API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
