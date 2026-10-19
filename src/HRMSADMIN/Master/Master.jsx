@@ -14,6 +14,7 @@ import {
   Syringe,
   ChevronLeft,
   ChevronRight,
+  GraduationCap,
 } from 'lucide-react';
 
 import CompanyList from './CompanyList';
@@ -27,6 +28,7 @@ import AddUpdateAppVersion from './AddUpdateAppVersion';
 import LeaveMasterList from './LeaveMasterList';
 import MasterPassword from './MasterPassword';
 import VaccineMaster from './VaccineMaster';
+import TrainingTitleMaster from './TrainingTitleMaster';
 
 /* ============================================================
    TABS CONFIG
@@ -43,6 +45,7 @@ const TABS = [
   { key: 'leave-master',    label: 'Leave Master',    Icon: Heart,       component: LeaveMasterList },
   { key: 'master-password', label: 'Master Password', Icon: Lock,        component: MasterPassword },
   { key: 'vaccine-master',  label: 'Vaccine Master',  Icon: Syringe,     component: VaccineMaster },
+  { key: 'training-title-master',label: 'Training Title Master', Icon: GraduationCap, component: TrainingTitleMaster },
 ];
 
 /* ============================================================

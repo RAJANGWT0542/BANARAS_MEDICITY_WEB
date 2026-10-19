@@ -1411,3 +1411,20 @@ export const AddTrainingContentModuleApi = async (payload) => {
     throw error;
   }
 };
+
+export const InsertUpdateTrainingTileMasterAPi = async (payload) => {
+  try {
+    const response = await axiosInstance.post(
+      `TrainingContentModule/InsertUpdateTrainingTileMaster`,
+      payload
+    );
+
+    return response.data;
+  } catch (error) {
+    console.error(
+      "Update Training Approval API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};

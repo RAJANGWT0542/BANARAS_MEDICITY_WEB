@@ -17,7 +17,6 @@ export const getEmployeesByBranchIds = createAsyncThunk(
 );
 
 
-
 export const getAllDepartmentsApi = createAsyncThunk(
 "adminHr/getAllDepartmentsApi",
 async ({companyId, branchId}, {rejectWithValue})=>{

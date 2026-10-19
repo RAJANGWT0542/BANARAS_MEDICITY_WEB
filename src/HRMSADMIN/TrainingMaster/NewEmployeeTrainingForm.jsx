@@ -1,19 +1,21 @@
 import { useState, useEffect } from "react";
 import {
   FiFileText,
-  FiPlus,
   FiTrash2,
   FiSave,
   FiX,
 } from "react-icons/fi";
 
 import TrainingPlanDetails from "./TrainingPlanDetails";
-import { AddTrainingContentModuleApi, GetTrainingContentModulesApi, TrainingModel, getTrainingTileMasterApi } from "../../../Api/hrms";
+import { AddTrainingContentModuleApi, GetTrainingContentModulesApi, TrainingModel } from "../../../Api/hrms";
 import { useAuth } from '../../../hook/AuthContext';
 import { getAllEmployeeListApi } from '../../../Api/hrms';
 import { Plus } from "lucide-react";
 import Modal from "../../components/Modal";
 import { toast } from 'react-toastify';
+import { getTrainingTitles } from "../../app/features/trainingTitleSlice";
+import { useDispatch, useSelector} from "react-redux";
+
 
 const initialFormData = {
   trainingTitle: "",
@@ -66,11 +68,14 @@ function NewEmployeeTrainingForm({
   }));
 
   const [modules, setModules] = useState([]);
-  const [trainingTitles, setTrainingTitles] = useState([]);
   const [employeeList, setEmployeeList] = useState(employees);
   const [Contentmodules, setContentModules] = useState([]);
   const [isAddModuleOpen, setIsAddModuleOpen] = useState(false);
   const [isSavingModule, setIsSavingModule] = useState(false);
+  const [moduleMessage, setModuleMessage] = useState({
+    type: "",
+    text: "",
+  });
 
   const [newModule, setNewModule] = useState({
     moduleTopic: "",
@@ -78,16 +83,30 @@ function NewEmployeeTrainingForm({
   });  
   
   const { user } = useAuth();
+  const dispatch = useDispatch();
+  const { data: trainingTitles } = useSelector((state) => state.trainingTitle);
 
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
   const userId = user?.UserId;
 
-
+useEffect(() => {
+  if (companyId && branchId) {
+    dispatch(
+      getTrainingTitles({
+        companyId: Number(companyId),
+        branchId: Number(branchId),
+      })
+    );
+  }
+}, [dispatch, companyId, branchId]);
 
   const handleSaveNewModule = async () => {
   if (!newModule.moduleTopic.trim()) {
-    toast.error("Please enter the module name.");
+    setModuleMessage({
+      type: "error",
+      text: "Please enter the module name.",
+    });
     return;
   }
 
@@ -102,32 +121,53 @@ function NewEmployeeTrainingForm({
 
   try {
     setIsSavingModule(true);
+    setModuleMessage({ type: "", text: "" });
 
     await AddTrainingContentModuleApi(payload);
 
     toast.success("Training module added successfully!");
     
     await fetchContentModules();
-
-    setIsAddModuleOpen(false);
-
-    setNewModule({
-      moduleTopic: "",
-      description: "",
+     setModuleMessage({
+      type: "success",
+      text: "Training module added successfully!",
     });
 
-    // Call your existing GET API here to refresh Contentmodules.
-    // Use the actual GET function name from your component.
-  } catch (error) {
-    toast.error("Add Training Module Error:", error);
+     setTimeout(() => {
+      setIsAddModuleOpen(false);
+      setModuleMessage({ type: "", text: "" });
+    }, 1200);
 
-    toast.error(
-      error.response?.data?.message ||
-        "Failed to add training module."
-    );
+  } catch (error) {
+
+   toast.error(
+  error.response?.data?.message ||
+  "Failed to add training module."
+);
+
+     setModuleMessage({
+      type: "error",
+      text:
+        error.response?.data?.message ||
+        "Failed to save training module. Please try again.",
+    });
   } finally {
     setIsSavingModule(false);
   }
+};
+
+  const handleCloseModuleModal = () => {
+  setIsAddModuleOpen(false);
+
+  setModuleMessage({
+    type: "",
+    text: "",
+  });
+
+  setNewModule({
+    moduleTopic: "",
+    description: "",
+  });
 };
 
 const handleAddModule = () => {
@@ -155,7 +195,10 @@ const fetchContentModules = async () => {
       setContentModules([]);
     }
   } catch (error) {
-    toast.error("Error fetching training modules:", error);
+    toast.error(
+  error.response?.data?.message ||
+  "Failed to fetch training modules."
+);
     setContentModules([]);
   }
 };
@@ -164,29 +207,9 @@ useEffect(() => {
   fetchContentModules();
 }, [companyId, branchId]);
 
-  useEffect(() => {
-  const fetchTrainingTitles = async () => {
-    try {
-      const response = await getTrainingTileMasterApi();
-
-      if (response?.status === 1 && Array.isArray(response.data)) {
-        setTrainingTitles(response.data);
-      } else {
-        setTrainingTitles([]);
-      }
-    } catch (error) {
-      toast.error("Training titles API Error:", error);
-      setTrainingTitles([]);
-    }
-  };
-
-  fetchTrainingTitles();
-}, []);
-
 
   useEffect(() => {
     if (!companyId || !branchId) return;
-
 
    let cancelled = false;
 
@@ -206,11 +229,7 @@ useEffect(() => {
             : [];
 
       if (!cancelled) {
-        setEmployeeList(
-          response?.status === 1 || response?.status === "1"
-            ? employeeData
-            : []
-        );
+         setEmployeeList(employeeData);
       }
     } catch (error) {
       if (!cancelled) {
@@ -227,7 +246,6 @@ useEffect(() => {
   };
 }, [companyId, branchId]);
 
-  // Keep the module trainer synced with the Trainer / Faculty selection.
   useEffect(() => {
     const selectedTrainer = employeeList.find(
       (employee) =>
@@ -268,7 +286,6 @@ useEffect(() => {
 
   const inputClass = "w-full inputBox rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#042e41]";
 
-  // Update module values
   function handleModuleChange(index, field, value) {
     setModules((previous) =>
       previous.map((module, i) =>
@@ -277,7 +294,6 @@ useEffect(() => {
     );
   }
 
-  // Delete a module
   function handleDeleteModule(index) {
     setModules((previous) =>
       previous
@@ -289,7 +305,6 @@ useEffect(() => {
     );
   }
 
-  // Update additional information
   function handleAdditionalChange(event) {
     const { name, value } = event.target;
 
@@ -299,25 +314,19 @@ useEffect(() => {
     }));
   }
 
-
-  // Validate and save training plan
   async function handleSubmit(event) {
     event.preventDefault();
 
-    // Check dates
     if (formData.endDate < formData.startDate) {
       alert("End date cannot be earlier than start date.");
       return;
     }
 
-    // Check new employee name
     if (employeeType === "new" && !formData.newTraineeName.trim()) {
       alert("Please enter the new employee name.");
       return;
     }
 
-    // Check existing employee selection
- 
     if (
       employeeType === "existing" &&
       formData.employeeSelectionType === "SelectEmployees" &&
@@ -328,7 +337,6 @@ useEffect(() => {
       return;
     }
 
-    // Prepare API payload
     const payload = {
       planId: 0,
       ...formData,
@@ -344,7 +352,7 @@ useEffect(() => {
 
       trainedToEmployeeId:
         employeeType === "existing"
-          ? Number(formData.selectedEmployeeIds[0] || 0)
+          ? Number(formData.selectedEmployeeIds?.[0] || 0)
           : 0,
 
       trainingDuration: Number(formData.trainingDuration),
@@ -387,9 +395,6 @@ useEffect(() => {
         displayOrder: index + 1,
       })),
 
-
-
-      
        companyId: Number(companyId),
        branchId: Number(branchId),
        createdBy: Number(userId),
@@ -397,7 +402,6 @@ useEffect(() => {
 
     console.log("Training API Payload:", payload);
 
-    
     try {
 
       const response = await TrainingModel(payload);
@@ -428,8 +432,6 @@ useEffect(() => {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-
-      {/* New or existing employee */}
       <section className="rounded-lg border border-gray-200 bg-white p-4">
         <h3 className="mb-3 font-bold text-[#042e41]">
           {employeeType === "new"
@@ -439,14 +441,12 @@ useEffect(() => {
 
         {employeeType === "new" ? (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-    {/* Employee Name */}
     <div>
       <label className="mb-1 block text-xs font-semibold text-gray-700">
         Employee Name <span className="text-red-600">*</span>
       </label>
 
       <input
-
         name="newTraineeName"
         value={formData.newTraineeName}
         onChange={(event) =>
@@ -460,8 +460,7 @@ useEffect(() => {
         required
       />
     </div>
-
-    {/* Mobile Number */}
+  
     <div>
       <label className="mb-1 block text-xs font-semibold text-gray-700">
         Mobile Number <span className="text-red-600">*</span>
@@ -484,7 +483,6 @@ useEffect(() => {
       />
     </div>
 
-    {/* Date of Birth */}
     <div>
       <label className="mb-1 block text-xs font-semibold text-gray-700">
         Date of Birth <span className="text-red-600">*</span>
@@ -548,7 +546,6 @@ useEffect(() => {
         )}
       </section>
 
-      {/* Shared training details */}
               <TrainingPlanDetails
             formData={formData}
             setFormData={setFormData}
@@ -557,14 +554,11 @@ useEffect(() => {
             excludedEmployeeIds={formData.selectedEmployeeIds || []}
           />
 
-      {/* Training modules */}
           <section className="overflow-hidden rounded-lg border border-gray-200 bg-white">
-        {/* Header: Title and Add Module Button */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 p-3">
           <h3 className="font-bold text-[#042e41]">
             Training Content / Modules
           </h3>
-
           <button
             type="button"
             onClick={handleAddModule}
@@ -576,76 +570,88 @@ useEffect(() => {
         </div>
 
 
-<Modal
-  isOpen={isAddModuleOpen}
-  onClose={() => setIsAddModuleOpen(false)}
-  title="Add Training Module"
-  subtitle="Add a new reusable training content module"
-  maxWidth="max-w-xl"
->
-  <div className="space-y-4">
-    <div>
-      <label className="mb-1 block text-sm font-medium text-[#042e41]">
-        Module / Topic <span className="text-red-500">*</span>
-      </label>
+        <Modal
+          isOpen={isAddModuleOpen}
+          onClose={handleCloseModuleModal}
+          title="Add Training Module"
+          subtitle="Add a new reusable training content module"
+          maxWidth="max-w-xl"
+        >
+          <div className="space-y-4">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-[#042e41]">
+                Module / Topic <span className="text-red-500">*</span>
+              </label>
 
-      <input
-        type="text"
-        value={newModule.moduleTopic}
-        onChange={(e) =>
-          setNewModule((prev) => ({
-            ...prev,
-            moduleTopic: e.target.value,
-          }))
-        }
-        placeholder="Enter module name"
-        className={inputClass}
-      />
-    </div>
+              <input
+                type="text"
+                value={newModule.moduleTopic}
+                onChange={(e) =>
+                  setNewModule((prev) => ({
+                    ...prev,
+                    moduleTopic: e.target.value,
+                  }))
+                }
+                placeholder="Enter module name"
+                className={inputClass}
+              />
+            </div>
 
-    <div>
-      <label className="mb-1 block text-sm font-medium text-[#042e41]">
-        Description
-      </label>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-[#042e41]">
+                Description
+              </label>
 
-      <textarea
-        value={newModule.description}
-        onChange={(e) =>
-          setNewModule((prev) => ({
-            ...prev,
-            description: e.target.value,
-          }))
-        }
-        placeholder="Enter module description"
-        rows={3}
-        className={inputClass}
-      />
-    </div>
+              <textarea
+                value={newModule.description}
+                onChange={(e) =>
+                  setNewModule((prev) => ({
+                    ...prev,
+                    description: e.target.value,
+                  }))
+                }
+                placeholder="Enter module description"
+                rows={3}
+                className={inputClass}
+              />
+            </div>
 
-    <div className="flex justify-end gap-3 border-t border-gray-200 pt-4">
-      <button
-        type="button"
-        onClick={() => setIsAddModuleOpen(false)}
-        disabled={isSavingModule}
-        className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-      >
-        Cancel
-      </button>
+            {moduleMessage.text && (
+              <div
+                role="alert"
+                className={`mt-4 rounded-lg border px-4 py-3 text-sm font-medium ${
+                  moduleMessage.type === "success"
+                    ? "border-green-200 bg-green-50 text-green-700"
+                    : "border-red-200 bg-red-50 text-red-700"
+                }`}
+              >
+                {moduleMessage.type === "success" ? "✓ " : "⚠ "}
+                {moduleMessage.text}
+              </div>
+            )}
+            <div className="flex justify-end gap-3 border-t border-gray-200 pt-4">
+              <button
+                type="button"
+                onClick={() => setIsAddModuleOpen(false)}
+                disabled={isSavingModule}
+                className="rounded-lg border addButton border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              >
+                Cancel
+              </button>
 
-      <button
-        type="button"
-        onClick={handleSaveNewModule}
-        disabled={isSavingModule}
-        className="rounded-lg bg-[#042e41] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#06445c] disabled:opacity-60"
-      >
-        {isSavingModule ? "Saving..." : "Save Module"}
-      </button>
-    </div>
-  </div>
-</Modal>
+                <button
+                  type="button"
+                  onClick={handleSaveNewModule}
+                  disabled={isSavingModule}
+                  className="rounded-lg bg-[#042e41] px-5 py-2 text-white
+                            disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isSavingModule ? "Saving..." : "Save Module"}
+                </button>
+            </div>
+          </div>
+        </Modal>
 
-
-  {/* Training Module Dropdown */}
   <div className="border-b border-gray-100 p-3">
     <select
       value={modules[0]?.trainingModuleId || ""}
@@ -692,7 +698,6 @@ useEffect(() => {
     </select>
   </div>
 
-  {/* Training Modules Table */}
   <div className="overflow-x-auto">
     <table className="w-full min-w-[650px] text-left text-xs">
       <thead className="bg-[#e5eef2] text-[#042e41]">
@@ -709,17 +714,13 @@ useEffect(() => {
       <tbody className="divide-y divide-gray-100">
         {modules.map((module, index) => (
           <tr key={index}>
-            {/* Serial Number */}
             <td className="p-2">{index + 1}</td>
-
-            {/* Module Topic */}
             <td className="p-2">
               <span className="font-medium text-gray-800">
                 {module.moduleTopic}
               </span>
             </td>
 
-            {/* Description */}
             <td className="p-2">
               <input
                 value={module.description || ""}
@@ -734,8 +735,6 @@ useEffect(() => {
                 className={inputClass}
               />
             </td>
-
-            {/* Trainer Name */}
             <td className="p-2">
               <input
                 type="text"
@@ -752,7 +751,6 @@ useEffect(() => {
               />
             </td>
 
-            {/* Duration */}
             <td className="p-2">
               <input
                 type="number"
@@ -769,7 +767,6 @@ useEffect(() => {
               />
             </td>
 
-            {/* Delete Module */}
             <td className="p-2">
               <button
                 type="button"
@@ -799,7 +796,6 @@ useEffect(() => {
   </div>
 </section>
 
-      {/* Additional information */}
       <section className="rounded-lg border border-gray-200 bg-white p-4">
         <div className="mb-4 flex items-center gap-2">
           <FiFileText size={18} className="text-[#042e41]" />
@@ -857,7 +853,6 @@ useEffect(() => {
         </div>
       </section>
 
-      {/* Form buttons */}
       <div className="flex flex-wrap justify-end gap-2 border-t border-gray-200 pt-4">
         <button
           type="button"
