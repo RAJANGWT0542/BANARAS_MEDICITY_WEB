@@ -56,6 +56,7 @@ export default function TrainingSummaryCards({
   ongoingTrainings,
   completedTrainings,
   completionRate,
+  isLoading = false,
 }) {
   const summary = {
     totalEmployees,
@@ -83,15 +84,19 @@ export default function TrainingSummaryCards({
             </div>
 
             {/* Title and Value */}
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="text-xs font-medium text-gray-500">
                 {card.title}
               </p>
 
               <h3 className="mt-1 break-words text-lg font-bold text-[#042e41]">
-                {card.key === "completionRate"
-                  ? `${summary[card.key] ?? 0}%`
-                  : summary[card.key] ?? 0}
+                {isLoading ? (
+                  <span className="inline-block h-6 w-12 animate-pulse rounded bg-gray-200" />
+                ) : card.key === "completionRate" ? (
+                  `${String(summary[card.key] ?? 0).replace("%", "")}%`
+                ) : (
+                  summary[card.key] ?? 0
+                )}
               </h3>
 
               <p className="mt-1 text-xs text-gray-500">

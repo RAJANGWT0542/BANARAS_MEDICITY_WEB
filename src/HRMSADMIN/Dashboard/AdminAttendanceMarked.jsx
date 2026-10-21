@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   FiCalendar,
   FiClock,
@@ -57,7 +58,8 @@ const WORK_MODES = [
 
 /* ---------------- component ---------------- */
 function AdminAttendanceMarked({ selectedEmployee, onClose, onSubmit }) {
-  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const { user, refreshApp } = useAuth();
   const now = useMemo(() => new Date(), []);
   const [form, setForm] = useState({
     EmployeeId: 0,
@@ -114,15 +116,7 @@ function AdminAttendanceMarked({ selectedEmployee, onClose, onSubmit }) {
     return Object.keys(err).length === 0;
   };
 
-  const formatDateTime = (date) => {
-    if (!date) return null;
 
-    const d = new Date(date);
-
-    const pad = (n) => String(n).padStart(2, "0");
-
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-};
 
   /* ---------------- submit ---------------- */
   const handleSubmit = async () => {
@@ -151,11 +145,15 @@ function AdminAttendanceMarked({ selectedEmployee, onClose, onSubmit }) {
       console.log('Attendance payload →', payload);
       const resposne = await EmployeeMarkedAttendanceByAdmin(payload)
       console.log("Attendance Response",resposne)
-      if(resposne?.status===1){
-        toast.success(resposne?.message||"Attendance Marked successfully")
+      if (resposne?.status === 1) {
+        queryClient.invalidateQueries({ queryKey: ['todayEmployeeDetails'] });
+        queryClient.invalidateQueries({ queryKey: ['todayAbsentEmployees'] });
+        queryClient.invalidateQueries({ queryKey: ['employeeList'] });
+        refreshApp();
+        toast.success(resposne?.message || "Attendance Marked successfully");
         onClose();
         await onSubmit?.(payload);
-      }else{
+      } else {
         toast.error(resposne?.message||"Attendance Marked Failed")
       }
     } catch (err) {

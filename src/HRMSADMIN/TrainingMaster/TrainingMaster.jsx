@@ -1,5 +1,5 @@
 
-import { useState, useEffect} from "react";
+import { useState, useEffect, useMemo} from "react";
 import {
   FiPlus,
   FiUserPlus,
@@ -14,9 +14,15 @@ import TrainingCharts from "./TrainingCharts";
 import TrainingForm from "./TrainingForm";
 import Modal from "../../components/Modal";
 import NewEmployeeTrainingForm from "./NewEmployeeTrainingForm";
-import { getTrainingPlansApi, updateTrainingPlanApprovalApi } from "../../../Api/hrms";
+import {
+  getTrainingPlansApi,
+  handleSignaturesApi,
+  updateTrainingPlanApprovalApi,
+  getTraingMasterDashboardData,
+} from "../../../Api/hrms";
 import { useAuth } from "../../../hook/AuthContext";
 import TrainingCertificate from "./TrainingCertificate/TrainingCertificate";
+import { useQuery } from "@tanstack/react-query";
 
 function TrainingMaster() {
   const [trainings, setTrainings] = useState([]);
@@ -29,11 +35,17 @@ function TrainingMaster() {
   const [formOpen, setFormOpen] = useState(false);
   const [selectedTraining, setSelectedTraining] = useState(null);
   const [selectedCertificate, setSelectedCertificate] = useState(null);
-
+  const [allTrainingData, setAllTrainingData] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [totalRecords, setTotalRecords] = useState(0);
+  const [isLoadingPlans, setIsLoadingPlans] = useState(false);
   const [newEmployeeModalOpen, setNewEmployeeModalOpen] = useState(false);
   const [existingEmployeeModalOpen, setExistingEmployeeModalOpen] = useState(false);
   const [employees, setEmployees] = useState([]);
   const {user}= useAuth()
+  const comapanyId= user?.CompanyId
+  const branchId = user?.BranchId
 
 
   const userId = Number(user?.UserId)
@@ -63,21 +75,107 @@ function TrainingMaster() {
     );
   });
 
-  // Calculate summary values
-  const totalEmployees = 124;
-  const plannedTrainings = trainings.length;
+  const filteredAllTrainingData = (allTrainingData || []).filter((item) => {
+    const title = item.TrainingTitle || item.title || "";
+    const matchesSearch =
+      !search || title.toLowerCase().includes(search.toLowerCase().trim());
 
-  const ongoingTrainings = trainings.filter(
-    (item) => item.status === "Ongoing"
-  ).length;
+    const startDate = item.StartDate || item.startDate || "";
+    const matchesYear = !year || startDate.startsWith(year);
 
-  const completedTrainings = trainings.filter(
-    (item) => item.status === "Completed"
-  ).length;
+    const dept = item.DepartmentName || item.department || "";
+    const matchesDepartment = !department || dept === department;
 
-  const completionRate = plannedTrainings
-    ? Math.round((completedTrainings / plannedTrainings) * 100)
-    : 0;
+    const trType = item.TrainingType || item.type || "";
+    const matchesType = !type || trType === type;
+
+    const trStatus = item.Status || item.status || "";
+    const matchesStatus = !status || trStatus === status;
+
+    const trTrainer = item.TrainerEmployeeName || item.trainer || "";
+    const matchesTrainer = !trainer || trTrainer === trainer;
+
+    return (
+      matchesSearch &&
+      matchesYear &&
+      matchesDepartment &&
+      matchesType &&
+      matchesStatus &&
+      matchesTrainer
+    );
+  });
+
+
+const {
+  data: signatures = [],
+  isLoading: signaturesLoading,
+  error: signaturesError,
+  refetch: refetchSignatures,
+} = useQuery({
+  queryKey: ["signatures", comapanyId, branchId],
+
+  queryFn: async () => {
+    const response = await handleSignaturesApi(
+      comapanyId,
+      branchId
+    );
+    console.log("Signatures response:", response);
+    return response?.data ?? [];
+  },
+
+  enabled: !!(comapanyId && branchId),
+});
+
+// Training Master Dashboard Query
+const {
+  data: dashboardData,
+  isLoading: isDashboardLoading,
+  refetch: refetchDashboard,
+} = useQuery({
+  queryKey: ["trainingDashboard", comapanyId, branchId],
+  queryFn: async () => {
+    const response = await getTraingMasterDashboardData(comapanyId, branchId);
+    console.log("Training Dashboard response:", response);
+    return response?.data ?? null;
+  },
+  enabled: !!(comapanyId && branchId),
+});
+
+  // Calculate summary values from API dashboardData with fallbacks
+  const dashboardSummary = dashboardData?.summary || dashboardData?.Summary;
+
+  const totalEmployees =
+    dashboardSummary?.TotalEmployees ??
+    dashboardSummary?.totalEmployees ??
+    124;
+
+  const plannedFromStatus = dashboardData?.statusOverview?.find(
+    (s) => (s.StatusName || s.statusName)?.trim().toLowerCase() === "planned"
+  )?.TotalTrainings;
+
+  const plannedTrainings =
+    dashboardSummary?.PlannedTrainings ??
+    dashboardSummary?.plannedTrainings ??
+    plannedFromStatus ??
+    totalRecords ??
+    trainings.length;
+
+  const ongoingTrainings =
+    dashboardSummary?.OngoingTrainings ??
+    dashboardSummary?.ongoingTrainings ??
+    trainings.filter((item) => (item.status || item.Status) === "Ongoing").length;
+
+  const completedTrainings =
+    dashboardSummary?.CompletedTrainings ??
+    dashboardSummary?.completedTrainings ??
+    trainings.filter((item) => (item.status || item.Status) === "Completed").length;
+
+  const completionRate =
+    dashboardSummary?.CompletionRate ??
+    dashboardSummary?.completionRate ??
+    (plannedTrainings
+      ? Math.round((completedTrainings / plannedTrainings) * 100)
+      : 0);
 
  
   function handleAddTraining() {
@@ -110,16 +208,17 @@ function TrainingMaster() {
 
     setFormOpen(false);
     setSelectedTraining(null);
+    refetchDashboard();
   }
 
   // Delete a training
   function handleDeleteTraining(id) {
     if (!window.confirm("Delete this training plan?")) return;
 
-
     setTrainings((previous) =>
       previous.filter((item) => item.id !== id)
     );
+    refetchDashboard();
   }
 
   function handleResetFilters() {
@@ -131,41 +230,63 @@ function TrainingMaster() {
     setTrainer("");
   }
 
-const fetchTrainingPlans = async () => {
-  try {
-    const response = await getTrainingPlansApi({
-      pageNumber: 1,
-      pageSize: 10,
-    });
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, year, department, type, status, trainer]);
 
-    if (response?.status !== 1 && response?.status !== "1") {
+  const fetchTrainingPlans = async (page = currentPage, size = pageSize) => {
+    setIsLoadingPlans(true);
+    try {
+      const response = await getTrainingPlansApi({
+        pageNumber: page,
+        pageSize: size,
+      });
+
+      if (response?.status !== 1 && response?.status !== "1") {
+        setTrainings([]);
+        setAllTrainingData([]);
+        setTotalRecords(0);
+        return;
+      }
+
+      const rawData = response?.data || [];
+      const total =
+        response?.totalRecords ??
+        response?.totalCount ??
+        response?.total ??
+        response?.TotalRecords ??
+        response?.TotalCount ??
+        rawData.length;
+      setTotalRecords(total);
+
+      const formattedData = rawData.map((item) => ({
+        id: item.PlanId,
+        title: item.TrainingTitle,
+        department: item.DepartmentName || item.DepartmentId,
+        type: item.TrainingType,
+        mode: item.TrainingMode,
+        startDate: item.StartDate?.split("T")[0] || "",
+        endDate: item.EndDate?.split("T")[0] || "",
+        employees: item.TrainedToEmployeeId ? 1 : 0,
+        status: item.Status,
+        trainer: item.TrainerEmployeeName,
+      }));
+
+      setTrainings(formattedData);
+      setAllTrainingData(rawData);
+    } catch (error) {
+      console.error("Training Plans API Error:", error);
       setTrainings([]);
-      return;
+      setAllTrainingData([]);
+      setTotalRecords(0);
+    } finally {
+      setIsLoadingPlans(false);
     }
+  };
 
-    const formattedData = (response.data || []).map((item) => ({
-      id: item.PlanId,
-      title: item.TrainingTitle,
-      department: item.DepartmentName || item.DepartmentId,
-      type: item.TrainingType,
-      mode: item.TrainingMode,
-      startDate: item.StartDate?.split("T")[0] || "",
-      endDate: item.EndDate?.split("T")[0] || "",
-      employees: item.TrainedToEmployeeId ? 1 : 0,
-      status: item.Status,
-      trainer: item.TrainerEmployeeName,
-    }));
-
-    setTrainings(formattedData);
-  } catch (error) {
-    console.error("Training Plans API Error:", error);
-    setTrainings([]);
-  }
-};
-
-useEffect(() => {
-  fetchTrainingPlans();
-}, []);
+  useEffect(() => {
+    fetchTrainingPlans(currentPage, pageSize);
+  }, [currentPage, pageSize]);
 
 
 const handleStatusChange = async (planId, status) => {
@@ -180,7 +301,8 @@ const handleStatusChange = async (planId, status) => {
 
     console.log("API Response:", response);
 
-    await fetchTrainingPlans();
+    await fetchTrainingPlans(currentPage, pageSize);
+    refetchDashboard();
   } catch (error) {
     console.error("Status Update Error:", error);
     alert("Failed to update status.");
@@ -198,7 +320,7 @@ const handlePrintCertificate = (training) => {
       {/* Page heading */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#042e41]">
+          <h1 className="text-md font-bold text-[#042e41]">
             Employee Training Master Plan
           </h1>
 
@@ -212,7 +334,7 @@ const handlePrintCertificate = (training) => {
        <button
             type="button"
             onClick={() => setNewEmployeeModalOpen(true)}
-            className="flex items-center gap-2 rounded-lg bg-[#042e41] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#06445e]"
+            className="flex items-center gap-2 addButton px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#06445e]"
           >
             <FiUserPlus size={17} />
             New Employee
@@ -221,7 +343,7 @@ const handlePrintCertificate = (training) => {
           <button
             type="button"
             onClick={() => setExistingEmployeeModalOpen(true)}
-            className="flex items-center gap-2 rounded-lg bg-[#042e41] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#06445e]"
+            className="flex items-center gap-2 addButton px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#06445e]"
           >
             <FiUsers size={17} />
             Existing Employee
@@ -231,7 +353,7 @@ const handlePrintCertificate = (training) => {
           <button
             type="button"
             onClick={handleAddTraining}
-            className="flex items-center gap-2 rounded-lg bg-[#042e41] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#06445e]"
+            className="flex items-center gap-2 addButton px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#06445e]"
           >
             <FiPlus size={17} />
             Add Training Plan
@@ -255,6 +377,7 @@ const handlePrintCertificate = (training) => {
         ongoingTrainings={ongoingTrainings}
         completedTrainings={completedTrainings}
         completionRate={completionRate}
+        isLoading={isDashboardLoading && !dashboardData}
       />
 
       {/* Filters */}
@@ -278,11 +401,20 @@ const handlePrintCertificate = (training) => {
       <div className="mt-4 grid grid-cols-1 gap-4 2xl:grid-cols-12">
         <div className="min-w-0 2xl:col-span-7">
           <TrainingPlanTable
-            trainings={filteredTrainings}
+            trainings={filteredAllTrainingData}
             onEdit={handleEditTraining}
             onDelete={handleDeleteTraining}
             onStatusChange={handleStatusChange}
             onDownloadCertificate={handlePrintCertificate}
+            currentPage={currentPage}
+            pageSize={pageSize}
+            totalRecords={totalRecords}
+            onPageChange={(newPage) => setCurrentPage(newPage)}
+            onPageSizeChange={(newSize) => {
+              setPageSize(newSize);
+              setCurrentPage(1);
+            }}
+            isLoading={isLoadingPlans}
           />
 
         </div>
@@ -296,94 +428,55 @@ const handlePrintCertificate = (training) => {
       <TrainingCertificate
         certificateData={selectedCertificate}
         onDownloaded={() => setSelectedCertificate(null)}
+        signatures={signatures}
       />
     )}
 
       {/* Charts */}
       <div className="mt-4">
-        <TrainingCharts trainings={filteredTrainings} />
+        <TrainingCharts
+          trainings={filteredTrainings}
+          dashboardData={dashboardData}
+          isLoading={isDashboardLoading && !dashboardData}
+        />
       </div>
 
-
-   {/* New Employee Modal */}
-    <Modal
-      isOpen={newEmployeeModalOpen}
-      onClose={() => setNewEmployeeModalOpen(false)}
-      title="New Employee Training"
-      subtitle="Add a new employee and assign training."
-      maxWidth="max-w-2xl"
-    >
-      <div className="space-y-4">
-        <p className="text-sm text-gray-600">
-          New employee training form will be added here.
-        </p>
-
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={() => setNewEmployeeModalOpen(false)}
-            className="rounded-lg bg-[#042e41] px-4 py-2 text-sm font-semibold text-white hover:bg-[#06445e]"
-          >
-            Close
-          </button>
-        </div>
-      </div>
-    </Modal>
-
-{/* Existing Employee Modal */}
-<Modal
-  isOpen={existingEmployeeModalOpen}
-  onClose={() => setExistingEmployeeModalOpen(false)}
-  title="Existing Employee Training"
-  subtitle="Select an existing employee and assign training."
-  maxWidth="max-w-2xl"
->
-  <div className="space-y-4">
-    <p className="text-sm text-gray-600">
-      Existing employee selection form will be added here.
-    </p>
-
-    <div className="flex justify-end">
-      <button
-        type="button"
-        onClick={() => setExistingEmployeeModalOpen(false)}
-        className="rounded-lg bg-[#042e41] px-4 py-2 text-sm font-semibold text-white hover:bg-[#06445e]"
+      {/* New Employee Modal */}
+      <Modal
+        isOpen={newEmployeeModalOpen}
+        onClose={() => setNewEmployeeModalOpen(false)}
+        title="New Employee Training"
+        subtitle="Add a new employee and assign training."
+        maxWidth="max-w-7xl"
       >
-        Close
-      </button>
-    </div>
-  </div>
-</Modal>
+        <NewEmployeeTrainingForm
+          employeeType="new"
+          onClose={() => setNewEmployeeModalOpen(false)}
+          onSave={() => {
+            fetchTrainingPlans();
+            refetchDashboard();
+          }}
+        />
+      </Modal>
 
-<Modal
-  isOpen={newEmployeeModalOpen}
-  onClose={() => setNewEmployeeModalOpen(false)}
-  title="New Employee Training"
-  subtitle="Add a new employee and assign training."
-  maxWidth="max-w-7xl"
->
-  <NewEmployeeTrainingForm
-    employeeType="new"
-    onClose={() => setNewEmployeeModalOpen(false)}
-    onSave={() => fetchTrainingPlans()}
-  />
-</Modal>
-
-
-<Modal
-  isOpen={existingEmployeeModalOpen}
-  onClose={() => setExistingEmployeeModalOpen(false)}
-  title="Existing Employee Training"
-  subtitle="Select an existing employee and assign training."
-  maxWidth="max-w-7xl"
->
-  <NewEmployeeTrainingForm
-    employeeType="existing"
-    employees={employees}
-    onClose={() => setExistingEmployeeModalOpen(false)}
-    onSave={() => fetchTrainingPlans()}
-  />
-</Modal>
+      {/* Existing Employee Modal */}
+      <Modal
+        isOpen={existingEmployeeModalOpen}
+        onClose={() => setExistingEmployeeModalOpen(false)}
+        title="Existing Employee Training"
+        subtitle="Select an existing employee and assign training."
+        maxWidth="max-w-7xl"
+      >
+        <NewEmployeeTrainingForm
+          employeeType="existing"
+          employees={employees}
+          onClose={() => setExistingEmployeeModalOpen(false)}
+          onSave={() => {
+            fetchTrainingPlans();
+            refetchDashboard();
+          }}
+        />
+      </Modal>
       
     
     {/* Add / Edit Training Modal */}

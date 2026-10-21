@@ -1,55 +1,33 @@
-import { useEffect, useState } from "react";
-import axios from "axios";
+import React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Cake, CalendarDays, Users } from "lucide-react";
 import { getEmployeeBirthdayByYearApi } from "../../../Api/hrms";
 import { useAuth } from "../../../hook/AuthContext";
 
-
 const UpcomingBirthdays = () => {
-  const [birthdays, setBirthdays] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const {user} = useAuth()
-  const companyId = user?.CompanyId
-  const branchId = user?.BranchId
+  const { user } = useAuth();
+  const companyId = user?.CompanyId;
+  const branchId = user?.BranchId;
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    const fetchBirthdays = async () => {
-      try {
-        setLoading(true);
-        setError("");
-        const response = await getEmployeeBirthdayByYearApi(companyId,branchId)
-        const result = response;
-        if (result?.status && Array.isArray(result.data)) {
-          setBirthdays(result.data);
-        } else {
-          setBirthdays([]);
-          setError(
-            result?.message || "Unable to fetch birthdays."
-          );
-        }
-      } catch (err) {
-        if (err.code === "ERR_CANCELED") return;
-
-        console.error("Birthday API error:", err);
-
-        setError(
-          err.response?.data?.message ||
-            "Unable to load birthdays. Please try again."
-        );
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
+  const {
+    data: birthdays = [],
+    isLoading: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: ['upcomingBirthdays', companyId, branchId],
+    queryFn: async () => {
+      const response = await getEmployeeBirthdayByYearApi(companyId, branchId);
+      if (response?.status && Array.isArray(response.data)) {
+        return response.data;
       }
-    };
+      return [];
+    },
+    enabled: !!(companyId && branchId),
+  });
 
-    fetchBirthdays();
-
-    return () => controller.abort();
-  }, []);
+  const error = queryError
+    ? (queryError.response?.data?.message || queryError.message || "Unable to load birthdays. Please try again.")
+    : "";
 
   const formatBirthday = (date) => {
     if (!date) return "--";

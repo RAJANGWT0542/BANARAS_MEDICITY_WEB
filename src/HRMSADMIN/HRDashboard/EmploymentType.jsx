@@ -1,11 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
-import axios from "axios";
+import React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { useAuth } from "../../../hook/AuthContext";
 import { getGenderEmployeeTypeApi } from "../../../Api/hrms";
-
-const API_URL =
-  "http://192.168.1.39:5006/api/Employee/gender-employment-summary";
 
 const TYPE_COLORS = {
   permanent: "#3B82F6",
@@ -17,82 +14,56 @@ const getTypeColor = (type) =>
   TYPE_COLORS[type?.trim().toLowerCase()] || "#8B5CF6";
 
 const EmploymentType = () => {
-  const [categories, setCategories] = useState([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const {user} = useAuth()
-    const companyId = user?.CompanyId
-    const branchId = user?.BranchId
+  const { user } = useAuth();
+  const companyId = user?.CompanyId;
+  const branchId = user?.BranchId;
 
-  const fetchEmploymentSummary = useCallback(
-    async (signal) => {
-      try {
-        setLoading(true);
-        setError("");
-              const response = await getGenderEmployeeTypeApi(companyId, branchId)
-        const result = response;
-
-        if (
-          !(result?.status === 1 || result?.status === true) ||
-          !result?.data
-        ) {
-          throw new Error(
-            result?.message || "Unable to fetch employment summary."
-          );
-        }
-
-        const summary = result.data.employmentTypeSummary || [];
-        const genderTotal = Number(result.data.genderSummary?.Total) || 0;
-
-        const mappedCategories = summary.map((item, index) => {
-          const count = Number(item.Total) || 0;
-          const name = item.EmployeeType || "Other";
-
-          return {
-            id: `${name}-${index}`,
-            name,
-            count,
-            percentage:
-              genderTotal > 0
-                ? Number(((count / genderTotal) * 100).toFixed(1))
-                : 0,
-            color: getTypeColor(name),
-          };
-        });
-
-        const employmentTotal = mappedCategories.reduce(
-          (sum, item) => sum + item.count,
-          0
-        );
-
-        setCategories(mappedCategories);
-        setTotal(genderTotal || employmentTotal);
-      } catch (err) {
-        if (err.code === "ERR_CANCELED" || axios.isCancel(err)) return;
-
-        console.error("Employment summary API error:", err);
-        setError(
-          err.response?.data?.message ||
-            err.message ||
-            "Something went wrong while loading employment data."
-        );
-      } finally {
-        if (!signal?.aborted) {
-          setLoading(false);
-        }
+  const {
+    data,
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['genderEmploymentSummary', companyId, branchId],
+    queryFn: async () => {
+      const response = await getGenderEmployeeTypeApi(companyId, branchId);
+      if (!(response?.status === 1 || response?.status === true) || !response?.data) {
+        throw new Error(response?.message || "Unable to fetch employment summary.");
       }
+      return response.data;
     },
-    []
-  );
+    enabled: !!(companyId && branchId),
+  });
 
-  useEffect(() => {
-    const controller = new AbortController();
+  const summary = data?.employmentTypeSummary || [];
+  const genderTotal = Number(data?.genderSummary?.Total) || 0;
 
-    fetchEmploymentSummary(controller.signal);
+  const categories = summary.map((item, index) => {
+    const count = Number(item.Total) || 0;
+    const name = item.EmployeeType || "Other";
 
-    return () => controller.abort();
-  }, [fetchEmploymentSummary]);
+    return {
+      id: `${name}-${index}`,
+      name,
+      count,
+      percentage:
+        genderTotal > 0
+          ? Number(((count / genderTotal) * 100).toFixed(1))
+          : 0,
+      color: getTypeColor(name),
+    };
+  });
+
+  const employmentTotal = categories.reduce((sum, item) => sum + item.count, 0);
+  const total = genderTotal || employmentTotal;
+
+  const error = queryError
+    ? (queryError.response?.data?.message || queryError.message || "Something went wrong while loading employment data.")
+    : "";
+
+  const fetchEmploymentSummary = () => {
+    refetch();
+  };
 
   const gradient = categories.reduce(
     (result, item) => {

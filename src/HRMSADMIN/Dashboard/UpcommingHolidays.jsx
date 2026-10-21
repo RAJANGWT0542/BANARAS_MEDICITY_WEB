@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { getUpcomingHolidays } from '../../../Api/hrms';
 import { useAuth } from '../../../hook/AuthContext';
 import { Calendar, ChevronRight, Gift, MapPin } from 'lucide-react';
@@ -6,34 +7,27 @@ import { Link } from 'react-router-dom';
 
 function UpcomingHolidays() {
   const { user } = useAuth();
-  const [loading, setLoading] = useState(false);
-  const [upcomingHolidays, setUpcomingHolidays] = useState([]);
+  const companyId = user?.CompanyId;
+  const branchId = user?.BranchId || 1;
 
-  useEffect(() => {
-    getUpcomingHolidaysApi();
-  }, []);
-
-  const getUpcomingHolidaysApi = async () => {
-    setLoading(true);
-    try {
+  const {
+    data: upcomingHolidays = [],
+    isLoading: loading,
+  } = useQuery({
+    queryKey: ['upcomingHolidays', companyId, branchId],
+    queryFn: async () => {
       const payload = {
-        companyId: user?.CompanyId,
-        branchId: user?.BranchId || 1,
+        companyId,
+        branchId,
       };
       const response = await getUpcomingHolidays(payload);
-      // console.log('Upcoming Holidays API Response:', response);
       if (response?.status === 1) {
-        setUpcomingHolidays(response?.data || []);
-      } else {
-        setUpcomingHolidays([]);
+        return response?.data || [];
       }
-    } catch (error) {
-      console.error('Error fetching holidays:', error);
-      setUpcomingHolidays([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+      return [];
+    },
+    enabled: !!companyId,
+  });
 
   // Format date to display in a more readable format
   const formatDate = (dateString) => {

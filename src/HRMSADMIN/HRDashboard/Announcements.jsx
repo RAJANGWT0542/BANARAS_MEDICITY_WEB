@@ -6,7 +6,8 @@ import {
   Syringe,
   Users,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../../../hook/AuthContext";
 import { getAnnouncementApi } from "../../../Api/hrms";
 import { formatDate } from "../../utils/dateUtils";
@@ -20,26 +21,19 @@ const iconMap = {
 };
 
 const Announcements = () => {
-  const {user}= useAuth()
-  const companyId=user?.CompanyId
-  const branchId=user?.BranchId
-  const [announcementList,setAnnouncementList] = useState([])
+  const { user } = useAuth();
+  const companyId = user?.CompanyId;
+  const branchId = user?.BranchId;
 
-
-  useEffect(()=>{
-      getDataAnnoucement()
-  },[])
-
-  const getDataAnnoucement = async () =>{
-    try {
-       const response = await getAnnouncementApi(companyId, branchId)
-    console.log("Announcement list:",response)
-    setAnnouncementList(response?.data)
-    } catch (error) {
-      console.log(error)
-    }
-   
-  }
+  const { data: announcementList = [], isLoading: loading } = useQuery({
+    queryKey: ['announcements', companyId, branchId],
+    queryFn: async () => {
+      const response = await getAnnouncementApi(companyId, branchId);
+      console.log("Announcement list:", response);
+      return response?.data || [];
+    },
+    enabled: !!(companyId && branchId),
+  });
 
 
 

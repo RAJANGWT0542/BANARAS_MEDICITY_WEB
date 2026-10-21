@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { getTotalHeadCount } from "../../../Api/hrms";
 import { useAuth } from "../../../hook/AuthContext";
 
@@ -7,53 +8,30 @@ const DepartmentWiseStaff = () => {
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
 
-  const [departments, setDepartments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    if (!companyId || !branchId) return;
-
-    let cancelled = false;
-
-    const getDepartmentWiseStaff = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-
-        const response = await getTotalHeadCount(companyId, branchId);
-        console.log("api data:", response);
-
-        if (cancelled) return;
-
-        if (response?.status === 1) {
-          const mapped = (response?.data || []).map((dept) => ({
-            id: dept.DepartmentId,
-            name: dept.DepartmentName,
-            shortName: dept.DepartmentShortName,
-            code: dept.DepartmentCode,
-            employees: Number(dept.EmployeeCount) || 0,
-          }));
-          setDepartments(mapped);
-        } else {
-          setDepartments([]);
-        }
-      } catch (err) {
-        if (cancelled) return;
-        console.log(err);
-        setError("Failed to load department data.");
-        setDepartments([]);
-      } finally {
-        if (!cancelled) setLoading(false);
+  const {
+    data: departments = [],
+    isLoading: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: ['departmentWiseStaff', companyId, branchId],
+    queryFn: async () => {
+      const response = await getTotalHeadCount(companyId, branchId);
+      console.log("api data:", response);
+      if (response?.status === 1) {
+        return (response?.data || []).map((dept) => ({
+          id: dept.DepartmentId,
+          name: dept.DepartmentName,
+          shortName: dept.DepartmentShortName,
+          code: dept.DepartmentCode,
+          employees: Number(dept.EmployeeCount) || 0,
+        }));
       }
-    };
+      return [];
+    },
+    enabled: !!(companyId && branchId),
+  });
 
-    getDepartmentWiseStaff();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [companyId, branchId]);
+  const error = queryError ? "Failed to load department data." : null;
 
   // Max employees from API data
   const maxEmployees = Math.max(

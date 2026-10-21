@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { getEmployeeBirthdayByYearApi } from '../../../Api/hrms';
 import { useAuth } from '../../../hook/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -8,29 +9,23 @@ function EmployeeBirthday() {
   const { user } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
-  const [dashboardData, setDashboardData] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
 
-  useEffect(() => {
-    getEmployeeDetails();
-  }, [companyId, branchId]);
-
-  const getEmployeeDetails = async () => {
-    try {
-      setLoading(true);
+  const {
+    data: dashboardData = [],
+    isLoading: loading,
+  } = useQuery({
+    queryKey: ['upcomingBirthdays', companyId, branchId],
+    queryFn: async () => {
       const response = await getEmployeeBirthdayByYearApi(companyId, branchId);
-      // console.log("Employee Details birthday:", response);
       if (response?.status === true && response?.data) {
-        setDashboardData(response.data);
+        return response.data;
       }
-    } catch (error) {
-      console.error('Error fetching employee details:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+      return [];
+    },
+    enabled: !!(companyId && branchId),
+  });
 
   // Get current month's birthdays
   const getCurrentMonthBirthdays = () => {

@@ -1428,3 +1428,30 @@ export const InsertUpdateTrainingTileMasterAPi = async (payload) => {
     throw error;
   }
 };
+
+
+export const handleSignaturesApi=async(companyId,branchId)=>{
+try {
+const response = await axiosInstance.get(`SignaturesMaster/GetSignatures?CompanyId=${companyId}&BranchId=${branchId}`)
+return response.data
+} catch (error) {
+  console.error(
+    "Signatures API Error:",
+    error.response?.data || error.message
+  );
+  throw error;
+}
+}
+
+export const allowSelfieApi=async(payload)=>{
+  const response = await axiosInstance.post(`Employee/UpdateEmployeeAllowSelfie`,payload)
+  return response.data;
+}
+
+
+// training master dashboard
+
+export const getTraingMasterDashboardData=async(companyId,branchId)=>{
+  const response= await axiosInstance.get(`TrainingContentModule/GetTrainingDashboard?CompanyId=${companyId}&BranchId=${branchId}`)
+  return response.data;
+}

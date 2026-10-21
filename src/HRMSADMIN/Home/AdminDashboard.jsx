@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { getLatestRecentAppliedLeave, getTodayEmployeeDetailsApi } from '../../../Api/hrms';
 import { useAuth } from '../../../hook/AuthContext';
 import { Link } from 'react-router-dom';
@@ -10,49 +11,36 @@ import UpcommingHolidays from '../Dashboard/UpcommingHolidays';
 import RecentAplliedLeave from './RecentAplliedLeave';
 
 function AdminDashboard() {
-  const { user } = useAuth();
+  const { user,refreshKey } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
-  const [dashboardData, setDashboardData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [recentLeaveData, setRecentLeaveData] = useState([]);
 
-  // console.log("User in AdminDashboard.jsx:", user);
+  const {
+    data: dashboardData = null,
+    isLoading: loadingDetails,
+  } = useQuery({
+    queryKey: ['todayEmployeeDetails', companyId, branchId,refreshKey],
+    queryFn: async () => {
+      const response = await getTodayEmployeeDetailsApi({ companyId, branchId });
+      return response?.data || null;
+    },
+    enabled: !!(companyId && branchId),
+  });
 
-  const payload = {
-    companyId: companyId,
-    branchId: branchId,
-  };
-
-  useEffect(() => {
-    getEmployeeDetails();
-    getRecetLeave();
-  }, [companyId, branchId]);
-
-  const getEmployeeDetails = async () => {
-    try {
-      setLoading(true);
-      const response = await getTodayEmployeeDetailsApi(payload);
-      // console.log("Employee Details:", response);
-      if (response?.data) {
-        setDashboardData(response.data);
-      }
-    } catch (error) {
-      console.error('Error fetching employee details:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const getRecetLeave = async () => {
-    try {
+  const {
+    data: recentLeaveData = [],
+    isLoading: loadingLeaves,
+  } = useQuery({
+    queryKey: ['recentAppliedLeave', companyId, branchId],
+    queryFn: async () => {
       const response = await getLatestRecentAppliedLeave(companyId, branchId);
       console.log('recent app:', response);
-      setRecentLeaveData(response.data);
-    } catch (error) {
-      console.log('error', error);
-    }
-  };
+      return response?.data || [];
+    },
+    enabled: !!(companyId && branchId),
+  });
+
+  const loading = (loadingDetails || loadingLeaves) && !dashboardData;
 
   if (loading) {
     return <GlobalLoader fullScreen message="Loading dashboard..." />;

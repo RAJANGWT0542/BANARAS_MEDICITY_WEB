@@ -1,6 +1,7 @@
+import React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Wallet } from "lucide-react";
 import { useAuth } from "../../../hook/AuthContext";
-import { useEffect, useState } from "react";
 import { getMonthlySalaryDistributionApi } from "../../../Api/hrms";
 
 const formatCurrency = (amount) => {
@@ -15,58 +16,39 @@ const PayrollSummary = () => {
   const branchId = user?.BranchId;
   const userId = user?.UserId;
 
-  const [payroll, setPayroll] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const now = new Date();
+  const salaryMonth = now.getMonth() + 1;
+  const salaryYear = now.getFullYear();
 
-  useEffect(() => {
-    if (!companyId || !branchId) return;
+  const {
+    data: payroll = null,
+    isLoading: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: ['monthlySalaryDistribution', companyId, branchId, salaryMonth, salaryYear, userId],
+    queryFn: async () => {
+      const payload = {
+        companyId,
+        branchId,
+        salaryMonth,
+        salaryYear,
+        employeeId: null,
+        createdBy: userId,
+      };
 
-    let cancelled = false;
-
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-
-        const now = new Date();
-        const payload = {
-          companyId,
-          branchId,
-          salaryMonth: now.getMonth() + 1,
-          salaryYear: now.getFullYear(),
-          employeeId: null,
-          createdBy: userId,
-        };
-
-        const response = await getMonthlySalaryDistributionApi(payload);
-
-        if (cancelled) return;
-
-        if (response?.status === 1) {
-          const first = Array.isArray(response?.data)
-            ? response.data[0]
-            : response?.data;
-          setPayroll(first || null);
-        } else {
-          setPayroll(null);
-        }
-      } catch (err) {
-        if (cancelled) return;
-        console.log(err);
-        setError("Failed to load salary distribution.");
-        setPayroll(null);
-      } finally {
-        if (!cancelled) setLoading(false);
+      const response = await getMonthlySalaryDistributionApi(payload);
+      if (response?.status === 1) {
+        const first = Array.isArray(response?.data)
+          ? response.data[0]
+          : response?.data;
+        return first || null;
       }
-    };
+      return null;
+    },
+    enabled: !!(companyId && branchId),
+  });
 
-    fetchData();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [companyId, branchId, userId]);
+  const error = queryError ? "Failed to load salary distribution." : null;
 
   const breakdown = [
     { id: "basic", title: "Basic Salary", amount: payroll?.BasicSalary },

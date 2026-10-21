@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { getSalaryDistributionByCtcApi } from "../../../Api/hrms";
 import { useAuth } from "../../../hook/AuthContext";
 
@@ -7,53 +8,27 @@ const SalaryDistribution = () => {
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
 
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    if (!companyId || !branchId) return;
-
-    let cancelled = false;
-
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-
-        const response = await getSalaryDistributionByCtcApi(
-          companyId,
-          branchId
-        );
-
-        if (cancelled) return;
-
-        if (response?.status === 1 && Array.isArray(response?.data)) {
-          const mapped = response.data.map((item, index) => ({
-            id: index,
-            range: item.CTCLabel,
-            count: item.EmployeeCount,
-          }));
-          setCategories(mapped);
-        } else {
-          setCategories([]);
-        }
-      } catch (err) {
-        if (cancelled) return;
-        console.log(err);
-        setError("Failed to load salary distribution.");
-        setCategories([]);
-      } finally {
-        if (!cancelled) setLoading(false);
+  const {
+    data: categories = [],
+    isLoading: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: ['salaryDistributionByCtc', companyId, branchId],
+    queryFn: async () => {
+      const response = await getSalaryDistributionByCtcApi(companyId, branchId);
+      if (response?.status === 1 && Array.isArray(response?.data)) {
+        return response.data.map((item, index) => ({
+          id: index,
+          range: item.CTCLabel,
+          count: item.EmployeeCount,
+        }));
       }
-    };
+      return [];
+    },
+    enabled: !!(companyId && branchId),
+  });
 
-    fetchData();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [companyId, branchId]);
+  const error = queryError ? "Failed to load salary distribution." : null;
 
   const maxValue = Math.max(
     ...categories.map((item) => item.count),

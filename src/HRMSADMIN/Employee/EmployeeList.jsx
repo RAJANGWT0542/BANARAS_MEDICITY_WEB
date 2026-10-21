@@ -1,6 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../../hook/AuthContext';
-import { getAllEmployeeListApi } from '../../../Api/hrms';
+import {
+  allowSelfieApi,
+  getAllEmployeeListApi,
+  getEmployeeDeatilsByEmployeeId,
+} from '../../../Api/hrms';
+import { calculateProfileCompletion } from '../../utils/employeeUtils';
+import CircularProfileProgress from './CircularProfileProgress';
 import {
   FiSearch,
   FiChevronLeft,
@@ -18,58 +25,114 @@ import Modal from '../../components/Modal';
 import UpdateEmployee from './UpdateEmployee';
 import EmployeeDetails from './EmployeeDetails';
 import ActiveDeactiveEmployee from './ActiveDeactiveEmployee';
-import { User2 } from 'lucide-react';
-import { FaBuildingCircleCheck } from 'react-icons/fa6';
 import AdminAttendanceMarked from '../Dashboard/AdminAttendanceMarked';
 import { FaSyringe } from 'react-icons/fa';
 import EmployeeVaccineForm from './EmployeeVaccineForm';
+import { Camera, CameraOff } from 'lucide-react';
+import { toast } from 'react-toastify';
 
 function EmployeeList() {
+  const queryClient = useQueryClient();
   const { user, globalSearch, refreshKey } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
-  const [allemployeeData, setEmployeeData] = useState([]);
-  const [filteredData, setFilteredData] = useState([]);
-  const [loading, setLoading] = useState(false);
+
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [selectedDepartment, setSelectedDepartment] = useState('All');
-  const [departments, setDepartments] = useState([]);
   const [editModal, setEditModal] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [employeeDetailsModal, setEmployeeDetailsModal] = useState(false);
   const [selectedEmployeeDetailsId, setSelectedEmployeeDetailsId] = useState(null);
+  const [selectedEmployeeDetails, setSelectedEmployeeDetails] = useState(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
   const [deactiveModal, setDeactiveModal] = useState(false);
   const [selectedEmployeeForAttendance, setSelectedEmployeeForAttendance] = useState(null);
   const [attendanceModal, setAttendanceModal] = useState(false);
   const [showInjectionModal, setShowInjectionModal] = useState(false);
+  const [selfieLoadingMap, setSelfieLoadingMap] = useState({});
 
-  useEffect(() => {
-    allEmployeesList();
-  }, [companyId, branchId, refreshKey]);
+  // Map of EmployeeId -> percentage value (0 - 100)
+  const [completionMap, setCompletionMap] = useState({});
+  const completionMapRef = useRef({});
+  completionMapRef.current = completionMap;
 
-  useEffect(() => {
-    const deptList = [...new Set(allemployeeData.map((emp) => emp.DepartmentName))];
-    setDepartments(['All', ...deptList]);
+  const [completionLoadingMap, setCompletionLoadingMap] = useState({});
+  const completionLoadingRef = useRef({});
+  completionLoadingRef.current = completionLoadingMap;
+
+  const getEmployeeCompletion = (emp) => {
+    if (typeof emp?.ProfileCompletion === 'number') return emp.ProfileCompletion;
+    if (typeof emp?.ProfileCompletionPercentage === 'number')
+      return emp.ProfileCompletionPercentage;
+    if (typeof emp?.CompletionPercentage === 'number') return emp.CompletionPercentage;
+    if (typeof emp?.ProfilePercentage === 'number') return emp.ProfilePercentage;
+    if (typeof emp?.Percentage === 'number') return emp.Percentage;
+    if (completionMap[emp?.EmployeeId] !== undefined) return completionMap[emp?.EmployeeId];
+    return null;
+  };
+
+  // Compute profile completion percentage from details response data
+  const profileCompletion = useMemo(
+    () => calculateProfileCompletion(selectedEmployeeDetails),
+    [selectedEmployeeDetails]
+  );
+
+  // ✅ FIX #1: removed duplicate allemployeeData useState
+
+  // TanStack React Query for fetching employees list
+  const {
+    data: allemployeeData = [],
+    isLoading,
+    isFetching,
+    refetch,
+  } = useQuery({
+    queryKey: ['employeeList', companyId, branchId, refreshKey],
+    queryFn: async () => {
+      const payload = {
+        companyId: companyId,
+        branchId: branchId,
+      };
+      const response = await getAllEmployeeListApi(payload);
+      console.log('Employee Response:', response);
+      if (response?.status === 1 || response?.status === '1') {
+        return response?.data || [];
+      }
+      return [];
+    },
+    enabled: !!user,
+  });
+
+  // Helper to invalidate and refresh employees list
+  const allEmployeesList = () => {
+    queryClient.invalidateQueries({ queryKey: ['employeeList'] });
+  };
+
+  const departments = useMemo(() => {
+    if (!Array.isArray(allemployeeData)) return ['All'];
+    const deptList = [
+      ...new Set(allemployeeData.map((emp) => emp.DepartmentName).filter(Boolean)),
+    ];
+    return ['All', ...deptList];
   }, [allemployeeData]);
 
-  useEffect(() => {
-    // Filter data based on search term, status, and department
+  const filteredData = useMemo(() => {
+    if (!Array.isArray(allemployeeData)) return [];
     let filtered = allemployeeData;
 
     // Search filter
-    if (globalSearch?.trim()) {
-      const term = globalSearch.toLowerCase().trim();
+    const activeSearch = (globalSearch || searchTerm || '').toLowerCase().trim();
+    if (activeSearch) {
       filtered = filtered.filter(
         (emp) =>
-          emp.EmployeeName?.toLowerCase().includes(term) ||
-          emp.EmployeeCode?.toLowerCase().includes(term) ||
-          emp.Email?.toLowerCase().includes(term) ||
-          emp.MobileNo?.includes(term) ||
-          emp.DepartmentName?.toLowerCase().includes(term) ||
-          emp.DesignationName?.toLowerCase().includes(term)
+          emp.EmployeeName?.toLowerCase().includes(activeSearch) ||
+          emp.EmployeeCode?.toLowerCase().includes(activeSearch) ||
+          emp.Email?.toLowerCase().includes(activeSearch) ||
+          emp.MobileNo?.includes(activeSearch) ||
+          emp.DepartmentName?.toLowerCase().includes(activeSearch) ||
+          emp.DesignationName?.toLowerCase().includes(activeSearch)
       );
     }
 
@@ -83,53 +146,56 @@ function EmployeeList() {
       filtered = filtered.filter((emp) => emp.DepartmentName === selectedDepartment);
     }
 
-    setFilteredData(filtered);
-    setCurrentPage(1); // Reset to first page when filtering
-  }, [globalSearch, selectedStatus, selectedDepartment, allemployeeData]);
+    return filtered;
+  }, [allemployeeData, globalSearch, searchTerm, selectedStatus, selectedDepartment]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [globalSearch, searchTerm, selectedStatus, selectedDepartment]);
 
   const handleEditEmployee = (emp) => {
     setEditModal(true);
     setSelectedEmployee(emp);
   };
 
-  const handleViewEmployee = (emp) => {
+  const fetchEmployeeDetails = async (employeeId) => {
+    if (!employeeId) return null;
+    setDetailsLoading(true);
+    try {
+      const response = await getEmployeeDeatilsByEmployeeId(employeeId);
+      console.log('Employee details response:', response);
+      if (response?.status === 1 || response?.status === '1') {
+        setSelectedEmployeeDetails(response?.data);
+        if (response?.data) {
+          const comp = calculateProfileCompletion(response.data);
+          setCompletionMap((prev) => ({ ...prev, [employeeId]: comp.percentage }));
+        }
+        return response?.data;
+      } else {
+        setSelectedEmployeeDetails(null);
+        return null;
+      }
+    } catch (error) {
+      console.error('fetch employee API Error:', error?.response?.data || error?.message);
+      setSelectedEmployeeDetails(null);
+      return null;
+    } finally {
+      setDetailsLoading(false);
+    }
+  };
+
+  const handleViewEmployee = async (emp) => {
+    const employeeId = emp?.EmployeeId;
+    setSelectedEmployeeDetailsId(employeeId);
     setEmployeeDetailsModal(true);
-    setSelectedEmployeeDetailsId(emp?.EmployeeId);
+    if (employeeId) {
+      await fetchEmployeeDetails(employeeId);
+    }
   };
 
   const handleEnableDisableEmployee = (emp) => {
-    if (emp?.EmploymentStatus === 'Active') {
-      setDeactiveModal(true);
-      setSelectedEmployee(emp);
-    } else {
-      setDeactiveModal(true);
-      setSelectedEmployee(emp);
-    }
-  };
-
-  const allEmployeesList = async () => {
-    setLoading(true);
-    const payload = {
-      companyId: companyId,
-      branchId: branchId,
-    };
-    try {
-      const response = await getAllEmployeeListApi(payload);
-      console.log('Employee Response:', response);
-      if (response?.status === 1 || response?.status === '1') {
-        setEmployeeData(response?.data || []);
-        setFilteredData(response?.data || []);
-      } else {
-        setEmployeeData([]);
-        setFilteredData([]);
-      }
-    } catch (error) {
-      console.error('Error fetching employees:', error);
-      setEmployeeData([]);
-      setFilteredData([]);
-    } finally {
-      setLoading(false);
-    }
+    setDeactiveModal(true);
+    setSelectedEmployee(emp);
   };
 
   // Pagination calculations
@@ -137,6 +203,64 @@ function EmployeeList() {
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
   const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+
+  // Load profile completion for visible items on the current page
+  useEffect(() => {
+    if (!currentItems || currentItems.length === 0) return;
+
+    const missingEmployees = currentItems.filter((emp) => {
+      const id = emp?.EmployeeId;
+      if (!id) return false;
+      if (typeof emp.ProfileCompletion === 'number') return false;
+      if (typeof emp.ProfileCompletionPercentage === 'number') return false;
+      if (typeof emp.CompletionPercentage === 'number') return false;
+      if (typeof emp.ProfilePercentage === 'number') return false;
+      if (typeof emp.Percentage === 'number') return false;
+      if (completionMapRef.current[id] !== undefined) return false;
+      if (completionLoadingRef.current[id]) return false;
+      return true;
+    });
+
+    if (missingEmployees.length === 0) return;
+
+    const missingIds = missingEmployees.map((emp) => emp.EmployeeId);
+
+    setCompletionLoadingMap((prev) => {
+      const next = { ...prev };
+      missingIds.forEach((id) => {
+        next[id] = true;
+      });
+      return next;
+    });
+
+    Promise.all(
+      missingIds.map(async (id) => {
+        try {
+          const res = await getEmployeeDeatilsByEmployeeId(id);
+          if ((res?.status === 1 || res?.status === '1') && res?.data) {
+            const comp = calculateProfileCompletion(res.data);
+            return { id, percentage: comp.percentage };
+          }
+        } catch (err) {
+          console.error(`Failed to calculate profile completion for emp ${id}:`, err);
+        }
+        return { id, percentage: 0 };
+      })
+    ).then((results) => {
+      setCompletionMap((prev) => {
+        const next = { ...prev };
+        results.forEach((r) => {
+          if (r && r.id) next[r.id] = r.percentage;
+        });
+        return next;
+      });
+      setCompletionLoadingMap((prev) => {
+        const next = { ...prev };
+        missingIds.forEach((id) => delete next[id]);
+        return next;
+      });
+    });
+  }, [currentItems]);
 
   const paginate = (pageNumber) => {
     if (pageNumber > 0 && pageNumber <= totalPages) {
@@ -150,14 +274,76 @@ function EmployeeList() {
     setSelectedDepartment('All');
   };
 
+  const handleInjection = (emp) => {
+    setSelectedEmployee(emp);
+    setShowInjectionModal(true);
+  };
 
-  const handleInjection=(emp)=>{
-    setSelectedEmployee(emp)
-    setShowInjectionModal(true)    
-  }
+  // ✅ FIX #2, #3, #4, #8: update React Query cache instead of non-existent setters
+  const handleToggleAllowSelfie = async (emp) => {
+    const employeeId = emp?.EmployeeId;
+    if (!employeeId) return;
+
+    const newStatus = !emp.AllowSelfie;
+    const payload = {
+      employeeIds: String(employeeId),
+      allowSelfie: newStatus,
+    };
+
+    setSelfieLoadingMap((prev) => ({ ...prev, [employeeId]: true }));
+    try {
+      const response = await allowSelfieApi(payload);
+
+      // ✅ FIX #8: accept both Status and status
+      const ok =
+        response?.Status === 1 ||
+        response?.Status === '1' ||
+        response?.status === 1 ||
+        response?.status === '1';
+
+      if (ok) {
+        toast.success(
+          response?.Message ||
+            response?.message ||
+            `Selfie permission ${newStatus ? 'allowed' : 'disabled'} for ${
+              emp.EmployeeName || 'employee'
+            }`
+        );
+
+        // ✅ FIX #2 & #3: update React Query cache (filteredData recomputes via useMemo)
+        queryClient.setQueryData(
+          ['employeeList', companyId, branchId, refreshKey],
+          (old = []) =>
+            Array.isArray(old)
+              ? old.map((item) =>
+                  item.EmployeeId === employeeId
+                    ? { ...item, AllowSelfie: newStatus }
+                    : item
+                )
+              : old
+        );
+      } else {
+        toast.error(response?.Message || response?.message || 'Failed to update selfie permission');
+      }
+    } catch (error) {
+      console.error('Error updating selfie permission:', error);
+      toast.error(
+        error?.response?.data?.message ||
+          error?.response?.data?.Message ||
+          error?.message ||
+          'Failed to update selfie permission'
+      );
+    } finally {
+      setSelfieLoadingMap((prev) => {
+        const next = { ...prev };
+        delete next[employeeId];
+        return next;
+      });
+    }
+  };
 
   return (
-    <div className=" min-h-screen">
+    <div className="min-h-screen">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
         <div>
@@ -171,7 +357,7 @@ function EmployeeList() {
           </p>
         </div>
 
-        <div className=" flex flex-col md:flex-row gap-2">
+        <div className="flex flex-col md:flex-row gap-2">
           <div className="flex flex-col md:flex-row gap-4">
             {/* Department Filter */}
             <select
@@ -195,7 +381,8 @@ function EmployeeList() {
               <option value="All">All Status</option>
               <option value="Active">Active</option>
               <option value="Inactive">Inactive</option>
-              <option value="Prmanent">Permanent</option>
+              {/* ✅ FIX #9: typo "Prmanent" → "Permanent" */}
+              <option value="Permanent">Permanent</option>
               <option value="Probation">Probation</option>
             </select>
 
@@ -211,16 +398,16 @@ function EmployeeList() {
             )}
           </div>
           <button
-            onClick={allEmployeesList}
+            onClick={() => refetch()}
             className="flex items-center gap-2 px-4 py-2 addButton text-white"
           >
-            <FiRefreshCw className={`${loading ? 'animate-spin' : ''}`} />
+            <FiRefreshCw className={`${isFetching ? 'animate-spin' : ''}`} />
             Refresh
           </button>
         </div>
       </div>
 
-      {loading ? (
+      {isLoading ? (
         <GlobalLoader message="Loading employees..." />
       ) : currentItems.length === 0 ? (
         <div className="text-center py-16">
@@ -246,7 +433,10 @@ function EmployeeList() {
                     <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider hidden xl:table-cell">
                       Contact
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider hidden xl:table-cell">
+                    <th className="px-6 py-3 text-center text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                      Profile Completion
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                       Action
                     </th>
                   </tr>
@@ -254,10 +444,10 @@ function EmployeeList() {
                 <tbody className="divide-y divide-gray-100">
                   {currentItems.map((emp) => (
                     <tr key={emp.EmployeeId} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-6  whitespace-nowrap">
+                      <td className="px-6 whitespace-nowrap">
                         <div className="flex items-center gap-3">
                           {/* Profile Image / Initial */}
-                          <div className="w-14 h-14 rounded-full bg-[#042E41] flex items-center justify-center  font-medium text-sm shadow-sm overflow-hidden flex-shrink-0">
+                          <div className="w-14 h-14 rounded-full bg-[#042E41] flex items-center justify-center font-medium text-sm shadow-sm overflow-hidden flex-shrink-0">
                             {emp?.ProfileImageBase64 ? (
                               <img
                                 src={
@@ -276,12 +466,18 @@ function EmployeeList() {
                           </div>
 
                           {/* Employee Details */}
-                          <div className="flex flex-col">
+                          <div
+                            className="flex flex-col cursor-pointer"
+                            onClick={() => handleViewEmployee(emp)}
+                            title="View Employee Details"
+                          >
                             <div>
-                              <p className="font-medium text-gray-800 text-sm ">
-                                {emp?.EmployeeName.toUpperCase()}
+                              <p className="font-medium text-gray-800 text-sm hover:underline">
+                                {emp?.EmployeeName?.toUpperCase()}
                               </p>
-                              <p className="text-xs text-gray-500">{emp?.Email.toLowerCase()}</p>
+                              <p className="text-xs text-gray-500">
+                                {emp?.Email?.toLowerCase()}
+                              </p>
                               <span className="text-[10px]">{emp?.EmployeeCode}</span>
                             </div>
                             <div className="flex flex-row justify-between">
@@ -289,12 +485,7 @@ function EmployeeList() {
                                 {emp?.Vaccinations?.map((vaccine, index) => (
                                   <li
                                     key={index}
-                                    className="
-                                      text-[10px] text-yellow-500
-                                      flex items-center gap-2
-                                      after:content-['•'] after:text-yellow-500
-                                      last:after:hidden
-                                    "
+                                    className="text-[10px] text-yellow-500 flex items-center gap-2 after:content-['•'] after:text-yellow-500 last:after:hidden"
                                   >
                                     {vaccine?.VaccineName}
                                   </li>
@@ -306,7 +497,9 @@ function EmployeeList() {
                       </td>
 
                       <td className="px-6 py-4 whitespace-nowrap hidden lg:table-cell">
-                        <span className="text-sm text-gray-600">{emp.DepartmentName || 'N/A'}</span>
+                        <span className="text-sm text-gray-600">
+                          {emp.DepartmentName || 'N/A'}
+                        </span>
                         <span className="text-sm text-gray-600">
                           {emp.DesignationName || 'N/A'}
                         </span>
@@ -319,8 +512,28 @@ function EmployeeList() {
                         </div>
                       </td>
 
+                      <td className="px-6 py-2.5 whitespace-nowrap text-center">
+                        <div className="flex items-center justify-center">
+                          {(() => {
+                            const val = getEmployeeCompletion(emp);
+                            if (val === null) {
+                              return (
+                                <div className="w-[52px] h-[52px] rounded-full bg-gray-50 border-4 border-gray-100 animate-pulse flex items-center justify-center">
+                                  <span className="text-[8px] font-semibold text-gray-400">
+                                    ...
+                                  </span>
+                                </div>
+                              );
+                            }
+                            return (
+                              <CircularProfileProgress percentage={val} size={52} strokeWidth={4} />
+                            );
+                          })()}
+                        </div>
+                      </td>
+
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex flex-col md:flex-row items-center gap-2 ">
+                        <div className="flex flex-col md:flex-row items-center gap-2">
                           <button
                             onClick={() => handleInjection(emp)}
                             title="Injection"
@@ -361,15 +574,31 @@ function EmployeeList() {
                           >
                             {emp?.IsActive ? <FiUserX size={16} /> : <FiUserCheck size={16} />}
                           </button>
-                          {/* {emp?.IsActive &&<button
-                            onClick={() => {
-                              setAttendanceModal(true);
-                              setSelectedEmployeeForAttendance(emp);
-                            }}
-                            className="addButton p-2 h-8 w-8 items-center justify-center"
+                          <button
+                            onClick={() => handleToggleAllowSelfie(emp)}
+                            disabled={Boolean(selfieLoadingMap[emp?.EmployeeId])}
+                            title={
+                              emp?.AllowSelfie
+                                ? 'Selfie Allowed (Click to Disable)'
+                                : 'Selfie Not Allowed (Click to Enable)'
+                            }
+                            aria-label={emp?.AllowSelfie ? 'Disable Selfie' : 'Allow Selfie'}
+                            className={`flex h-8 w-8 items-center justify-center rounded-lg text-white transition shadow-xs cursor-pointer ${
+                              selfieLoadingMap[emp?.EmployeeId]
+                                ? 'bg-gray-400 cursor-not-allowed opacity-75'
+                                : emp?.AllowSelfie
+                                ? 'bg-emerald-600 hover:bg-emerald-700'
+                                : 'bg-gray-400 hover:bg-gray-500'
+                            }`}
                           >
-                            <FaBuildingCircleCheck size={16} />
-                          </button>} */}
+                            {selfieLoadingMap[emp?.EmployeeId] ? (
+                              <FiRefreshCw className="animate-spin" size={14} />
+                            ) : emp?.AllowSelfie ? (
+                              <Camera size={16} />
+                            ) : (
+                              <CameraOff size={16} />
+                            )}
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -383,8 +612,8 @@ function EmployeeList() {
           {totalPages > 1 && (
             <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between">
               <p className="text-sm text-gray-600">
-                Showing {indexOfFirstItem + 1} to {Math.min(indexOfLastItem, filteredData.length)}{' '}
-                of {filteredData.length} entries
+                Showing {indexOfFirstItem + 1} to{' '}
+                {Math.min(indexOfLastItem, filteredData.length)} of {filteredData.length} entries
               </p>
               <div className="flex items-center gap-2">
                 <button
@@ -432,20 +661,60 @@ function EmployeeList() {
 
       <Modal
         isOpen={editModal}
-        onClose={() => setEditModal(false)}
+        onClose={() => {
+          setEditModal(false);
+          allEmployeesList();
+        }}
         title="Update Employee Information"
         maxWidth={'max-w-7xl'}
       >
-        <UpdateEmployee selectedEmployee={selectedEmployee} onClose={() => setEditModal(false)} />
+        <UpdateEmployee
+          selectedEmployee={selectedEmployee}
+          onClose={() => {
+            setEditModal(false);
+            allEmployeesList();
+          }}
+        />
       </Modal>
 
       <Modal
         isOpen={employeeDetailsModal}
-        onClose={() => setEmployeeDetailsModal(false)}
-        title="Employee Details"
+        onClose={() => {
+          setEmployeeDetailsModal(false);
+          setSelectedEmployeeDetails(null);
+          setSelectedEmployeeDetailsId(null);
+        }}
+        title={
+          <div className="flex flex-wrap items-center justify-between gap-3 pr-8 w-full">
+            <span className="text-base sm:text-lg font-bold text-white">
+              {selectedEmployeeDetails?.employee?.EmployeeName
+                ? `Employee Details - ${selectedEmployeeDetails.employee.EmployeeName}`
+                : 'Employee Details'}
+            </span>
+            {selectedEmployeeDetails && (
+              <div className="flex items-center gap-2.5 bg-white/15 px-3 py-1 rounded-full border border-white/20">
+                <span className="text-xs text-white/90 font-medium">Profile:</span>
+                <CircularProfileProgress
+                  percentage={profileCompletion.percentage}
+                  size={42}
+                  strokeWidth={3.5}
+                />
+              </div>
+            )}
+          </div>
+        }
+        subtitle={
+          selectedEmployeeDetails?.employee?.EmployeeCode
+            ? `Emp Code: ${selectedEmployeeDetails.employee.EmployeeCode} • ${profileCompletion.completedCount}/${profileCompletion.totalCount} sections complete (${profileCompletion.percentage}%)`
+            : null
+        }
         maxWidth={'max-w-7xl'}
       >
-        <EmployeeDetails EmployeeId={selectedEmployeeDetailsId} />
+        <EmployeeDetails
+          EmployeeId={selectedEmployeeDetailsId}
+          employeeData={selectedEmployeeDetails}
+          loading={detailsLoading}
+        />
       </Modal>
 
       <Modal
@@ -469,7 +738,7 @@ function EmployeeList() {
         onClose={() => setAttendanceModal(false)}
         title="Employee Attendance"
         maxWidth={'max-w-3xl'}
-       >
+      >
         <AdminAttendanceMarked
           selectedEmployee={selectedEmployeeForAttendance}
           onClose={() => {

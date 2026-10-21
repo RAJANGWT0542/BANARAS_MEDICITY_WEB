@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getAllEmployeeDetailsApi } from '../../../Api/hrms';
 import GlobalLoader from '../../components/GlobalLoader';
 import EmployeeAttendaceDetailsCalander from './EmployeeAttendaceDetailsCalander';
@@ -8,36 +9,28 @@ import Modal from '../../components/Modal';
 import AdminAttendanceMarked from './AdminAttendanceMarked';
 
 function TodayAbsentEmployee() {
-  const { globalSearch } = useAuth();
+  const { globalSearch, refreshKey } = useAuth();
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [dashboardData, setDashboardData] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [filterDepartment, setFilterDepartment] = useState('All');
   const [viewMode, setViewMode] = useState('table'); // "table" | "grid"
   const [visible, setVisible] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [attendanceMarkModal, setAttendanceMarkModal] = useState(false);
 
-  useEffect(() => {
-    getEmployeeDetails();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const getEmployeeDetails = async () => {
-    try {
-      setLoading(true);
+  const {
+    data: dashboardData = [],
+    isLoading: loading,
+    refetch: getEmployeeDetails,
+  } = useQuery({
+    queryKey: ['todayAbsentEmployees', refreshKey],
+    queryFn: async () => {
       const payload = { status: 'AbsentToday' };
       const response = await getAllEmployeeDetailsApi(payload);
       console.log('Employee today absent:', response);
-      if (response?.data) {
-        setDashboardData(response.data);
-      }
-    } catch (error) {
-      console.error('Error fetching employee details:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+      return response?.data || [];
+    },
+  });
 
   // Get unique departments for filter
   const departments = dashboardData
@@ -575,7 +568,10 @@ function TodayAbsentEmployee() {
         <AdminAttendanceMarked
           selectedEmployee={selectedEmployee}
           onClose={() => {
-            (setAttendanceMarkModal(false), getEmployeeDetails());
+            setAttendanceMarkModal(false);
+            queryClient.invalidateQueries({ queryKey: ['todayAbsentEmployees'] });
+            queryClient.invalidateQueries({ queryKey: ['todayEmployeeDetails'] });
+            getEmployeeDetails();
           }}
         />
       </Modal>

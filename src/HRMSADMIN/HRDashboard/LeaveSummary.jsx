@@ -1,3 +1,5 @@
+import React from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   CalendarDays,
   Plane,
@@ -6,7 +8,6 @@ import {
   FileText,
 } from "lucide-react";
 import { useAuth } from "../../../hook/AuthContext";
-import { useEffect, useState } from "react";
 import { getLeaveTotalSummaryApi } from "../../../Api/hrms";
 
 const iconMap = {
@@ -22,50 +23,28 @@ const LeaveSummary = () => {
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
 
-  const [summaryData, setSummaryData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    if (!companyId || !branchId) return;
-
-    let cancelled = false;
-
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-
-        const response = await getLeaveTotalSummaryApi(
-          companyId,
-          branchId,
-          fromDate,
-          toDate
-        );
-
-        if (cancelled) return;
-
-        if (response?.status === 1 && response?.data?.summary) {
-          setSummaryData(response.data.summary);
-        } else {
-          setSummaryData(null);
-        }
-      } catch (err) {
-        if (cancelled) return;
-        console.log("error of leave summary", err);
-        setError("Failed to load leave summary.");
-        setSummaryData(null);
-      } finally {
-        if (!cancelled) setLoading(false);
+  const {
+    data: summaryData = null,
+    isLoading: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: ['leaveTotalSummary', companyId, branchId, fromDate, toDate],
+    queryFn: async () => {
+      const response = await getLeaveTotalSummaryApi(
+        companyId,
+        branchId,
+        fromDate,
+        toDate
+      );
+      if (response?.status === 1 && response?.data?.summary) {
+        return response.data.summary;
       }
-    };
+      return null;
+    },
+    enabled: !!(companyId && branchId),
+  });
 
-    fetchData();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [companyId, branchId, fromDate, toDate]);
+  const error = queryError ? "Failed to load leave summary." : null;
 
   // Transform API summary object into display array
   const summaryItems = summaryData

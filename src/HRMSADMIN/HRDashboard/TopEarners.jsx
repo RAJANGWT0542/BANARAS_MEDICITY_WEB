@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { getTopErnerApi } from "../../../Api/hrms";
 import { useAuth } from "../../../hook/AuthContext";
 
@@ -13,50 +14,23 @@ const TopEarners = () => {
   const branchId = user?.BranchId;
   const companyId = user?.CompanyId;
 
-  const [topEarnersData, setTopEarnersData] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    if (!companyId || !branchId) return;
-
-    let cancelled = false;
-
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-
-        const response = await getTopErnerApi(
-          companyId,
-          branchId,
-          fromDate,
-          toDate
-        );
-
-        if (cancelled) return;
-
-        if (response?.status === 1 && Array.isArray(response?.data)) {
-          setTopEarnersData(response.data);
-        } else {
-          setTopEarnersData([]);
-        }
-      } catch (err) {
-        if (cancelled) return;
-        console.log("error", err);
-        setError("Failed to load top earners.");
-        setTopEarnersData([]);
-      } finally {
-        if (!cancelled) setLoading(false);
+  const {
+    data: topEarnersData = [],
+    isLoading: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: ['topEarners', companyId, branchId, fromDate, toDate],
+    queryFn: async () => {
+      const response = await getTopErnerApi(companyId, branchId, fromDate, toDate);
+      if (response?.status === 1 && Array.isArray(response?.data)) {
+        return response.data;
       }
-    };
+      return [];
+    },
+    enabled: !!(companyId && branchId),
+  });
 
-    fetchData();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [companyId, branchId, fromDate, toDate]);
+  const error = queryError ? "Failed to load top earners." : null;
 
   return (
     <section className="min-w-0 rounded-lg border border-slate-200 bg-white p-3 shadow-sm h-full flex flex-col">

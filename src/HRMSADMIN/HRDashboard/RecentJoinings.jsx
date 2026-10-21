@@ -1,58 +1,38 @@
-import { useCallback, useEffect, useState } from "react";
-import axios from "axios";
+import React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Users, RefreshCw } from "lucide-react";
 import { getRecetJionlast30DaysApi } from "../../../Api/hrms";
 import { useAuth } from "../../../hook/AuthContext";
 
-
 const RecentJoinings = () => {
-  const [employees, setEmployees] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const {user} = useAuth()
-  const companyId = user?.CompanyId
-  const branchId = user?.BranchId
+  const { user } = useAuth();
+  const companyId = user?.CompanyId;
+  const branchId = user?.BranchId;
 
-  const fetchRecentJoinings = useCallback(async (signal) => {
-    try {
-      setLoading(true);
-      setError("");
-
-      const response = await getRecetJionlast30DaysApi(companyId,branchId)
-      const result = response;
-      // API returns status as 1 on success.
-      if (
-        (result?.status === 1 || result?.status === true) &&
-        Array.isArray(result.data)
-      ) {
-        setEmployees(result.data);
-      } else {
-        setEmployees([]);
-        setError(result?.message || "Unable to fetch recent joinings.");
+  const {
+    data: employees = [],
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['recentJoiningsLast30Days', companyId, branchId],
+    queryFn: async () => {
+      const response = await getRecetJionlast30DaysApi(companyId, branchId);
+      if ((response?.status === 1 || response?.status === true) && Array.isArray(response.data)) {
+        return response.data;
       }
-    } catch (err) {
-      if (err.code === "ERR_CANCELED") return;
+      return [];
+    },
+    enabled: !!(companyId && branchId),
+  });
 
-      console.error("Recent joinings API error:", err);
+  const error = queryError
+    ? (queryError.response?.data?.message || queryError.message || "Failed to load recent joinings. Please try again.")
+    : "";
 
-      setError(
-        err.response?.data?.message ||
-          "Failed to load recent joinings. Please try again."
-      );
-    } finally {
-      if (!signal?.aborted) {
-        setLoading(false);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    fetchRecentJoinings(controller.signal);
-
-    return () => controller.abort();
-  }, [fetchRecentJoinings]);
+  const fetchRecentJoinings = () => {
+    refetch();
+  };
 
   const formatDate = (date) => {
     if (!date) return "--";

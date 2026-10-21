@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import axios from "axios";
+import React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { getEmployeeStatsApi } from "../../../Api/hrms";
 import { useAuth } from "../../../hook/AuthContext";
@@ -30,36 +30,33 @@ const STATUS_LABELS = {
 };
 
 const EmployeeStatus = () => {
-  const [categories, setCategories] = useState([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const {user} = useAuth()
-  const companyId = user?.CompanyId
-  const branchId = user?.BranchId
+  const { user } = useAuth();
+  const companyId = user?.CompanyId;
+  const branchId = user?.BranchId;
+  const today = getLocalDate();
 
-  const fetchEmployeeStatus = useCallback(async (signal) => {
-    try {
-      setLoading(true);
-      setError("");
-      const today = getLocalDate();
-      const response = await getEmployeeStatsApi(companyId,branchId,today,today)
-      const result = response;
-      if (
-        !(result?.status === 1 || result?.status === true) ||
-        !result?.data
-      ) {
-        throw new Error(
-          result?.message || "Unable to fetch employee status summary."
-        );
+  const {
+    data,
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['employeeStatus', companyId, branchId, today],
+    queryFn: async () => {
+      const response = await getEmployeeStatsApi(companyId, branchId, today, today);
+      if (!(response?.status === 1 || response?.status === true) || !response?.data) {
+        throw new Error(response?.message || "Unable to fetch employee status summary.");
       }
+      return response.data;
+    },
+    enabled: !!(companyId && branchId),
+  });
 
-      const data = result.data;
-      const employeeTotal = Number(data.Total) || 0;
-      const statusKeys = ["Active", "OnLeave", "NoticePeriod", "Inactive"];
-      const mappedCategories = statusKeys.map((key) => {
+  const employeeTotal = Number(data?.Total) || 0;
+  const statusKeys = ["Active", "OnLeave", "NoticePeriod", "Inactive"];
+  const categories = data
+    ? statusKeys.map((key) => {
         const count = Number(data[key]) || 0;
-
         return {
           id: key,
           name: STATUS_LABELS[key],
@@ -70,34 +67,18 @@ const EmployeeStatus = () => {
               : 0,
           color: STATUS_COLORS[key],
         };
-      });
+      })
+    : [];
 
-      setCategories(mappedCategories);
-      setTotal(employeeTotal);
-    } catch (err) {
-      if (err.code === "ERR_CANCELED" || axios.isCancel(err)) return;
+  const total = employeeTotal;
 
-      console.error("Employee status API error:", err);
+  const error = queryError
+    ? (queryError.response?.data?.message || queryError.message || "Something went wrong while loading employee status.")
+    : "";
 
-      setError(
-        err.response?.data?.message ||
-          err.message ||
-          "Something went wrong while loading employee status."
-      );
-    } finally {
-      if (!signal?.aborted) {
-        setLoading(false);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    fetchEmployeeStatus(controller.signal);
-
-    return () => controller.abort();
-  }, [fetchEmployeeStatus]);
+  const fetchEmployeeStatus = () => {
+    refetch();
+  };
 
   const gradientStops = [];
   let currentPercentage = 0;

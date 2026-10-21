@@ -1,60 +1,39 @@
-import { useCallback, useEffect, useState } from "react";
-import axios from "axios";
+import React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { UserRoundX, RefreshCw } from "lucide-react";
 import { getResinationLast30daysApi } from "../../../Api/hrms";
 import { useAuth } from "../../../hook/AuthContext";
 
-
 const RecentResignations = () => {
-  const [resignations, setResignations] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const {user,fromDate,toDate} = useAuth()
-  const companyId = user?.CompanyId
-  const branchId = user?.BranchId
+  const { user, fromDate, toDate } = useAuth();
+  const companyId = user?.CompanyId;
+  const branchId = user?.BranchId;
 
-  // Fetch resignation records from the API
-  const fetchRecentResignations = useCallback(async (signal) => {
-    try {
-      setLoading(true);
-      setError("");
-      const response =  await getResinationLast30daysApi(companyId,branchId,fromDate,toDate)
-      const result = response;
-      console.log("recent res;",result)
-      if (
-        (result?.status === 1 || result?.status === true) &&
-        Array.isArray(result.data)
-      ) {
-        setResignations(result.data);
-      } else {
-        setResignations([]);
-        setError(
-          result?.message || "Unable to fetch resignation records."
-        );
+  const {
+    data: resignations = [],
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['recentResignationsLast30Days', companyId, branchId, fromDate, toDate],
+    queryFn: async () => {
+      const response = await getResinationLast30daysApi(companyId, branchId, fromDate, toDate);
+      console.log("recent res;", response);
+      if ((response?.status === 1 || response?.status === true) && Array.isArray(response.data)) {
+        return response.data;
       }
-    } catch (err) {
-      if (err.code === "ERR_CANCELED") return;
+      return [];
+    },
+    enabled: !!(companyId && branchId),
+  });
 
-      console.error("Recent resignations API error:", err);
+  const error = queryError
+    ? (queryError.response?.data?.message || queryError.message || "Failed to load resignations. Please try again.")
+    : "";
 
-      setError(
-        err.response?.data?.message ||
-          "Failed to load resignations. Please try again."
-      );
-    } finally {
-      if (!signal?.aborted) {
-        setLoading(false);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    fetchRecentResignations(controller.signal);
-
-    return () => controller.abort();
-  }, [fetchRecentResignations]);
+  const fetchRecentResignations = () => {
+    refetch();
+  };
 
   // Format date without timezone-related date shifts
   const formatDate = (date) => {

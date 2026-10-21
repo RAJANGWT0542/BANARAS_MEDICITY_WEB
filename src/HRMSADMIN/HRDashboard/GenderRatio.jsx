@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Users, RefreshCw } from "lucide-react";
 import { getGenderEmployeeTypeApi } from "../../../Api/hrms";
 import { useAuth } from "../../../hook/AuthContext";
-
 
 const GENDER_CONFIG = [
   { name: "Male", color: "#3B82F6" },
@@ -11,65 +11,48 @@ const GENDER_CONFIG = [
 ];
 
 const GenderRatio = () => {
-  const [genderSummary, setGenderSummary] = useState({
-    Male: 0,
-    Female: 0,
-    Other: 0,
-    Total: 0,
+  const { user } = useAuth();
+  const companyId = user?.CompanyId;
+  const branchId = user?.BranchId;
+
+  const {
+    data,
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['genderEmploymentSummary', companyId, branchId],
+    queryFn: async () => {
+      const response = await getGenderEmployeeTypeApi(companyId, branchId);
+      if (!(response?.status === 1 || response?.status === true) || !response?.data?.genderSummary) {
+        throw new Error(response?.message || "Unable to fetch gender summary.");
+      }
+      return response.data;
+    },
+    enabled: !!(companyId && branchId),
   });
 
-  const {user} = useAuth()
-  const companyId = user?.CompanyId
-  const branchId = user?.BranchId
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const fetchGenderSummary = useCallback(async (signal) => {
-    try {
-      setLoading(true);
-      setError("");
-
-      const response = await getGenderEmployeeTypeApi(companyId, branchId)
-      const result = response;
-      if (
-        (result?.status === 1 || result?.status === true) &&
-        result?.data?.genderSummary
-      ) {
-        const summary = result.data.genderSummary;
-
-        setGenderSummary({
-          Male: Number(summary.Male) || 0,
-          Female: Number(summary.Female) || 0,
-          Other: Number(summary.Other) || 0,
-          Total: Number(summary.Total) || 0,
-        });
-      } else {
-        setError(
-          result?.message || "Unable to fetch gender summary."
-        );
+  const genderSummary = data?.genderSummary
+    ? {
+        Male: Number(data.genderSummary.Male) || 0,
+        Female: Number(data.genderSummary.Female) || 0,
+        Other: Number(data.genderSummary.Other) || 0,
+        Total: Number(data.genderSummary.Total) || 0,
       }
-    } catch (err) {
-      if (err.code === "ERR_CANCELED") return;
+    : {
+        Male: 0,
+        Female: 0,
+        Other: 0,
+        Total: 0,
+      };
 
-      console.error("Gender summary API error:", err);
+  const error = queryError
+    ? (queryError.response?.data?.message || queryError.message || "Failed to load gender summary. Please try again.")
+    : "";
 
-      setError(
-        err.response?.data?.message ||
-          "Failed to load gender summary. Please try again."
-      );
-    } finally {
-      if (!signal?.aborted) {
-        setLoading(false);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    fetchGenderSummary(controller.signal);
-
-    return () => controller.abort();
-  }, [fetchGenderSummary]);
+  const fetchGenderSummary = () => {
+    refetch();
+  };
 
   const total = genderSummary.Total;
 

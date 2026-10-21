@@ -1,53 +1,25 @@
-import React, { useEffect, useState } from "react";
-import { getLatestRecentAppliedLeave, getTodayEmployeeDetailsApi } from "../../../Api/hrms";
+import React from "react";
+import { useQuery } from "@tanstack/react-query";
+import { getTodayEmployeeDetailsApi } from "../../../Api/hrms";
 import { useAuth } from "../../../hook/AuthContext";
 import { Link } from "react-router-dom";
 import GlobalLoader from "../../components/GlobalLoader";
 
 function StatCards() {
-  const { user } = useAuth();
+  const { user, refreshKey } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
-  const [dashboardData, setDashboardData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [recentLeaveData, setRecentLeaveData] = useState([]);
 
-  const payload = {
-    companyId,
-    branchId,
-  };
+  const { data: dashboardData, isLoading: loading } = useQuery({
+    queryKey: ['todayEmployeeDetails', companyId, branchId, refreshKey],
+    queryFn: async () => {
+      const response = await getTodayEmployeeDetailsApi({ companyId, branchId });
+      return response?.data || null;
+    },
+    enabled: !!(companyId && branchId),
+  });
 
-  useEffect(() => {
-    if (!companyId || !branchId) return;
-    getEmployeeDetails();
-    getRecetLeave();
-  }, [companyId, branchId]);
-
-  const getEmployeeDetails = async () => {
-    try {
-      setLoading(true);
-      const response = await getTodayEmployeeDetailsApi(payload);
-      if (response?.data) {
-        setDashboardData(response.data);
-      }
-    } catch (error) {
-      console.error("Error fetching employee details:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const getRecetLeave = async () => {
-    try {
-      const response = await getLatestRecentAppliedLeave(companyId, branchId);
-      console.log("recent app:", response);
-      setRecentLeaveData(response.data);
-    } catch (error) {
-      console.log("error", error);
-    }
-  };
-
-  if (loading) {
+  if (loading && !dashboardData) {
     return <GlobalLoader fullScreen message="Loading dashboard..." />;
   }
 
