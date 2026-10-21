@@ -11,12 +11,14 @@ import {
   FiChevronLeft,
   FiChevronRight,
   FiX,
+  FiLoader,
 } from 'react-icons/fi';
 import { useState } from 'react';
 import Modal from '../../components/Modal';
 
 function TrainingPlanTable({
   trainings = [],
+  downloadingCertificate,
   onEdit,
   onDelete,
   onStatusChange,
@@ -30,8 +32,6 @@ function TrainingPlanTable({
 }) {
   const [openStatusId, setOpenStatusId] = useState(null);
   const [viewItem, setViewItem] = useState(null);
-
-  console.log('trainings:', trainings);
 
   function formatDate(date) {
     if (!date) return '-';
@@ -84,11 +84,11 @@ function TrainingPlanTable({
       for (let i = 1; i <= totalPages; i++) pages.push(i);
     } else {
       pages.push(1);
-      if (currentPage > 3) pages.push("...");
+      if (currentPage > 3) pages.push('...');
       const start = Math.max(2, currentPage - 1);
       const end = Math.min(totalPages - 1, currentPage + 1);
       for (let i = start; i <= end; i++) pages.push(i);
-      if (currentPage < totalPages - 2) pages.push("...");
+      if (currentPage < totalPages - 2) pages.push('...');
       pages.push(totalPages);
     }
     return pages;
@@ -113,6 +113,7 @@ function TrainingPlanTable({
               <tr>
                 <th className="px-3 py-3">#</th>
                 <th className="px-3 py-3">Training Title</th>
+                <th className="px-3 py-3">Certificate Number</th>
                 <th className="px-3 py-3">Dept.</th>
                 <th className="px-3 py-3">Training Type</th>
                 <th className="px-3 py-3">Mode</th>
@@ -138,14 +139,22 @@ function TrainingPlanTable({
                       key={rowKey ?? index}
                       className={
                         isApproved
-                          ? "bg-[#ecfdf5] hover:bg-[#d1fae5] transition-colors"
-                          : "hover:bg-gray-50 transition-colors"
+                          ? 'bg-[#ecfdf5] hover:bg-[#d1fae5] transition-colors'
+                          : 'hover:bg-gray-50 transition-colors'
                       }
                     >
                       <td className="px-3 py-3 font-medium text-gray-700">{displayIndex}</td>
 
                       <td className="min-w-40 px-3 py-3 font-medium text-gray-800">
                         {item?.TrainingTitle || '-'}
+                      </td>
+
+                      <td className="whitespace-nowrap px-3 py-3">
+                        {isApproved && item?.CertificateNumber && (
+                          <span className="text-xs font-medium text-[#042e41]">
+                            {item?.CertificateNumber}
+                          </span>
+                        )}
                       </td>
 
                       <td className="px-3 py-3 whitespace-nowrap">{item.DepartmentName || ''}</td>
@@ -251,11 +260,20 @@ function TrainingPlanTable({
                           {isApproved && (
                             <button
                               type="button"
-                              title="Print Certificate"
+                              title={
+                                downloadingCertificate === item
+                                  ? 'Generating Certificate...'
+                                  : 'Print Certificate'
+                              }
+                              disabled={Boolean(downloadingCertificate)}
                               onClick={() => onDownloadCertificate?.(item)}
-                              className="rounded-md p-1.5 pointer text-green-600 hover:bg-green-50 hover:text-green-800"
+                              className="rounded-md p-1.5 pointer text-green-600 hover:bg-green-50 hover:text-green-800 disabled:cursor-wait disabled:opacity-70"
                             >
-                              <FiPrinter size={15} />
+                              {downloadingCertificate === item ? (
+                                <FiLoader className="animate-spin" size={15} />
+                              ) : (
+                                <FiPrinter size={15} />
+                              )}
                             </button>
                           )}
 
@@ -275,7 +293,7 @@ function TrainingPlanTable({
                 })
               ) : (
                 <tr>
-                  <td colSpan={11} className="px-4 py-10 text-center text-gray-500">
+                  <td colSpan={12} className="px-4 py-10 text-center text-gray-500">
                     No training plans found.
                   </td>
                 </tr>
@@ -289,8 +307,8 @@ function TrainingPlanTable({
           {/* Left: Entries Info & Rows-per-page */}
           <div className="flex flex-wrap items-center gap-3 text-xs text-gray-600">
             <span>
-              Showing <strong className="font-semibold text-gray-900">{startIndex}</strong> to{" "}
-              <strong className="font-semibold text-gray-900">{endIndex}</strong> of{" "}
+              Showing <strong className="font-semibold text-gray-900">{startIndex}</strong> to{' '}
+              <strong className="font-semibold text-gray-900">{endIndex}</strong> of{' '}
               <strong className="font-semibold text-gray-900">{effectiveTotal}</strong> entries
             </span>
 
@@ -335,7 +353,7 @@ function TrainingPlanTable({
 
             <div className="flex items-center gap-1 px-1">
               {getPageNumbers().map((p, idx) =>
-                p === "..." ? (
+                p === '...' ? (
                   <span key={`dots-${idx}`} className="px-1 text-xs text-gray-400">
                     ...
                   </span>
@@ -347,8 +365,8 @@ function TrainingPlanTable({
                     disabled={isLoading}
                     className={`min-w-[28px] rounded px-2 py-1 text-xs font-semibold transition ${
                       currentPage === p
-                        ? "bg-[#042e41] text-white shadow-sm"
-                        : "border border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
+                        ? 'bg-[#042e41] text-white shadow-sm'
+                        : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-100'
                     }`}
                   >
                     {p}
@@ -406,14 +424,17 @@ function TrainingPlanTable({
           <DetailSection title="Schedule & Duration">
             <Detail label="Start Date" value={formatDate(viewItem?.StartDate)} />
             <Detail label="End Date" value={formatDate(viewItem?.EndDate)} />
-            <Detail label="Training Duration" value={`${viewItem?.TrainingDuration} ${viewItem?.DurationUnit}`} />
+            <Detail
+              label="Training Duration"
+              value={`${viewItem?.TrainingDuration} ${viewItem?.DurationUnit}`}
+            />
             {/* <Detail label="Duration Unit" value={viewItem?.DurationUnit} /> */}
             <Detail label="Location / Venue" value={viewItem?.LocationVenue || ''} />
           </DetailSection>
 
           <DetailSection title="People">
             <Detail label="Trainer Name" value={viewItem?.TrainerEmployeeName || '-'} />
-           <Detail label="Trainee Name" value={viewItem?.TrainedToEmployeeName || '-'} />
+            <Detail label="Trainee Name" value={viewItem?.TrainedToEmployeeName || '-'} />
             <Detail label="Approved By" value={viewItem?.ApprovedByEmployeeName || '-'} />
             <Detail
               label="Approved Date"
@@ -443,7 +464,10 @@ function TrainingPlanTable({
               label="Certification Required"
               value={viewItem?.CertificationRequired ? 'Yes' : 'No'}
             />
-            <Detail label="Employee Selection Type" value={viewItem?.EmployeeSelectionType || '-'} />
+            <Detail
+              label="Employee Selection Type"
+              value={viewItem?.EmployeeSelectionType || '-'}
+            />
             <Detail
               label="Is Existing Employee"
               value={viewItem?.IsExistingEmployee ? 'Yes' : 'No'}

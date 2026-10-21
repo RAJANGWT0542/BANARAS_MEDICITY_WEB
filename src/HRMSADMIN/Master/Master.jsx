@@ -15,6 +15,8 @@ import {
   ChevronLeft,
   ChevronRight,
   GraduationCap,
+  BookOpen,
+  FileSignature,
 } from 'lucide-react';
 
 import CompanyList from './CompanyList';
@@ -29,6 +31,9 @@ import LeaveMasterList from './LeaveMasterList';
 import MasterPassword from './MasterPassword';
 import VaccineMaster from './VaccineMaster';
 import TrainingTitleMaster from './TrainingTitleMaster';
+import SignatureMaster from './SignatureMaster';
+import { AddTrainingContentModuleApi } from '../../../Api/hrms';
+import AddTrainingModule from './AddTrainingModule';
 
 /* ============================================================
    TABS CONFIG
@@ -46,7 +51,9 @@ const TABS = [
   { key: 'master-password', label: 'Master Password', Icon: Lock,        component: MasterPassword },
   { key: 'vaccine-master',  label: 'Vaccine Master',  Icon: Syringe,     component: VaccineMaster },
   { key: 'training-title-master',label: 'Training Title Master', Icon: GraduationCap, component: TrainingTitleMaster },
-];
+  { key: 'add-training-module', label: 'Add Training Module',Icon: BookOpen, component:AddTrainingModule },
+  { key: 'signature-master', label: 'Signature Master',Icon: FileSignature,component: SignatureMaster},
+  ];
 
 /* ============================================================
    MOTION PRESETS

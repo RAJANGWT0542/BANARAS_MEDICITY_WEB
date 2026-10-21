@@ -482,7 +482,7 @@ const TrainingCertificate = ({
       pdf.addImage(imageData, "JPEG", 0, 0, 297, 210, undefined, "FAST");
 
       const fileName = `Training_Certificate_${String(data.certificateNo).replace(/[\/\\]/g, "_")}.pdf`;
-      pdf.save(fileName);
+      await pdf.save(fileName, { returnPromise: true });
 
       onDownloaded?.();
     } catch (error) {

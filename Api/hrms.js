@@ -1455,3 +1455,11 @@ export const getTraingMasterDashboardData=async(companyId,branchId)=>{
   const response= await axiosInstance.get(`TrainingContentModule/GetTrainingDashboard?CompanyId=${companyId}&BranchId=${branchId}`)
   return response.data;
 }
+
+
+export const saveSignatureApi = async (payload) => {
+  const response = await axiosInstance.post(`SignaturesMaster/SaveSignature`,payload);
+  return response.data;
+};
+
+

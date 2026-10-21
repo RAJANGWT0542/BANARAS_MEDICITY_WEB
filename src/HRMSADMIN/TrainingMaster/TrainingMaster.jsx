@@ -1,5 +1,5 @@
 
-import { useState, useEffect, useMemo} from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   FiPlus,
   FiUserPlus,
@@ -9,7 +9,6 @@ import {
 import TrainingSummaryCards from "./TrainingSummaryCards";
 import TrainingFilters from "./TrainingFilters";
 import TrainingPlanTable from "./TrainingPlanTable";
-import TrainingCalendar from "./TrainingCalendar";
 import TrainingCharts from "./TrainingCharts";
 import TrainingForm from "./TrainingForm";
 import Modal from "../../components/Modal";
@@ -314,6 +313,10 @@ const handlePrintCertificate = (training) => {
   setSelectedCertificate(training);
 };
 
+const handleCertificateDownloaded = useCallback(() => {
+  setSelectedCertificate(null);
+}, []);
+
   return (
     <div className="min-h-screen bg-[#f4f7f9] p-1 sm:p-0">
 
@@ -399,9 +402,10 @@ const handlePrintCertificate = (training) => {
 
       {/* Training table and calendar */}
       <div className="mt-4 grid grid-cols-1 gap-4 2xl:grid-cols-12">
-        <div className="min-w-0 2xl:col-span-7">
+        <div className="min-w-0 2xl:col-span-13">
           <TrainingPlanTable
             trainings={filteredAllTrainingData}
+            downloadingCertificate={selectedCertificate}
             onEdit={handleEditTraining}
             onDelete={handleDeleteTraining}
             onStatusChange={handleStatusChange}
@@ -419,15 +423,15 @@ const handlePrintCertificate = (training) => {
 
         </div>
 
-        <div className="min-w-0 2xl:col-span-5">
+        {/* <div className="min-w-0 2xl:col-span-5">
           <TrainingCalendar trainings={filteredTrainings} />
-        </div>
+        </div> */}
       </div>
 
   {selectedCertificate && (
       <TrainingCertificate
         certificateData={selectedCertificate}
-        onDownloaded={() => setSelectedCertificate(null)}
+        onDownloaded={handleCertificateDownloaded}
         signatures={signatures}
       />
     )}

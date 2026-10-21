@@ -1,5 +1,5 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import { allemployeesForAllocateLeaveApi, getDepartments, getEmployeeByDepartmentWiseApi } from "../../../Api/hrms";
+import { allemployeesForAllocateLeaveApi, getDepartments, getEmployeeByDepartmentWiseApi,getAllEmployeeListApi,} from "../../../Api/hrms";
 
 export const getEmployeesByBranchIds = createAsyncThunk(
   "adminHr/getEmployeesByBranchIds",
