@@ -5,7 +5,15 @@ import { getEmployeeLeaveApplications } from '../../app/features/LeaveRequest/le
 import { useAuth } from '../../../hook/AuthContext';
 import { Link, useLocation } from 'react-router-dom';
 import { FcLeave } from 'react-icons/fc';
-import { FaLaptop, FaCheckCircle, FaSignOutAlt, FaSearch, FaFilePdf, FaFileExcel, FaChevronDown } from 'react-icons/fa';
+import {
+  FaLaptop,
+  FaCheckCircle,
+  FaSignOutAlt,
+  FaSearch,
+  FaFilePdf,
+  FaFileExcel,
+  FaChevronDown,
+} from 'react-icons/fa';
 import {
   getDepartments,
   getEmployeeDeatilsByEmployeeId,
@@ -16,9 +24,8 @@ import {
 import Modal from '../../components/Modal';
 import AllDepartment from './AllDepartment';
 import AdminCheckedIn from './AdminCheckedIn';
-import { FaPersonRunning } from "react-icons/fa6";
+import { FaPersonRunning } from 'react-icons/fa6';
 import { FiSearch, FiX } from 'react-icons/fi';
-
 
 function TopNav({ isCollapsed, setIsCollapsed }) {
   const dispatch = useDispatch();
@@ -39,18 +46,22 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
     setAttendanceYear,
     selectedDepartment,
     setSelectedDepartment,
-    globalSearch,setGlobalSearch
+    globalSearch,
+    setGlobalSearch,
+    withoutTime,
+    setWithoutTime,
+    logout,
   } = useAuth();
   const employeeId = user?.EmployeeId;
-  const companyId= user?.CompanyId
-  const brachId= user?.BranchId
+  const companyId = user?.CompanyId;
+  const brachId = user?.BranchId;
   const [wfhRead, setWfhRead] = useState(null);
   const location = useLocation();
   const isAttendanceReportPage = location?.pathname?.includes('attendance-report');
   const isDutyRoasterPage = location?.pathname?.includes('duty-roaster');
   const showReportControls = isAttendanceReportPage || isDutyRoasterPage;
   const { data } = useSelector((state) => state.leaveApplications);
-  const [departmentModal,setDepartMentModal] = useState(false)
+  const [departmentModal, setDepartMentModal] = useState(false);
   const [unreadResignApplication, setUnreadResignApplication] = useState(null);
   const [checkInModalOpen, setCheckInModalOpen] = useState(false);
   const [hasCheckedIn, setHasCheckedIn] = useState(false);
@@ -99,7 +110,6 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
     }
   };
 
-
   const handlegetunreadresignapplication = async () => {
     try {
       const response = await getUnreadResignApplicationApi(companyId, brachId);
@@ -107,8 +117,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
     } catch (error) {
       console.log('unread resign application error:', error);
     }
-  }
-
+  };
 
   const getAllWFHApplication = async () => {
     const paylod = {
@@ -163,7 +172,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
           type="button"
           onClick={() => setIsCollapsed(!isCollapsed)}
           className="p-2 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition focus:outline-none shrink-0 cursor-pointer"
-          title={isCollapsed ? "Open Menu" : "Close Menu"}
+          title={isCollapsed ? 'Open Menu' : 'Close Menu'}
         >
           <Menu className="w-5 h-5 text-[#042e41]" />
         </button>
@@ -183,7 +192,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
             {globalSearch && (
               <button
                 type="button"
-                onClick={() => setGlobalSearch("")}
+                onClick={() => setGlobalSearch('')}
                 aria-label="Clear search"
                 title="Clear search"
                 className="absolute right-3 top-1/2 pointer -translate-y-1/2 text-gray-400 hover:text-gray-700 transition"
@@ -196,6 +205,19 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
       </div>
       {/* Right */}
       <div className="flex items-center gap-4">
+        {isAttendanceReportPage && (
+          <select
+            value={withoutTime ? 'true' : 'false'}
+            onChange={(e) => setWithoutTime(e.target.value === 'true')}
+            name="withoutTime"
+            id="withoutTime"
+            className="px-2.5 py-1.5 border border-gray-300 rounded-md text-xs font-semibold text-gray-700 bg-white focus:outline-none focus:ring-1 focus:ring-[#063b67]"
+          >
+            <option value="true">Without Time</option>
+            <option value="false">With Time</option>
+          </select>
+        )}
+
         {/* Check In / Check Out Button Logic */}
         {!hasCheckedIn && (
           <button
@@ -222,7 +244,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
         {showReportControls && (
           <div className="flex items-center gap-2">
             <select
-              value={attendanceMonth || (new Date().getMonth() + 1)}
+              value={attendanceMonth || new Date().getMonth() + 1}
               onChange={(e) => setAttendanceMonth(Number(e.target.value))}
               className="px-2.5 py-1.5 border border-gray-300 rounded-md text-xs font-semibold text-gray-700 bg-white focus:outline-none focus:ring-1 focus:ring-[#063b67]"
             >
@@ -237,13 +259,13 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
               value={attendanceYear}
               onChange={(e) => setAttendanceYear(Number(e.target.value))}
               className="px-2.5 py-1.5 border border-gray-300 rounded-md text-xs font-semibold text-gray-700 bg-white focus:outline-none focus:ring-1 focus:ring-[#063b67]"
-             >
+            >
               {years.map((y) => (
                 <option key={y} value={y}>
                   {y}
                 </option>
               ))}
-            </select> 
+            </select>
             <button
               onClick={() => setDepartMentModal(true)}
               className="addButton px-3 py-2 text-xs font-semibold flex items-center gap-1"
@@ -264,8 +286,12 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
                   </>
                 ) : (
                   <>
-                    <span>{isDutyRoasterPage ? 'Download Duty Roster' : 'Download Attendance Report'}</span>
-                    <FaChevronDown className={`text-white text-[10px] transition-transform ${downloadDropdownOpen ? 'rotate-180' : ''}`} />
+                    <span>
+                      {isDutyRoasterPage ? 'Download Duty Roster' : 'Download Attendance Report'}
+                    </span>
+                    <FaChevronDown
+                      className={`text-white text-[10px] transition-transform ${downloadDropdownOpen ? 'rotate-180' : ''}`}
+                    />
                   </>
                 )}
               </button>
@@ -306,24 +332,22 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
         )}
 
         <Link
-            to="/employee-resignation-application"
-            state={{ data: unreadResignApplication }}
-            className="relative p-2 rounded-full bgColor text-gray-600 transition-colors pointer"
-          >
-            <FaPersonRunning className="text-white" />
+          to="/employee-resignation-application"
+          state={{ data: unreadResignApplication }}
+          className="relative p-2 rounded-full bgColor text-gray-600 transition-colors pointer"
+        >
+          <FaPersonRunning className="text-white" />
 
-            {unreadResignApplication?.length > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold leading-none text-white ring-2 ring-white">
-                {unreadResignApplication?.length > 99
-                  ? "99+"
-                  : unreadResignApplication?.length}
-              </span>
-            )}
-          </Link>
+          {unreadResignApplication?.length > 0 && (
+            <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold leading-none text-white ring-2 ring-white">
+              {unreadResignApplication?.length > 99 ? '99+' : unreadResignApplication?.length}
+            </span>
+          )}
+        </Link>
         <Link
           to="/work-from-home-applications"
           className="relative p-2 rounded-full bgColor text-gray-600 transition-colors pointer"
-         >
+        >
           <FaLaptop size={20} color="white" />
 
           {wfhRead > 0 && (
@@ -347,8 +371,13 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
           )}
         </Link>
 
-        {/* User */}
-        <div className="h-9 w-9 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold cursor-pointer overflow-hidden">
+        {/* User / Profile Logout */}
+        <button
+          type="button"
+          onClick={() => logout?.(user?.UserId)}
+          title={`Logged in as ${profileData?.FirstName || user?.EmployeeName || 'User'} (Click to Logout)`}
+          className="h-9 w-9 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold cursor-pointer overflow-hidden transition-all hover:scale-105 hover:ring-2 hover:ring-rose-500 active:scale-95 focus:outline-none"
+        >
           {profileData?.ProfileImage ? (
             <img
               src={
@@ -362,7 +391,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
           ) : (
             <span>{profileData?.FirstName?.charAt(0)?.toUpperCase() || 'U'}</span>
           )}
-        </div>
+        </button>
       </div>
       <Modal
         isOpen={departmentModal}

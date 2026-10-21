@@ -72,7 +72,7 @@ export const AuthProvider = ({ children }) => {
     const [globalSearch,setGlobalSearch] = useState(null)
     // const [hospitalName,setHospitalName] = useState("R.D Memorial Hospital")
     const [hospitalName,setHospitalName] = useState("Gravity Web Technologies Pvt. Ltd.")
-
+    const [withoutTime,setWithoutTime] = useState(false)
 
     const refreshApp = () => {
         setRefreshKey((prev) => prev + 1);
@@ -302,7 +302,8 @@ export const AuthProvider = ({ children }) => {
                 attendanceMonth, setAttendanceMonth,
                 attendanceYear, setAttendanceYear,
                 selectedDepartment, setSelectedDepartment,
-                globalSearch,setGlobalSearch,hospitalName
+                globalSearch,setGlobalSearch,hospitalName,
+                withoutTime,setWithoutTime
             }}
         >
             {children}

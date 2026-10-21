@@ -50,146 +50,162 @@ export const MENU_ITEMS = [
     id: 'dashboard',
     name: 'Dashboard',
     icon: FiHome,
-    // path: '/admin-dashboard',
     path: '/new-admin-dashboard',
+    color: 'text-sky-500',
   },
   {
     id: 'Employees',
     name: 'Employees',
     icon: FiUsers,
     path: '/all-employees',
+    color: 'text-indigo-500',
   },
   {
     id: 'Add Employee',
     name: 'Add Employee',
     icon: FiUserPlus,
     path: '/add-employee',
+    color: 'text-emerald-500',
   },
   {
     id: 'Attendance',
     name: 'Attendance',
     icon: FiCalendar,
     path: '/employee-attendance',
+    color: 'text-amber-500',
   },
   {
     id: 'Leaves',
     name: 'Leaves',
     icon: FiMessageCircle,
     path: '/employee-leave-application',
+    color: 'text-rose-500',
   },
   {
     id: 'Create Salary Structure',
     name: 'Create Salary Structure',
     icon: FiDollarSign,
     path: '/create-salary-structure',
+    color: 'text-teal-500',
   },
   {
     id: 'Salary Slip',
     name: 'Salary Slip',
     icon: PaperBag,
     path: '/employee-salary-structure',
+    color: 'text-lime-600',
   },
-  // {
-  //   id: 'Generate Salary',
-  //   name: 'Generate Salary',
-  //   icon: FiFileText,
-  //   path: '/generate-salary',
-  // },
   {
     id: 'Allocate Leave',
     name: 'Allocate Leave',
-    icon: FiCheckCircle, // ✓ allocation/confirmation
+    icon: FiCheckCircle,
     path: '/allocate-leave',
+    color: 'text-purple-500',
   },
   {
     id: 'Allow Permission',
     name: 'Allow Permission',
-    icon: FiShield, // 🔒 permissions
+    icon: FiShield,
     path: '/allow-permission',
+    color: 'text-blue-600',
   },
   {
     id: 'Attendance Report',
     name: 'Attendance Report',
-    icon: FiBarChart2, // 📊 report
+    icon: FiBarChart2,
     path: '/attendance-report',
+    color: 'text-cyan-500',
   },
   {
     id: 'WFH Applications',
     name: 'WFH Applications',
-    icon: FiBriefcase, // 💼 work from home
+    icon: FiBriefcase,
     path: '/work-from-home-applications',
+    color: 'text-orange-500',
   },
   {
     id: 'Client Side Employee',
     name: 'Client Side Employee',
-    icon: FiUserCheck, // ✅ client employee
+    icon: FiUserCheck,
     path: '/client-side-employee',
+    color: 'text-emerald-600',
   },
   {
     id: 'Duty Roaster',
     name: 'Duty Roaster',
-    icon: Workflow, // ✅ client employee
+    icon: Workflow,
     path: '/duty-roaster',
+    color: 'text-fuchsia-500',
   },
   {
     id: 'Branch Setting Master',
     name: 'Branch Setting Master',
-    icon: MarsStroke, // ✅ client employee
+    icon: MarsStroke,
     path: '/master',
+    color: 'text-red-500',
   },
   {
     id: 'Interview Master',
     name: 'Interview Master',
     icon: Circle,
     path: '/interview-master',
+    color: 'text-violet-600',
   },
   {
     id: 'Interview',
     name: 'Interview',
     icon: Timeline,
     path: '/interview',
+    color: 'text-pink-500',
   },
   {
     id: 'Employee 360',
     name: 'Employee 360',
     icon: Angle,
     path: '/employee360',
+    color: 'text-indigo-600',
   },
   {
     id: 'OT master',
     name: 'OT master',
     icon: FiClipboard,
     path: '/ot-master',
+    color: 'text-yellow-600',
   },
   {
     id: 'Advance Payment',
     name: 'Advance Payment',
     icon: FiCreditCard,
     path: '/advance-payment',
+    color: 'text-teal-600',
   },
   {
     id: 'Asset Management',
     name: 'Asset Management',
     icon: FiPackage,
     path: '/asset-management',
+    color: 'text-sky-600',
   },
   {
     id: 'Expense Master',
     name: 'Expense Master',
     icon: FiFileText,
     path: '/expense-master',
+    color: 'text-rose-600',
   },
   {
     id: 'Training Master',
     name: 'Training Master',
     icon: FiBookOpen,
     path: '/training-master',
+    color: 'text-orange-600',
   },
   {
     id: 'Training Certificate',
     name: 'Training Certificate',
     icon: FiAward,
     path: '/training-certificate',
+    color: 'text-amber-600',
   },
 ];
 
@@ -433,9 +449,10 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
             className={`
               shrink-0
               text-xl
-              transition-colors
+              transition-all
               duration-200
-              ${isActive ? 'text-white' : 'text-gray-400 group-hover:text-[#042e41]'}
+              ${isActive ? '!text-white' : (item.color || 'text-gray-400')}
+              group-hover:scale-110
             `}
           />
 
@@ -535,9 +552,11 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
 
   const renderUserProfile = () => (
     <button
+      type="button"
       onClick={() => handleLogout(user?.UserId)}
+      title="Click to Logout"
       className={`
-        pointer
+        cursor-pointer
         w-full 
         flex 
         items-center 
@@ -564,6 +583,7 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
           shrink-0
           relative
           overflow-hidden
+          group-hover:ring-2 group-hover:ring-rose-500 transition-all
         "
       >
         {renderProfileImage()}
@@ -581,7 +601,7 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
           flex-1
         `}
       >
-        <p className="text-[10px] text-gray-800 font-bold flex-nowrap capitalize">
+        <p className="text-[10px] text-gray-800 font-bold flex-nowrap capitalize group-hover:text-rose-700 transition-colors">
           {user?.EmployeeName || 'User'}
         </p>
         <p className="text-[10px] text-gray-400">{user?.DepartmentName}</p>
@@ -589,7 +609,7 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
 
       {/* Logout Icon */}
       {!isCollapsed && (
-        <FiLogOut className="text-gray-400 text-lg opacity-0 group-hover:opacity-100 transition-opacity" />
+        <FiLogOut className="text-gray-400 text-lg opacity-60 group-hover:opacity-100 group-hover:text-rose-600 transition-all" />
       )}
 
       {/* Tooltip for collapsed state */}
@@ -619,7 +639,8 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
             -translate-x-1
           "
         >
-          <p className="text-[8px]">{user?.EmployeeName || 'User Name'}</p>
+          <p className="text-[10px] font-semibold text-rose-300">Click to Logout</p>
+          <p className="text-[9px] text-gray-300">{user?.EmployeeName || 'User'}</p>
           <div className="absolute -left-1.5 top-1/2 transform -translate-y-1/2 border-4 border-transparent border-r-gray-800" />
         </div>
       )}

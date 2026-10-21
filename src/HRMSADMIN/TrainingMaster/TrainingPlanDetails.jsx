@@ -1,14 +1,17 @@
 
-import React from "react";
-import { FiFileText } from "react-icons/fi";
+import { useState } from "react";
+import { FiFileText, FiPlus } from "react-icons/fi";
+import Modal from "../../components/Modal";
+import TrainingForm from "./TrainingForm";
 
 function TrainingPlanDetails({
   formData,
   setFormData,
-  trainingTitles,
+  trainingTitles = [],
   employees = [],
   excludedEmployeeIds = [],
 }) {
+const [formOpen, setFormOpen] = useState(false);
 const inputClass =
   "w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-800 shadow-sm transition placeholder:text-slate-400 hover:border-slate-300 focus:border-[#042e41] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#042e41]/10";
   const labelClass =
@@ -72,6 +75,17 @@ const inputClass =
     }));
   }
 
+
+  function handleSaveTraining(newTraining) {
+    if (newTraining?.title) {
+      setFormData((previous) => ({
+        ...previous,
+        trainingTitle: previous.trainingTitle || newTraining.title,
+      }));
+    }
+    setFormOpen(false);
+  }
+
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_30px_rgba(4,46,65,0.07)]">
 
@@ -97,27 +111,38 @@ const inputClass =
         {/* Column 1 */}
         <div className="space-y-4 rounded-xl bg-slate-50/60 p-4 sm:p-5">
           
-        <div>
-          <label className={labelClass}>
-            Training Title <span className="text-red-600">*</span>
-          </label>
+          <div>
+            <label className={labelClass}>
+              Training Title <span className="text-red-600">*</span>
+            </label>
 
-          <select
-            name="trainingTitle"
-            value={formData.trainingTitle}
-            onChange={handleChange}
-            className={inputClass}
-            required
-          >
-            <option value="">Select Training Title</option>
+            <div className="flex items-center gap-2">
+              <select
+                name="trainingTitle"
+                value={formData.trainingTitle}
+                onChange={handleChange}
+                className={`${inputClass} min-w-0 flex-1`}
+                required
+              >
+                <option value="">Select Training Title</option>
 
-            {trainingTitles.map((item) => (
-              <option key={item.TileId} value={item.TileName}>
-                {item.TileName}
-              </option>
-            ))}
-          </select>
-        </div>
+                {trainingTitles.map((item) => (
+                  <option key={item.TileId} value={item.TileName}>
+                    {item.TileName}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={() => setFormOpen(true)}
+                title="Add Training Plan"
+                className="addButton flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-lg text-white shadow-sm transition hover:bg-[#06445e] focus:outline-none"
+              >
+                <FiPlus size={18} />
+              </button>
+            </div>
+          </div>
 
 
 
@@ -485,6 +510,18 @@ const inputClass =
         </div>
 
       </div>
+      <Modal
+        isOpen={formOpen}
+        onClose={() => setFormOpen(false)}
+        title="Add Training Plan"
+        subtitle="Enter training details and schedule employee training programs."
+        maxWidth="max-w-3xl"
+      >
+        <TrainingForm
+          onSave={handleSaveTraining}
+          onClose={() => setFormOpen(false)}
+        />
+      </Modal>
     </section>
   );
 }

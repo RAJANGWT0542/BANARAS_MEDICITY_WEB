@@ -10,10 +10,10 @@ import {
   FiChevronUp,
   FiChevronLeft,
   FiChevronRight,
-  FiX,
   FiLoader,
 } from 'react-icons/fi';
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import Swal from 'sweetalert2';
 import Modal from '../../components/Modal';
 
 function TrainingPlanTable({
@@ -31,7 +31,20 @@ function TrainingPlanTable({
   isLoading = false,
 }) {
   const [openStatusId, setOpenStatusId] = useState(null);
+  const [dropdownPosition, setDropdownPosition] = useState('down');
   const [viewItem, setViewItem] = useState(null);
+  const [certNumbers, setCertNumbers] = useState({});
+  const tableContainerRef = useRef(null);
+
+  useEffect(() => {
+    const handleDocumentClick = () => {
+      setOpenStatusId(null);
+    };
+    document.addEventListener('click', handleDocumentClick);
+    return () => {
+      document.removeEventListener('click', handleDocumentClick);
+    };
+  }, []);
 
   function formatDate(date) {
     if (!date) return '-';
@@ -67,7 +80,9 @@ function TrainingPlanTable({
   // Handle both client-side sliced data and server-side paginated data
   const isClientPaginated = trainings.length > pageSize;
   const displayedTrainings = isClientPaginated
-    ? trainings.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+    ? (pageSize >= 100
+        ? trainings.slice(0, pageSize)
+        : trainings.slice((currentPage - 1) * pageSize, currentPage * pageSize))
     : trainings;
 
   const effectiveTotal = isClientPaginated
@@ -75,8 +90,12 @@ function TrainingPlanTable({
     : Math.max(totalRecords, trainings.length);
 
   const totalPages = Math.max(1, Math.ceil(effectiveTotal / pageSize));
-  const startIndex = effectiveTotal > 0 ? (currentPage - 1) * pageSize + 1 : 0;
-  const endIndex = Math.min(currentPage * pageSize, effectiveTotal);
+  const startIndex = effectiveTotal > 0
+    ? (pageSize >= 100 ? 1 : (currentPage - 1) * pageSize + 1)
+    : 0;
+  const endIndex = pageSize >= 100
+    ? Math.min(pageSize, effectiveTotal)
+    : Math.min(currentPage * pageSize, effectiveTotal);
 
   const getPageNumbers = () => {
     const pages = [];
@@ -94,6 +113,85 @@ function TrainingPlanTable({
     return pages;
   };
 
+  const handlePrintCertificate = async (item) => {
+    const rowKey = getRowKey(item);
+    const existingCertNo =
+      item?.CertificateNumber ||
+      item?.CertificateNo ||
+      item?.certificateNo ||
+      certNumbers[rowKey];
+
+    const result = await Swal.fire({
+      title: 'Generate Certificate?',
+      html: `
+        <div style="font-size: 13px; color: #475569; text-align: center; margin-top: 6px; line-height: 1.5;">
+          <p>Click on <strong>Yes</strong> to automatically generate Certificate Number and proceed to print certificate.</p>
+          <p style="margin-top: 8px; font-size: 12px; color: #94a3b8;">Click <strong>Cancel</strong> to keep everything unchanged.</p>
+        </div>
+      `,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#042e41',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: 'Yes, Generate & Print',
+      cancelButtonText: 'Cancel',
+      reverseButtons: true,
+      focusCancel: false,
+    });
+
+    // If cancelled, do not change anything else
+    if (!result.isConfirmed) {
+      return;
+    }
+
+    const planYear = item?.PlanYear || new Date().getFullYear();
+    const planId = item?.PlanId ?? item?.PlanModuleId ?? Math.floor(1000 + Math.random() * 9000);
+    const generatedCertNumber = existingCertNo || `GWT/TRN/${planYear}/${planId}`;
+
+    setCertNumbers((prev) => ({
+      ...prev,
+      [rowKey]: generatedCertNumber,
+    }));
+
+    const updatedItem = {
+      ...item,
+      CertificateNumber: generatedCertNumber,
+      CertificateNo: generatedCertNumber,
+      certificateNo: generatedCertNumber,
+    };
+
+    onDownloadCertificate?.(updatedItem);
+  };
+
+  const handleToggleStatus = (rowKey, index, e) => {
+    e.stopPropagation();
+    if (openStatusId === rowKey) {
+      setOpenStatusId(null);
+      return;
+    }
+
+    const buttonEl = e.currentTarget;
+    let openUp = false;
+
+    if (tableContainerRef.current && buttonEl) {
+      const containerRect = tableContainerRef.current.getBoundingClientRect();
+      const buttonRect = buttonEl.getBoundingClientRect();
+      const spaceBelow = containerRect.bottom - buttonRect.bottom;
+      // Dropdown menu height is ~85px. If space below is less than 110px, open upward
+      if (spaceBelow < 110) {
+        openUp = true;
+      }
+    }
+
+    // Heuristic fallback: if in the last 2 rows of displayed items
+    if (displayedTrainings.length > 2 && index >= displayedTrainings.length - 2) {
+      openUp = true;
+    }
+
+    setDropdownPosition(openUp ? 'up' : 'down');
+    setOpenStatusId(rowKey);
+  };
+
   return (
     <>
       <div className="h-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm flex flex-col justify-between">
@@ -107,7 +205,11 @@ function TrainingPlanTable({
         </div>
 
         {/* Table */}
-        <div className="max-h-[430px] overflow-auto">
+        <div
+          ref={tableContainerRef}
+          onScroll={() => setOpenStatusId(null)}
+          className="max-h-[430px] overflow-auto"
+        >
           <table className="w-full min-w-[1000px] text-left text-xs">
             <thead className="bg-[#e5eef2] text-[#042e41]">
               <tr>
@@ -132,7 +234,8 @@ function TrainingPlanTable({
                   const rowKey = getRowKey(item);
                   const rowStatus = getRowStatus(item);
                   const isApproved = String(rowStatus).trim().toLowerCase() === 'approved';
-                  const displayIndex = (currentPage - 1) * pageSize + index + 1;
+                  const displayIndex =
+                    pageSize >= 100 ? index + 1 : (currentPage - 1) * pageSize + index + 1;
 
                   return (
                     <tr
@@ -146,7 +249,12 @@ function TrainingPlanTable({
                       <td className="px-3 py-3 font-medium text-gray-700">{displayIndex}</td>
 
                       <td className="min-w-40 px-3 py-3 font-medium text-gray-800">
-                        {item?.TrainingTitle || '-'}
+                        <div>{item?.TrainingTitle || '-'}</div>
+                        {(item?.CertificateNumber || certNumbers[rowKey]) && (
+                          <span className="inline-block mt-0.5 rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
+                            Cert: {item?.CertificateNumber || certNumbers[rowKey]}
+                          </span>
+                        )}
                       </td>
 
                       <td className="whitespace-nowrap px-3 py-3">
@@ -186,49 +294,67 @@ function TrainingPlanTable({
                       {/* Status dropdown */}
                       <td className="relative px-3 py-3">
                         <div className="relative inline-block">
-                          <button
-                            type="button"
-                            onClick={() => setOpenStatusId(openStatusId === rowKey ? null : rowKey)}
-                            className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
-                              isApproved
-                                ? 'bg-green-100 text-green-700'
-                                : 'bg-amber-100 text-amber-700'
-                            }`}
-                          >
-                            {rowStatus}
-                            {openStatusId === rowKey ? (
-                              <FiChevronUp size={12} />
-                            ) : (
-                              <FiChevronDown size={12} />
-                            )}
-                          </button>
-
-                          {openStatusId === rowKey && (
-                            <div className="absolute right-0 top-full z-50 mt-2 w-28 rounded-md border border-gray-200 bg-white py-1 shadow-lg">
+                          {isApproved ? (
+                            <button
+                              type="button"
+                              disabled
+                              title="Approved status is locked and cannot be changed"
+                              className="flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-1 text-xs font-medium text-green-700 cursor-not-allowed select-none opacity-95"
+                            >
+                              <FiCheck size={12} className="text-green-600" />
+                              Approved
+                            </button>
+                          ) : (
+                            <>
                               <button
                                 type="button"
-                                onClick={() => {
-                                  onStatusChange?.(rowKey, 'Approved');
-                                  setOpenStatusId(null);
-                                }}
-                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-gray-700 hover:bg-gray-50"
+                                onClick={(e) => handleToggleStatus(rowKey, index, e)}
+                                className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium bg-amber-100 text-amber-700 hover:bg-amber-200 transition-colors"
                               >
-                                <FiCheck className="text-green-600" size={14} />
-                                Approved
+                                {rowStatus}
+                                {openStatusId === rowKey ? (
+                                  <FiChevronUp size={12} />
+                                ) : (
+                                  <FiChevronDown size={12} />
+                                )}
                               </button>
 
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  onStatusChange?.(rowKey, 'Pending');
-                                  setOpenStatusId(null);
-                                }}
-                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-gray-700 hover:bg-gray-50"
-                              >
-                                <FiClock className="text-amber-600" size={14} />
-                                Pending
-                              </button>
-                            </div>
+                              {openStatusId === rowKey && (
+                                <div
+                                  className={`absolute right-0 z-50 w-28 rounded-md border border-gray-200 bg-white py-1 shadow-lg ${
+                                    dropdownPosition === 'up'
+                                      ? 'bottom-full mb-1.5'
+                                      : 'top-full mt-1.5'
+                                  }`}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onStatusChange?.(rowKey, 'Approved');
+                                      setOpenStatusId(null);
+                                    }}
+                                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-gray-700 hover:bg-gray-50"
+                                  >
+                                    <FiCheck className="text-green-600" size={14} />
+                                    Approved
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onStatusChange?.(rowKey, 'Pending');
+                                      setOpenStatusId(null);
+                                    }}
+                                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-gray-700 hover:bg-gray-50"
+                                  >
+                                    <FiClock className="text-amber-600" size={14} />
+                                    Pending
+                                  </button>
+                                </div>
+                              )}
+                            </>
                           )}
                         </div>
                       </td>
@@ -266,7 +392,7 @@ function TrainingPlanTable({
                                   : 'Print Certificate'
                               }
                               disabled={Boolean(downloadingCertificate)}
-                              onClick={() => onDownloadCertificate?.(item)}
+                              onClick={() => handlePrintCertificate(item)}
                               className="rounded-md p-1.5 pointer text-green-600 hover:bg-green-50 hover:text-green-800 disabled:cursor-wait disabled:opacity-70"
                             >
                               {downloadingCertificate === item ? (
@@ -315,8 +441,12 @@ function TrainingPlanTable({
             <div className="flex items-center gap-1.5 ml-2">
               <span className="text-gray-500">Rows:</span>
               <select
-                value={pageSize}
-                onChange={(e) => onPageSizeChange?.(Number(e.target.value))}
+                value={pageSize >= 100 ? 100 : pageSize}
+                onChange={(e) => {
+                  const newSize = Number(e.target.value);
+                  onPageSizeChange?.(newSize);
+                  onPageChange?.(1);
+                }}
                 className="rounded border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-700 focus:border-[#042e41] focus:outline-none"
               >
                 <option value={5}>5</option>
@@ -329,73 +459,91 @@ function TrainingPlanTable({
           </div>
 
           {/* Right: Pagination Controls */}
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => onPageChange?.(1)}
-              disabled={currentPage <= 1 || isLoading}
-              title="First Page"
-              className="rounded border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              &laquo;
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onPageChange?.(Math.max(1, currentPage - 1))}
-              disabled={currentPage <= 1 || isLoading}
-              title="Previous Page"
-              className="flex items-center gap-1 rounded border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <FiChevronLeft size={13} />
-              <span>Prev</span>
-            </button>
-
-            <div className="flex items-center gap-1 px-1">
-              {getPageNumbers().map((p, idx) =>
-                p === '...' ? (
-                  <span key={`dots-${idx}`} className="px-1 text-xs text-gray-400">
-                    ...
-                  </span>
-                ) : (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => onPageChange?.(p)}
-                    disabled={isLoading}
-                    className={`min-w-[28px] rounded px-2 py-1 text-xs font-semibold transition ${
-                      currentPage === p
-                        ? 'bg-[#042e41] text-white shadow-sm'
-                        : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    {p}
-                  </button>
-                )
+          {pageSize >= 100 ? (
+            <div className="flex items-center gap-2">
+              {endIndex >= effectiveTotal && effectiveTotal > 0 && (
+                <span className="text-xs text-gray-500">All records loaded</span>
               )}
+              <button
+                type="button"
+                onClick={() => onPageSizeChange?.(pageSize + 100)}
+                disabled={endIndex >= effectiveTotal || isLoading}
+                title={endIndex >= effectiveTotal ? "All records loaded" : "Load next 100 rows"}
+                className="flex items-center gap-1 rounded border border-[#042e41] bg-[#042e41] px-3 py-1 text-xs font-semibold !text-white shadow-sm transition hover:bg-[#06445e] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <span>{isLoading ? "Loading..." : "Next"}</span>
+                <FiChevronRight size={13} />
+              </button>
             </div>
+          ) : (
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => onPageChange?.(1)}
+                disabled={currentPage <= 1 || isLoading}
+                title="First Page"
+                className="rounded border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                &laquo;
+              </button>
 
-            <button
-              type="button"
-              onClick={() => onPageChange?.(Math.min(totalPages, currentPage + 1))}
-              disabled={currentPage >= totalPages || isLoading}
-              title="Next Page"
-              className="flex items-center gap-1 rounded border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <span>Next</span>
-              <FiChevronRight size={13} />
-            </button>
+              <button
+                type="button"
+                onClick={() => onPageChange?.(Math.max(1, currentPage - 1))}
+                disabled={currentPage <= 1 || isLoading}
+                title="Previous Page"
+                className="flex items-center gap-1 rounded border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <FiChevronLeft size={13} />
+                <span>Prev</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => onPageChange?.(totalPages)}
-              disabled={currentPage >= totalPages || isLoading}
-              title="Last Page"
-              className="rounded border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              &raquo;
-            </button>
-          </div>
+              <div className="flex items-center gap-1 px-1">
+                {getPageNumbers().map((p, idx) =>
+                  p === "..." ? (
+                    <span key={`dots-${idx}`} className="px-1 text-xs text-gray-400">
+                      ...
+                    </span>
+                  ) : (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => onPageChange?.(p)}
+                      disabled={isLoading}
+                      className={`min-w-[28px] rounded px-2 py-1 text-xs font-semibold transition ${
+                        currentPage === p
+                          ? "bg-[#042e41] !text-white shadow-sm"
+                          : "border border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  )
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onPageChange?.(Math.min(totalPages, currentPage + 1))}
+                disabled={currentPage >= totalPages || isLoading}
+                title="Next Page"
+                className="flex items-center gap-1 rounded border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <span>Next</span>
+                <FiChevronRight size={13} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onPageChange?.(totalPages)}
+                disabled={currentPage >= totalPages || isLoading}
+                title="Last Page"
+                className="rounded border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                &raquo;
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -417,6 +565,16 @@ function TrainingPlanTable({
             <Detail label="Status" value={getRowStatus(viewItem)} />
             <Detail label="Plan Year" value={viewItem?.PlanYear} />
             <Detail label="Department" value={viewItem?.DepartmentName} />
+            <Detail
+              label="Certificate No."
+              value={
+                viewItem?.CertificateNumber ||
+                viewItem?.CertificateNo ||
+                viewItem?.certificateNo ||
+                (viewItem ? certNumbers[getRowKey(viewItem)] : null) ||
+                '-'
+              }
+            />
             {/* <Detail label="Branch ID" value={viewItem?.BranchId} />
             <Detail label="Company ID" value={viewItem?.CompanyId} /> */}
           </DetailSection>

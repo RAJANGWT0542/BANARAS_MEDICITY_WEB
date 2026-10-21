@@ -13,7 +13,7 @@ import EmployeeManageSalary from '../../Employee/EmployeeManageSalary';
 import EmployeeSalaryStructureList from '../../Employee/EmployeeSalaryStructureList';
 import EmployeeAllocateLeave from '../../Employee/EmployeeAllocateLeave';
 import EmployeeAllowPermission from '../../Employee/EmployeeAllowPermission';
-import EmployeeAttendanceReport from '../../Employee/attendanceReport/EmployeeAttendanceReport';
+import EmployeeAttendanceReport from '../../Employee/attendanceReportNew/EmployeeAttendanceReport.jsx';
 import EmployeeWFHApplication from '../../Employee/EmployeeWFHApplication';
 import EmployeeClientSide from '../../Employee/EmployeeClientSide';
 import AllUpcommingHolidays from '../../Dashboard/AllUpcommingHolidays';

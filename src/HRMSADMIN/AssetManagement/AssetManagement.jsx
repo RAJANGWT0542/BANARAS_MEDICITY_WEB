@@ -366,7 +366,7 @@ export default function AssetManagement() {
         {/* Page heading */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
+            <h1 className="text-md font-bold tracking-tight text-gray-900 sm:text-md">
               Asset Management
             </h1>
 
@@ -380,7 +380,7 @@ export default function AssetManagement() {
             <button
               type="button"
               onClick={handleAddAsset}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#042e41] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#06445c]"
+              className="inline-flex items-center gap-2 addButton px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#06445c]"
             >
               <FiPlus size={18} />
               Add Asset

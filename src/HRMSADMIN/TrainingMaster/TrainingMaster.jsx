@@ -402,7 +402,7 @@ const handleCertificateDownloaded = useCallback(() => {
 
       {/* Training table and calendar */}
       <div className="mt-4 grid grid-cols-1 gap-4 2xl:grid-cols-12">
-        <div className="min-w-0 2xl:col-span-13">
+        <div className="min-w-0 2xl:col-span-12">
           <TrainingPlanTable
             trainings={filteredAllTrainingData}
             downloadingCertificate={selectedCertificate}
@@ -488,18 +488,16 @@ const handleCertificateDownloaded = useCallback(() => {
       isOpen={formOpen}
       onClose={() => {
         setFormOpen(false);
-        setSelectedTraining(null);
       }}
-      title={selectedTraining ? "Edit Training Plan" : "Add Training Plan"}
+      title={ "Add Training Plan"}
       subtitle="Enter training details and schedule employee training programs."
       maxWidth="max-w-3xl"
-    >
+     >
       <TrainingForm
-        training={selectedTraining}
+        // training={selectedTraining}
         onSave={handleSaveTraining}
         onClose={() => {
           setFormOpen(false);
-          setSelectedTraining(null);
         }}
       />
     </Modal>
