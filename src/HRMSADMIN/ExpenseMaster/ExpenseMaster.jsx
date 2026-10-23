@@ -1,247 +1,201 @@
-
-import { useState } from "react";
-import { FiPlus, FiCreditCard } from "react-icons/fi";
-
-import Modal from "../../components/Modal";
-import ExpenseSummaryCards from "./ExpenseSummaryCards";
-import ExpenseFilters from "./ExpenseFilters";
-import ExpenseTable from "./ExpenseTable";
-import EmployeeExpenseForm from "./EmployeeExpenseForm";
+import { FiPlus, FiCreditCard } from 'react-icons/fi';
+import Modal from '../../components/Modal';
+import ExpenseSummaryCards from './ExpenseSummaryCards';
+import ExpenseFilters from './ExpenseFilters';
+import ExpenseTable from './ExpenseTable';
+import EmployeeExpenseForm from './EmployeeExpenseForm';
+import ExpenseDetails from './ExpenseDetails';
+import { useState, useEffect, useCallback } from 'react';
+import GlobalLoader from '../../components/GlobalLoader';
+import {
+  getAllEmployeeExpenses,
+  getEmployeeExpenseSummary,
+  updateEmployeeExpenseStatus,
+} from '../../../Api/hrms';
+import { useAuth } from '../../../hook/AuthContext';
+import { toast } from 'react-toastify';
 
 function ExpenseMaster() {
- 
-  const [expenses, setExpenses] = useState([
-    {
-      id: 1,
-      claimNo: "EXP/2026/001",
-      claimDate: "2026-10-05",
-      employeeId: "EMP001",
-      employeeName: "Amit Kumar",
-      department: "IT Department",
-      category: "Travel",
-      purpose: "Client Visit - Varanasi",
-      amount: 3500,
-      status: "Approved",
-      approvedBy: "HR Manager",
-    },
-    {
-      id: 2,
-      claimNo: "EXP/2026/002",
-      claimDate: "2026-10-07",
-      employeeId: "EMP002",
-      employeeName: "Priya Singh",
-      department: "HR Department",
-      category: "Food & Beverages",
-      purpose: "Team Meeting Lunch",
-      amount: 1250,
-      status: "Pending",
-      approvedBy: "-",
-    },
-    {
-      id: 3,
-      claimNo: "EXP/2026/003",
-      claimDate: "2026-10-10",
-      employeeId: "EMP003",
-      employeeName: "Rahul Verma",
-      department: "Development",
-      category: "Fuel",
-      purpose: "Office Travel",
-      amount: 2800,
-      status: "Approved",
-      approvedBy: "Admin",
-    },
-    {
-      id: 4,
-      claimNo: "EXP/2026/004",
-      claimDate: "2026-10-12",
-      employeeId: "EMP004",
-      employeeName: "Neha Gupta",
-      department: "Finance",
-      category: "Accommodation",
-      purpose: "Official Tour - Delhi",
-      amount: 8500,
-      status: "Pending",
-      approvedBy: "-",
-    },
-    {
-      id: 5,
-      claimNo: "EXP/2026/005",
-      claimDate: "2026-10-13",
-      employeeId: "EMP005",
-      employeeName: "Sandeep Yadav",
-      department: "Support",
-      category: "Internet & Phone",
-      purpose: "Mobile Bill Reimbursement",
-      amount: 799,
-      status: "Rejected",
-      approvedBy: "HR Manager",
-    },
-  ]);
+  const { user, globalSearch, setGlobalSearch } = useAuth();
+  const [expenses, setExpenses] = useState([]);
 
-  // Search and filter values
-  const [search, setSearch] = useState("");
-  const [department, setDepartment] = useState("");
-  const [category, setCategory] = useState("");
-  const [month, setMonth] = useState("2026-10");
-  const [status, setStatus] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  // Pagination
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(5);
-
-  // Existing modal state
-  const [showModal, setShowModal] = useState(false);
-  const [selectedExpense, setSelectedExpense] = useState(null);
-
-  // Calculate total claim amount
-  const totalAmount = expenses.reduce(
-    (total, item) => total + item.amount,
-    0
-  );
-
-  // Calculate approved amount
-  const approvedAmount = expenses
-    .filter((item) => item.status === "Approved")
-    .reduce((total, item) => total + item.amount, 0);
-
-  // Calculate pending amount
-  const pendingAmount = expenses
-    .filter((item) => item.status === "Pending")
-    .reduce((total, item) => total + item.amount, 0);
-
-  // Calculate rejected amount
-  const rejectedAmount = expenses
-    .filter((item) => item.status === "Rejected")
-    .reduce((total, item) => total + item.amount, 0);
-
-  // Apply search and filters
-  const filteredExpenses = expenses.filter((item) => {
-    const searchText = search.toLowerCase().trim();
-
-    const matchesSearch =
-      item.employeeName.toLowerCase().includes(searchText) ||
-      item.employeeId.toLowerCase().includes(searchText) ||
-      item.claimNo.toLowerCase().includes(searchText);
-
-    const matchesDepartment =
-      !department || item.department === department;
-
-    const matchesCategory =
-      !category || item.category === category;
-
-    const matchesStatus =
-      !status || item.status === status;
-
-    const matchesMonth =
-      !month || item.claimDate.startsWith(month);
-
-    return (
-      matchesSearch &&
-      matchesDepartment &&
-      matchesCategory &&
-      matchesStatus &&
-      matchesMonth
-    );
+  const [department, setDepartment] = useState('');
+  const [category, setCategory] = useState('');
+  const [month, setMonth] = useState('2026-10');
+  const [expenseSummary, setExpenseSummary] = useState({
+    totalClaims: 0,
+    totalAmount: 0,
+    approvedAmount: 0,
+    pendingAmount: 0,
+    rejectedAmount: 0,
   });
 
-  // Pagination calculations
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredExpenses.length / pageSize)
-  );
+  const [summaryLoading, setSummaryLoading] = useState(false);
+  const [summaryError, setSummaryError] = useState('');
 
-  const currentPage = Math.min(page, totalPages);
-  const startIndex = (currentPage - 1) * pageSize;
+  const [status, setStatus] = useState('');
+  const [showModal, setShowModal] = useState(false);
+  const [selectedExpense, setSelectedExpense] = useState(null);
+  const [viewExpense, setViewExpense] = useState(null);
 
-  const currentExpenses = filteredExpenses.slice(
-    startIndex,
-    startIndex + pageSize
-  );
+  const fetchExpenses = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError('');
 
-  // Open modal for adding an expense
+      const response = await getAllEmployeeExpenses();
+      if (response?.status === 1 && Array.isArray(response?.data)) {
+        const formattedExpenses = response.data.map((item) => ({
+          id: item.ClaimId,
+          claimId: item.ClaimId,
+          claimNo: item.ClaimNo,
+          claimDate: item.ClaimDate,
+          employeeId: item.EmployeeId,
+          employeeName: item.EmployeeName,
+          department: item.Department,
+          category: item.ExpenseCategory,
+          purpose: item.Purpose,
+          amount: Number(item.Amount || 0),
+          status: item.Status,
+          approvedBy: item.ApproverName || item.ApprovedBy || '',
+          expenseDate: item.ExpenseDate,
+          expenseType: item.ExpenseType,
+          paymentMode: item.PaymentMode,
+          project: item.ProjectClient,
+          remarks: item.Description,
+          attachments: item.Attachments || [],
+        }));
+
+        setExpenses(formattedExpenses);
+      } else {
+        setExpenses([]);
+        setError(response?.message || 'Unable to load expenses.');
+      }
+    } catch (err) {
+      toast.error(error?.response?.data?.message || 'Error fetching expenses');
+      setError(err?.response?.data?.message || 'Unable to load expense records.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useEffect(() => {
+    fetchExpenses();
+  }, [fetchExpenses]);
+
+  const handleSave = async () => {
+    await Promise.all([fetchExpenses(), fetchExpenseSummary()]);
+
+    setSelectedExpense(null);
+    setShowModal(false);
+  };
+  const filteredExpenses = expenses.filter((item) => {
+    const searchText = String(globalSearch || '')
+      .toLowerCase()
+      .trim();
+
+    const employeeName = String(item.employeeName || '').toLowerCase();
+    const employeeId = String(item.employeeId || '').toLowerCase();
+    const claimNo = String(item.claimNo || '').toLowerCase();
+
+    const matchesSearch = employeeName.includes(searchText) || employeeId.includes(searchText) || claimNo.includes(searchText);
+    const matchesDepartment = !department || item.department === department;
+    const matchesCategory = !category || item.category === category;
+    const matchesStatus = !status || item.status === status;
+    const matchesMonth = !month || String(item.claimDate || '').startsWith(month);
+    return matchesSearch && matchesDepartment && matchesCategory && matchesStatus && matchesMonth;
+  });
   function handleAddExpense() {
     setSelectedExpense(null);
     setShowModal(true);
   }
 
-  // Open modal for editing an expense
   function handleEditExpense(expense) {
     setSelectedExpense(expense);
     setShowModal(true);
   }
 
-  // Delete an expense
   function handleDeleteExpense(id) {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this expense?"
-    );
+    const confirmed = window.confirm('Are you sure you want to delete this expense?');
 
     if (!confirmed) return;
 
-    setExpenses((previousExpenses) =>
-      previousExpenses.filter((item) => item.id !== id)
-    );
-
-    setPage(1);
+    setExpenses((previousExpenses) => previousExpenses.filter((item) => item.id !== id));
   }
 
-  // Save new expense or update existing expense
-  function handleSaveExpense(formData) {
-    if (selectedExpense) {
-      setExpenses((previousExpenses) =>
-        previousExpenses.map((item) =>
-          item.id === selectedExpense.id
-            ? { ...item, ...formData }
-            : item
-        )
-      );
-    } else {
-      const newId =
-        Math.max(0, ...expenses.map((item) => item.id)) + 1;
-
-      const newExpense = {
-        ...formData,
-        id: newId,
-        claimNo: `EXP/2026/${String(newId).padStart(3, "0")}`,
-        status: "Pending",
-        approvedBy: "-",
+  const handleStatusUpdate = async (expense, status) => {
+    try {
+      const payload = {
+        claimId: Number(expense.claimId),
+        status: status,
+        approvedBy: Number(user?.UserId),
       };
 
-      setExpenses((previousExpenses) => [
-        ...previousExpenses,
-        newExpense,
-      ]);
+      if (!payload.claimId || !payload.approvedBy) {
+        toast.error('Claim ID or user ID is missing.');
+        return;
+      }
+      const response = await updateEmployeeExpenseStatus(payload);
+      toast.success(response.message || 'Expense status updated successfully.');
+      await fetchExpenses();
+    } catch (error) {
+      toast.error(error?.response?.data?.message || 'Update expense status error:');
     }
+  };
 
-    setShowModal(false);
-    setSelectedExpense(null);
-  }
+  const fetchExpenseSummary = useCallback(async () => {
+    if (!month) return;
 
-  // Reset all filters
+    try {
+      setSummaryLoading(true);
+      setSummaryError('');
+
+      const [year, selectedMonth] = month.split('-');
+      const fromDate = `${year}-${selectedMonth}-01`;
+      const lastDay = new Date(Number(year), Number(selectedMonth), 0).getDate();
+      const toDate = `${year}-${selectedMonth}-${String(lastDay).padStart(2, '0')}`;
+      const response = await getEmployeeExpenseSummary(fromDate, toDate);
+      const data = response?.data;
+
+      setExpenseSummary({
+        totalClaims: Number(data?.TotalClaims ?? 0),
+        totalAmount: Number(data?.TotalClaimAmount ?? 0),
+        approvedAmount: Number(data?.ApprovedAmount ?? 0),
+        pendingAmount: Number(data?.PendingAmount ?? 0),
+        rejectedAmount: Number(data?.RejectedAmount ?? 0),
+      });
+    } catch (error) {
+      toast.error(error?.response?.data?.message || 'Failed to fetch expense summary');
+      setSummaryError('Unable to load expense summary.');
+    } finally {
+      setSummaryLoading(false);
+    }
+  }, [month]);
+
+  useEffect(() => {
+    fetchExpenseSummary();
+  }, [fetchExpenseSummary]);
+
   function handleReset() {
-    setSearch("");
-    setDepartment("");
-    setCategory("");
-    setMonth("");
-    setStatus("");
-    setPage(1);
+    setGlobalSearch('');
+    setDepartment('');
+    setCategory('');
+    setMonth('');
+    setStatus('');
   }
 
   return (
     <div className="min-h-screen bg-[#f4f7f9] p-1 sm:p-0">
-
       {/* Page Header */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#042e41] text-white">
             <FiCreditCard size={25} />
           </div>
-
           <div>
-            <h1 className="text-xl font-bold text-[#042e41] sm:text-2xl">
-              Expenses Master
-            </h1>
-
+            <h1 className="text-xl font-bold text-[#042e41] sm:text-2xl">Expenses Master</h1>
             <p className="text-sm text-gray-500">
               Manage expense claims, reimbursements and tracking
             </p>
@@ -258,19 +212,16 @@ function ExpenseMaster() {
         </button>
       </div>
 
-      {/* Summary Cards */}
       <ExpenseSummaryCards
-        totalClaims={expenses.length}
-        totalAmount={totalAmount}
-        approvedAmount={approvedAmount}
-        pendingAmount={pendingAmount}
-        rejectedAmount={rejectedAmount}
+        totalClaims={expenseSummary.totalClaims}
+        totalAmount={expenseSummary.totalAmount}
+        approvedAmount={expenseSummary.approvedAmount}
+        pendingAmount={expenseSummary.pendingAmount}
+        rejectedAmount={expenseSummary.rejectedAmount}
+        loading={summaryLoading}
+        error={summaryError}
       />
-
-      {/* Search and Filters */}
       <ExpenseFilters
-        search={search}
-        setSearch={setSearch}
         department={department}
         setDepartment={setDepartment}
         category={category}
@@ -279,46 +230,44 @@ function ExpenseMaster() {
         setMonth={setMonth}
         status={status}
         setStatus={setStatus}
-        onSearch={() => setPage(1)}
+        onSearch={fetchExpenses}
         onReset={handleReset}
       />
 
-      {/* Expense Table */}
-      <ExpenseTable
-        expenses={currentExpenses}
-        page={currentPage}
-        pageSize={pageSize}
-        totalRecords={filteredExpenses.length}
-        totalPages={totalPages}
-        onPageChange={setPage}
-        onPageSizeChange={(size) => {
-          setPageSize(size);
-          setPage(1);
-        }}
-        onEdit={handleEditExpense}
-        onDelete={handleDeleteExpense}
-      />
-
-      {/* Your existing Modal */}
+      {loading ? (
+        <GlobalLoader />
+      ) : (
+        <ExpenseTable
+          expenses={filteredExpenses}
+          onView={setViewExpense}
+          onEdit={handleEditExpense}
+          onDelete={handleDeleteExpense}
+          onStatusUpdate={handleStatusUpdate}
+        />
+      )}
       <Modal
         isOpen={showModal}
         onClose={() => setShowModal(false)}
-        title={
-          selectedExpense
-            ? "Add / Edit Employee Expense"
-            : "Add / Edit Employee Expense"
-        }
+        title={selectedExpense ? 'Add / Edit Employee Expense' : 'Add / Edit Employee Expense'}
         subtitle="Enter expense details, attach receipts and review the expense preview."
         maxWidth="max-w-6xl"
       >
         <EmployeeExpenseForm
-          key={selectedExpense?.id || "new-expense"}
           selectedExpense={selectedExpense}
-          onSave={handleSaveExpense}
+          onSave={handleSave}
           onCancel={() => setShowModal(false)}
         />
       </Modal>
 
+      <Modal
+        isOpen={Boolean(viewExpense)}
+        onClose={() => setViewExpense(null)}
+        title="Expense Details"
+        subtitle="Read-only expense claim details."
+        maxWidth="max-w-4xl"
+      >
+        {viewExpense && <ExpenseDetails expense={viewExpense} />}
+      </Modal>
     </div>
   );
 }

@@ -14,7 +14,7 @@ export const getTrainingTitles = createAsyncThunk(
           },
         }
       );
-
+      
       return response.data;
     } catch (error) {
       return rejectWithValue(

@@ -1462,4 +1462,38 @@ export const saveSignatureApi = async (payload) => {
   return response.data;
 };
 
+export const getEmployeeExpenseSummary = async (fromDate, toDate) => {
+  const response = await axiosInstance.get("/EmployeeExpense/summary", {
+    params: {
+      FromDate: fromDate,
+      ToDate: toDate,
+    },
+  });
 
+  return response.data;
+};
+
+export const saveEmployeeExpense = async (payload) => {
+  const response = await axiosInstance.post("EmployeeExpense/save_update_expense",payload);
+  return response.data;
+};
+
+
+export const getAllEmployeeExpenses = async (params = {}) => {
+  const response = await axiosInstance.get(
+    "/EmployeeExpense/get-all-expenses",
+    { params }
+  );
+
+  return response.data;
+};
+
+
+export const updateEmployeeExpenseStatus = async (payload) => {
+  const response = await axiosInstance.post(
+    "/EmployeeExpense/update-status",
+    payload
+  );
+
+  return response.data;
+};

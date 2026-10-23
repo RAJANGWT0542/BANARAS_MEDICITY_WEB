@@ -1,9 +1,10 @@
-
-import { FiSearch, FiRefreshCw } from "react-icons/fi";
+import { FiRefreshCw } from 'react-icons/fi';
+import { useAuth } from '../../../hook/AuthContext';
+import { useDispatch, useSelector } from 'react-redux';
+import { getAllDepartmentsApi } from '../../app/features/adminHrSlice';
+import { useEffect } from 'react';
 
 function ExpenseFilters({
-  search,
-  setSearch,
   department,
   setDepartment,
   category,
@@ -12,54 +13,48 @@ function ExpenseFilters({
   setMonth,
   status,
   setStatus,
-  onSearch,
   onReset,
 }) {
-  const inputClass =
-    "h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]/20";
+  const dispatch = useDispatch();
+  const { user } = useAuth();
 
-  const labelClass =
-    "mb-1 block text-xs font-semibold text-gray-600";
+  const companyId = Number(user?.CompanyId);
+  const branchId = Number(user?.BranchId);
+
+  const { allDepartments } = useSelector((state) => state.adminHr);
+
+  useEffect(() => {
+    if (companyId && branchId) {
+      dispatch(
+        getAllDepartmentsApi({
+          companyId,
+          branchId,
+        })
+      );
+    }
+  }, [dispatch, companyId, branchId]);
+
+  const inputClass = 'h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]/20';
+  const labelClass = 'mb-1 block text-xs font-semibold text-gray-600';
 
   return (
     <div className="mb-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-      <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <select
+          value={department}
+          onChange={(event) => setDepartment(event.target.value)}
+          className={inputClass}
+        >
+          <option value="">All Departments</option>
 
-        {/* Employee Search */}
-        <div>
-          <label className={labelClass}>Search Employee</label>
-
-          <input
-            type="text"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") onSearch();
-            }}
-            placeholder="Name, Employee ID..."
-            className={inputClass}
-          />
-        </div>
-
-        {/* Department */}
-        <div>
-          <label className={labelClass}>Department</label>
-
-          <select
-            value={department}
-            onChange={(event) => setDepartment(event.target.value)}
-            className={inputClass}
-          >
-            <option value="">All Departments</option>
-            <option value="IT Department">IT Department</option>
-            <option value="HR Department">HR Department</option>
-            <option value="Development">Development</option>
-            <option value="Finance">Finance</option>
-            <option value="Support">Support</option>
-          </select>
-        </div>
-
-        {/* Expense Category */}
+          {allDepartments
+            ?.filter((item) => item.IsActive)
+            .map((item) => (
+              <option key={item.DepartmentId} value={item.DepartmentName}>
+                {item.DepartmentName}
+              </option>
+            ))}
+        </select>
         <div>
           <label className={labelClass}>Expense Category</label>
 
@@ -78,8 +73,6 @@ function ExpenseFilters({
             <option value="Other">Other</option>
           </select>
         </div>
-
-        {/* Claim Month */}
         <div>
           <label className={labelClass}>Claim Month</label>
 
@@ -90,8 +83,6 @@ function ExpenseFilters({
             className={inputClass}
           />
         </div>
-
-        {/* Status */}
         <div>
           <label className={labelClass}>Status</label>
 
@@ -107,17 +98,7 @@ function ExpenseFilters({
           </select>
         </div>
 
-        {/* Buttons */}
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={onSearch}
-            className="flex h-10 flex-1 items-center justify-center gap-2 rounded-md bg-[#042e41] px-3 text-sm font-semibold text-white hover:bg-[#06445e]"
-          >
-            <FiSearch size={16} />
-            Search
-          </button>
-
+        <div className="flex gap-2 px-7">
           <button
             type="button"
             onClick={onReset}

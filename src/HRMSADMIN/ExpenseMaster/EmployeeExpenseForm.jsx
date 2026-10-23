@@ -1,54 +1,70 @@
+import { useState, useEffect } from 'react';
+import { FiSave, FiX, FiUploadCloud } from 'react-icons/fi';
+import ExpensePreview from './ExpensePreview';
+import { saveEmployeeExpense } from '../../../Api/hrms';
+import { useDispatch, useSelector } from 'react-redux';
+import { getEmployeesByBranchIds } from '../../app/features/adminHrSlice';
+import { useAuth } from '../../../hook/AuthContext';
+import { toast } from 'react-toastify';
 
-import { useState } from "react";
-import { FiSave, FiX, FiUploadCloud } from "react-icons/fi";
+function EmployeeExpenseForm({ selectedExpense, onSave, onCancel }) {
+  const [saving, setSaving] = useState(false);
+  const { user } = useAuth();
+  const branchId = Number(user?.BranchId);
+  const dispatch = useDispatch();
 
-import ExpensePreview from "./ExpensePreview";
+  const { allEmployees, loading } = useSelector((state) => state.adminHr);
 
-function EmployeeExpenseForm({
-  selectedExpense,
-  onSave,
-  onCancel,
-}) {
-  const employees = [
-    { id: "EMP001", name: "Amit Kumar", department: "IT Department" },
-    { id: "EMP002", name: "Priya Singh", department: "HR Department" },
-    { id: "EMP003", name: "Rahul Verma", department: "Development" },
-    { id: "EMP004", name: "Neha Gupta", department: "Finance" },
-    { id: "EMP005", name: "Sandeep Yadav", department: "Support" },
-  ];
+  useEffect(() => {
+    if (branchId) {
+      dispatch(getEmployeesByBranchIds([branchId]));
+    }
+  }, [dispatch, branchId]);
 
   function getEmptyForm() {
     return {
-      employeeId: "",
-      employeeName: "",
-      department: "",
-      expenseType: "Reimbursement",
-      expenseDate: "",
+      employeeId: '',
+      employeeName: '',
+      department: '',
+      expenseType: 'Reimbursement',
+      expenseDate: '',
       claimDate: new Date().toISOString().slice(0, 10),
-      category: "",
-      amount: "",
-      paymentMode: "",
-      purpose: "",
-      project: "",
-      remarks: "",
+      category: '',
+      amount: '',
+      paymentMode: '',
+      purpose: '',
+      project: '',
+      remarks: '',
       attachments: [],
     };
   }
 
-  // Fill the form when editing an expense
   const [formData, setFormData] = useState(() => ({
     ...getEmptyForm(),
     ...(selectedExpense || {}),
     attachments: selectedExpense?.attachments || [],
   }));
 
-  const inputClass =
-    "w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]/20";
+  const fileToBase64 = (file) => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
 
-  const labelClass =
-    "mb-1 block text-xs font-semibold text-gray-700";
+      reader.readAsDataURL(file);
 
-  // Update input values
+      reader.onload = () => {
+        const base64Data = reader.result.split(',')[1];
+        resolve(base64Data);
+      };
+
+      reader.onerror = () => {
+        reject(new Error(`Failed to read file: ${file.name}`));
+      };
+    });
+  };
+
+  const inputClass ='w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#042e41] focus:ring-1 focus:ring-[#042e41]/20';
+  const labelClass = 'mb-1 block text-xs font-semibold text-gray-700';
+
   function handleChange(event) {
     const { name, value } = event.target;
 
@@ -58,30 +74,21 @@ function EmployeeExpenseForm({
     }));
   }
 
-  // Fill employee details automatically
   function handleEmployeeChange(event) {
     const employeeId = event.target.value;
 
-    const employee = employees.find(
-      (item) => item.id === employeeId
-    );
+    const employee = allEmployees?.find((item) => String(item.employeeId) === employeeId);
 
     setFormData((previous) => ({
       ...previous,
-      employeeId,
-      employeeName: employee?.name || "",
-      department: employee?.department || "",
+      employeeId: employee?.employeeCode || '',
+      employeeName: employee?.employeeName || '',
+      department: employee?.departmentName || '',
     }));
   }
-
-  // Select bills and receipts
   function handleFileChange(event) {
     const selectedFiles = Array.from(event.target.files || []);
-    const allowedTypes = [
-      "application/pdf",
-      "image/jpeg",
-      "image/png",
-    ];
+    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
 
     const validFiles = selectedFiles.filter((file) => {
       if (!allowedTypes.includes(file.type)) {
@@ -100,8 +107,8 @@ function EmployeeExpenseForm({
     const allFiles = [...formData.attachments, ...validFiles];
 
     if (allFiles.length > 5) {
-      alert("You can attach a maximum of 5 files.");
-      event.target.value = "";
+      alert('You can attach a maximum of 5 files.');
+      event.target.value = '';
       return;
     }
 
@@ -110,27 +117,24 @@ function EmployeeExpenseForm({
       attachments: allFiles,
     }));
 
-    event.target.value = "";
+    event.target.value = '';
   }
 
-  // Remove an attachment
   function handleRemoveFile(index) {
     setFormData((previous) => ({
       ...previous,
-      attachments: previous.attachments.filter(
-        (_, fileIndex) => fileIndex !== index
-      ),
+      attachments: previous.attachments.filter((_, fileIndex) => fileIndex !== index),
     }));
   }
 
-  // Reset the form
   function handleReset() {
     setFormData(getEmptyForm());
   }
 
-  // Validate and save
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+
+    if (saving) return;
 
     if (
       !formData.employeeId ||
@@ -141,53 +145,82 @@ function EmployeeExpenseForm({
       !formData.amount ||
       Number(formData.amount) <= 0
     ) {
-      alert("Please fill in all required fields.");
+      toast.error('Please fill in all required fields.');
       return;
     }
+    try {
+      setSaving(true);
+      const attachments = await Promise.all(
+        formData.attachments.map(async (file) => {
+          if (file.base64Data) {
+            return file;
+          }
 
-    onSave({
-      ...formData,
-      amount: Number(formData.amount),
-    });
+          return {
+            fileName: file.name,
+            contentType: file.type,
+            base64Data: await fileToBase64(file),
+          };
+        })
+      );
+
+      const payload = {
+        claimId: selectedExpense?.claimId ?? 0,
+        employeeId: String(formData.employeeId),
+        employeeName: formData.employeeName,
+        department: formData.department,
+        expenseType: formData.expenseType,
+        expenseDate: `${formData.expenseDate}T00:00:00`,
+        expenseCategory: formData.category,
+        paymentMode: formData.paymentMode,
+        purpose: formData.purpose.trim(),
+        description: formData.remarks || '',
+        projectClient: formData.project || '',
+        amount: Number(formData.amount),
+        status: selectedExpense?.status || 'Pending',
+        approvedBy: null,
+        attachments,
+      };
+
+      const response = await saveEmployeeExpense(payload);
+      toast.success(response.message || 'Expense saved successfully');
+      await onSave(response);
+    } catch (error) {
+      toast.error(error?.response?.data?.message || 'Something went wrong. Please try again.');
+    }
   }
 
   return (
     <form onSubmit={handleSubmit}>
-
-      {/* Form heading */}
       <div className="mb-5 flex items-center gap-3 rounded-lg bg-[#e5eef2] px-4 py-3">
         <div className="rounded-md bg-[#042e41] p-2 text-white">
           <FiSave size={18} />
         </div>
 
-        <h3 className="font-bold text-[#042e41]">
-          Add / Edit Employee Expense
-        </h3>
+        <h3 className="font-bold text-[#042e41]">Add / Edit Employee Expense</h3>
       </div>
-
-      {/* Three-column layout */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-
-        {/* Left column */}
         <div className="space-y-3 xl:col-span-3">
-
           <div>
             <label className={labelClass}>
               Employee <span className="text-red-500">*</span>
             </label>
-
             <select
               name="employeeId"
-              value={formData.employeeId}
+              value={
+                allEmployees
+                  ?.find((item) => item.employeeCode === formData.employeeId)
+                  ?.employeeId?.toString() || ''
+              }
               onChange={handleEmployeeChange}
               className={inputClass}
               required
             >
-              <option value="">Select Employee</option>
+              <option value="">{loading ? 'Loading employees...' : 'Select Employee'}</option>
 
-              {employees.map((employee) => (
-                <option key={employee.id} value={employee.id}>
-                  {employee.id} - {employee.name}
+              {allEmployees?.map((employee) => (
+                <option key={employee.employeeId} value={String(employee.employeeId)}>
+                  {employee.employeeCode} - {employee.employeeName}
                 </option>
               ))}
             </select>
@@ -257,12 +290,8 @@ function EmployeeExpenseForm({
               required
             />
           </div>
-
         </div>
-
-        {/* Middle column */}
         <div className="space-y-3 xl:col-span-3">
-
           <div>
             <label className={labelClass}>Expense Type</label>
 
@@ -330,32 +359,26 @@ function EmployeeExpenseForm({
           </div>
 
           <div>
-            <label className={labelClass}>
-              Project / Client (Optional)
-            </label>
+            <label className={labelClass}>Project / Client (Optional)</label>
 
             <input
               name="project"
-              value={formData.project || ""}
+              value={formData.project || ''}
               onChange={handleChange}
               placeholder="Enter project or client"
               className={inputClass}
             />
           </div>
-
         </div>
 
         {/* Right column */}
         <div className="space-y-3 xl:col-span-6">
-
           <div>
-            <label className={labelClass}>
-              Description / Remarks
-            </label>
+            <label className={labelClass}>Description / Remarks</label>
 
             <textarea
               name="remarks"
-              value={formData.remarks || ""}
+              value={formData.remarks || ''}
               onChange={handleChange}
               rows={3}
               placeholder="Enter detailed description..."
@@ -364,18 +387,14 @@ function EmployeeExpenseForm({
           </div>
 
           <div>
-            <label className={labelClass}>
-              Attach Bills / Receipts
-            </label>
+            <label className={labelClass}>Attach Bills / Receipts</label>
 
             <label className="flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-[#042e41]/30 bg-[#f4f8f9] p-4 text-center hover:bg-[#e5eef2]">
               <FiUploadCloud size={38} className="mb-2 text-[#042e41]" />
 
-              <span className="text-xs text-gray-600">
-                Drag &amp; drop files here or
-              </span>
+              <span className="text-xs text-gray-600">Drag &amp; drop files here or</span>
 
-              <span className="mt-2 rounded-md bg-[#042e41] px-4 py-2 text-xs font-semibold text-white">
+              <span className="mt-2 rounded-md bg-[#042e41] px-4 py-2 text-xs font-semibold !text-white">
                 Choose Files
               </span>
 
@@ -415,26 +434,32 @@ function EmployeeExpenseForm({
               </div>
             )}
           </div>
-
         </div>
       </div>
 
-      {/* Expense preview */}
       <div className="mt-5">
         <ExpensePreview formData={formData} />
       </div>
 
       {/* Action buttons */}
       <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-gray-200 pt-4">
-
         <button
           type="submit"
-          className="flex items-center gap-2 rounded-md bg-[#042e41] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#06445e]"
+          disabled={saving}
+          className="flex items-center justify-center gap-2 rounded-md bg-[#042e41] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#06445e] disabled:cursor-not-allowed disabled:opacity-70"
         >
-          <FiSave size={16} />
-          {selectedExpense ? "Update" : "Save"}
+          {saving ? (
+            <>
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+              {selectedExpense ? 'Updating...' : 'Saving...'}
+            </>
+          ) : (
+            <>
+              <FiSave size={16} />
+              {selectedExpense ? 'Update' : 'Save'}
+            </>
+          )}
         </button>
-
         <button
           type="button"
           onClick={handleReset}
@@ -451,7 +476,6 @@ function EmployeeExpenseForm({
           <FiX size={16} />
           Cancel
         </button>
-
       </div>
     </form>
   );
