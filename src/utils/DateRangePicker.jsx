@@ -1,12 +1,13 @@
 // src/components/DateRangePicker.jsx
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { DateRangePicker as ReactDateRangePicker } from 'react-date-range';
 import { format } from 'date-fns';
 import 'react-date-range/dist/styles.css';
 import 'react-date-range/dist/theme/default.css';
-import { Calendar } from 'lucide-react';
+import { Calendar, X } from 'lucide-react';
 
-const DateRangePicker = ({ fromDate, toDate, onDateChange, modal = false }) => {
+const DateRangePicker = ({ fromDate, toDate, onDateChange }) => {
   const [showPicker, setShowPicker] = useState(false);
   const pickerRef = useRef(null);
 
@@ -31,18 +32,20 @@ const DateRangePicker = ({ fromDate, toDate, onDateChange, modal = false }) => {
     }
   }, [fromDate, toDate]);
 
-  // Close picker when clicking outside
+  // Close picker on Escape key
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (pickerRef.current && !pickerRef.current.contains(event.target)) {
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
         setShowPicker(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
+    if (showPicker) {
+      document.addEventListener('keydown', handleKeyDown);
+    }
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
-  }, []);
+  }, [showPicker]);
 
   const handleSelect = (ranges) => {
     const selection = ranges.selection;
@@ -53,14 +56,16 @@ const DateRangePicker = ({ fromDate, toDate, onDateChange, modal = false }) => {
     const formattedToDate = format(selection.endDate, 'yyyy-MM-dd');
 
     // Call the onDateChange callback with the new dates
-    onDateChange(formattedFromDate, formattedToDate);
+    if (typeof onDateChange === 'function') {
+      onDateChange(formattedFromDate, formattedToDate);
+    }
 
     // Close the picker after selection
     setShowPicker(false);
   };
 
   const handleTogglePicker = () => {
-    setShowPicker(!showPicker);
+    setShowPicker((prev) => !prev);
   };
 
   // Format display date
@@ -112,39 +117,62 @@ const DateRangePicker = ({ fromDate, toDate, onDateChange, modal = false }) => {
         <span>{displayDate}</span>
       </button>
 
-      {showPicker && (
-        <div
-          className={
-            modal
-              ? 'fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4'
-              : 'absolute top-full left-0 z-50 mt-2 rounded-lg border border-gray-200 bg-white shadow-lg'
-          }
-          onMouseDown={
-            modal
-              ? (event) => {
-                  if (event.target === event.currentTarget) {
-                    setShowPicker(false);
-                  }
-                }
-              : undefined
-          }
-        >
-          <div className={modal ? 'max-w-full overflow-auto rounded-lg bg-white shadow-2xl' : ''}>
-            <ReactDateRangePicker
-              ranges={[selectionRange]}
-              onChange={handleSelect}
-              moveRangeOnFirstSelection={false}
-              months={2}
-              direction="horizontal"
-              className="react-date-range-custom"
+      {showPicker &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) {
+                setShowPicker(false);
+              }
+            }}
+          >
+            {/* Backdrop */}
+            <div
+              className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
+              onClick={() => setShowPicker(false)}
             />
-          </div>
-        </div>
-      )}
+
+            {/* Centered Modal Card */}
+            <div
+              className="relative z-10 max-h-[95vh] max-w-[95vw] overflow-auto rounded-2xl bg-white shadow-2xl border border-gray-100 flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-gray-100 bg-[#042e41] text-white rounded-t-2xl">
+                <div className="flex items-center gap-2">
+                  <Calendar size={18} className="text-white" />
+                  <span className="text-sm font-semibold">Select Date Range</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowPicker(false)}
+                  className="rounded-full p-1 text-gray-200 hover:text-white hover:bg-white/10 transition"
+                  title="Close"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {/* Calendar Container */}
+              <div className="p-2 sm:p-4 overflow-auto flex items-center justify-center">
+                <ReactDateRangePicker
+                  ranges={[selectionRange]}
+                  onChange={handleSelect}
+                  moveRangeOnFirstSelection={false}
+                  months={2}
+                  direction="horizontal"
+                  className="react-date-range-custom"
+                />
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };
 
-export default DateRangePicker; 
+export default DateRangePicker;
 
 

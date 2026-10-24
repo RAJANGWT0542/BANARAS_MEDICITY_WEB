@@ -1479,10 +1479,21 @@ export const saveEmployeeExpense = async (payload) => {
 };
 
 
-export const getAllEmployeeExpenses = async (params = {}) => {
+export const getAllEmployeeExpenses = async ({
+  employeeId,
+  fromDate,
+  toDate,
+} = {}) => {
+  const params = {};
+  if (employeeId !== undefined && employeeId !== null && employeeId !== '') {
+    params.EmployeeId = employeeId;
+  }
+  if (fromDate) params.FromDate = fromDate;
+  if (toDate) params.ToDate = toDate;
+
   const response = await axiosInstance.get(
-    "/EmployeeExpense/get-all-expenses",
-    { params }
+    '/EmployeeExpense/get-all-expenses',
+    { params },
   );
 
   return response.data;

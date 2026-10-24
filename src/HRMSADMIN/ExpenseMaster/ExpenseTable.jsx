@@ -45,15 +45,14 @@ function ExpenseTable({ expenses, onView, onEdit, onDelete, onStatusUpdate }) {
             <tr>
               <th className="sticky top-0 z-10 bg-[#e5eef2] px-3 py-3">#</th>
               <th className="sticky top-0 z-10 bg-[#e5eef2] px-3 py-3">Claim No.</th>
-              <th className="sticky top-0 z-10 bg-[#e5eef2] px-3 py-3">Claim Date</th>
-              <th className="sticky top-0 z-10 bg-[#e5eef2] px-3 py-3">Employee ID</th>
+              <th className="sticky top-0 z-10 whitespace-nowrap bg-[#e5eef2] px-3 py-3">Claim Date</th>
+              {/* <th className="sticky top-0 z-10 bg-[#e5eef2] px-3 py-3">Employee ID</th> */}
               <th className="sticky top-0 z-10 bg-[#e5eef2] px-3 py-3">Employee Name</th>
               <th className="sticky top-0 z-10 bg-[#e5eef2] px-3 py-3">Department</th>
               <th className="sticky top-0 z-10 bg-[#e5eef2] px-3 py-3">Category</th>
               <th className="sticky top-0 z-10 bg-[#e5eef2] px-3 py-3">Purpose</th>
               <th className="sticky top-0 z-10 bg-[#e5eef2] px-3 py-3 text-right">Amount</th>
               <th className="sticky top-0 z-10 bg-[#e5eef2] px-3 py-3">Status</th>
-              <th className="sticky top-0 z-10 bg-[#e5eef2] px-3 py-3">Approved By</th>
               <th className="sticky top-0 z-10 bg-[#e5eef2] px-3 py-3">Action</th>
             </tr>
           </thead>
@@ -70,9 +69,10 @@ function ExpenseTable({ expenses, onView, onEdit, onDelete, onStatusUpdate }) {
 
                   <td className="whitespace-nowrap px-3 py-3">{formatDate(expense.claimDate)}</td>
 
-                  <td className="px-3 py-3">{expense.employeeId}</td>
-
-                  <td className="whitespace-nowrap px-3 py-3">{expense.employeeName}</td>
+                  <td className="flex flex-col px-3 py-3">
+                    <span className="font-semibold text-gray-600 whitespace-nowrap">{expense?.employeeName}</span>
+                    <span className="font-semibold text-gray-600 whitespace-nowrap">{expense.employeeId}</span>
+                  </td>
 
                   <td className="whitespace-nowrap px-3 py-3">{expense.department}</td>
 
@@ -88,16 +88,19 @@ function ExpenseTable({ expenses, onView, onEdit, onDelete, onStatusUpdate }) {
 
                   <td className="px-3 py-3">
                     <ExpenseStatusDropdown expense={expense} onStatusUpdate={onStatusUpdate} />
+                    {expense?.approvedBy ?
+                      <span className="whitespace-nowrap px-3 py-3 italic text-gray-400 text-[10px]">Action by: {expense?.approvedBy}</span>
+                      :
+                      <span className="whitespace-nowrap px-3 py-3 italic text-gray-400 text-xs"></span>}
                   </td>
 
-                  <td className="whitespace-nowrap px-3 py-3">{expense?.approvedBy}</td>
                   <td className="px-3 py-3">
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         title="View Expense"
                         onClick={() => onView(expense)}
-                        className="rounded bg-sky-500 p-2 text-white hover:bg-sky-600"
+                        className="addButton p-2"
                       >
                         <FiEye size={15} />
                       </button>
@@ -106,19 +109,12 @@ function ExpenseTable({ expenses, onView, onEdit, onDelete, onStatusUpdate }) {
                         type="button"
                         title="Edit Expense"
                         onClick={() => onEdit(expense)}
-                        className="rounded bg-[#042e41] p-2 text-white hover:bg-[#06445e]"
+                        className="addButton p-2"
                       >
                         <FiEdit2 size={15} />
                       </button>
 
-                      <button
-                        type="button"
-                        title="Delete Expense"
-                        onClick={() => onDelete(expense.id)}
-                        className="rounded bg-red-500 p-2 text-white hover:bg-red-600"
-                      >
-                        <FiTrash2 size={15} />
-                      </button>
+                     
                     </div>
                   </td>
                 </tr>

@@ -14,17 +14,17 @@ import {
 } from '../../../Api/hrms';
 import { useAuth } from '../../../hook/AuthContext';
 import { toast } from 'react-toastify';
+import DateRangePicker from '../../utils/DateRangePicker';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 function ExpenseMaster() {
-  const { user, globalSearch, setGlobalSearch } = useAuth();
-  const [expenses, setExpenses] = useState([]);
-
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-
+  const queryClient = useQueryClient();
+  const { user, globalSearch, setGlobalSearch, refreshKey } = useAuth();
   const [department, setDepartment] = useState('');
   const [category, setCategory] = useState('');
   const [month, setMonth] = useState('2026-10');
+  const [fromDate, setFromDate] = useState(null);
+  const [toDate, setToDate] = useState(null);
   const [expenseSummary, setExpenseSummary] = useState({
     totalClaims: 0,
     totalAmount: 0,
@@ -32,6 +32,14 @@ function ExpenseMaster() {
     pendingAmount: 0,
     rejectedAmount: 0,
   });
+
+  const handleDateChange = (newFromDate, newToDate) => {
+    setFromDate(newFromDate);
+    setToDate(newToDate);
+    console.log('Selected:', newFromDate, newToDate);
+  };
+
+  const employeeId = null;
 
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [summaryError, setSummaryError] = useState('');
@@ -41,52 +49,57 @@ function ExpenseMaster() {
   const [selectedExpense, setSelectedExpense] = useState(null);
   const [viewExpense, setViewExpense] = useState(null);
 
-  const fetchExpenses = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError('');
-
-      const response = await getAllEmployeeExpenses();
-      if (response?.status === 1 && Array.isArray(response?.data)) {
-        const formattedExpenses = response.data.map((item) => ({
-          id: item.ClaimId,
-          claimId: item.ClaimId,
-          claimNo: item.ClaimNo,
-          claimDate: item.ClaimDate,
-          employeeId: item.EmployeeId,
-          employeeName: item.EmployeeName,
-          department: item.Department,
-          category: item.ExpenseCategory,
-          purpose: item.Purpose,
-          amount: Number(item.Amount || 0),
-          status: item.Status,
-          approvedBy: item.ApproverName || item.ApprovedBy || '',
-          expenseDate: item.ExpenseDate,
-          expenseType: item.ExpenseType,
-          paymentMode: item.PaymentMode,
-          project: item.ProjectClient,
-          remarks: item.Description,
-          attachments: item.Attachments || [],
-        }));
-
-        setExpenses(formattedExpenses);
-      } else {
-        setExpenses([]);
-        setError(response?.message || 'Unable to load expenses.');
+  // TanStack React Query: Fetches expenses, caches data to prevent refetch on tab switch, and refetches when refreshKey changes
+  const {
+    data: expenses = [],
+    isLoading: loading,
+    refetch: refetchExpenses,
+  } = useQuery({
+    queryKey: ['employeeExpenses', refreshKey, employeeId, fromDate, toDate],
+    queryFn: async () => {
+      try {
+        const response = await getAllEmployeeExpenses({
+          employeeId,
+          fromDate,
+          toDate,
+        });
+        if (response?.status === 1 && Array.isArray(response?.data)) {
+          return response.data.map((item) => ({
+            id: item.ClaimId,
+            claimId: item.ClaimId,
+            claimNo: item.ClaimNo,
+            claimDate: item.ClaimDate,
+            employeeId: item.EmployeeId,
+            employeeName: item.EmployeeName,
+            department: item.Department,
+            category: item.ExpenseCategory,
+            purpose: item.Purpose,
+            amount: Number(item.Amount || 0),
+            status: item.Status,
+            approvedBy: item.ApproverName || item.ApprovedBy || '',
+            expenseDate: item.ExpenseDate,
+            expenseType: item.ExpenseType,
+            paymentMode: item.PaymentMode,
+            project: item.ProjectClient,
+            remarks: item.Description,
+            attachments: item.Attachments || [],
+          }));
+        }
+        return [];
+      } catch (err) {
+        toast.error(err?.response?.data?.message || 'Error fetching expenses');
+        return [];
       }
-    } catch (err) {
-      toast.error(error?.response?.data?.message || 'Error fetching expenses');
-      setError(err?.response?.data?.message || 'Unable to load expense records.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-  useEffect(() => {
-    fetchExpenses();
-  }, [fetchExpenses]);
+    },
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
+  });
 
   const handleSave = async () => {
-    await Promise.all([fetchExpenses(), fetchExpenseSummary()]);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['employeeExpenses'] }),
+      fetchExpenseSummary(),
+    ]);
 
     setSelectedExpense(null);
     setShowModal(false);
@@ -100,7 +113,10 @@ function ExpenseMaster() {
     const employeeId = String(item.employeeId || '').toLowerCase();
     const claimNo = String(item.claimNo || '').toLowerCase();
 
-    const matchesSearch = employeeName.includes(searchText) || employeeId.includes(searchText) || claimNo.includes(searchText);
+    const matchesSearch =
+      employeeName.includes(searchText) ||
+      employeeId.includes(searchText) ||
+      claimNo.includes(searchText);
     const matchesDepartment = !department || item.department === department;
     const matchesCategory = !category || item.category === category;
     const matchesStatus = !status || item.status === status;
@@ -122,7 +138,9 @@ function ExpenseMaster() {
 
     if (!confirmed) return;
 
-    setExpenses((previousExpenses) => previousExpenses.filter((item) => item.id !== id));
+    queryClient.setQueryData(['employeeExpenses', refreshKey], (previousExpenses = []) =>
+      previousExpenses.filter((item) => item.id !== id)
+    );
   }
 
   const handleStatusUpdate = async (expense, status) => {
@@ -139,7 +157,7 @@ function ExpenseMaster() {
       }
       const response = await updateEmployeeExpenseStatus(payload);
       toast.success(response.message || 'Expense status updated successfully.');
-      await fetchExpenses();
+      await queryClient.invalidateQueries({ queryKey: ['employeeExpenses'] });
     } catch (error) {
       toast.error(error?.response?.data?.message || 'Update expense status error:');
     }
@@ -172,7 +190,7 @@ function ExpenseMaster() {
     } finally {
       setSummaryLoading(false);
     }
-  }, [month]);
+  }, [fromDate,toDate]);
 
   useEffect(() => {
     fetchExpenseSummary();
@@ -191,25 +209,29 @@ function ExpenseMaster() {
       {/* Page Header */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#042e41] text-white">
-            <FiCreditCard size={25} />
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#042e41] text-white">
+            <FiCreditCard size={16} />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-[#042e41] sm:text-2xl">Expenses Master</h1>
+            <h1 className="text-md font-bold text-[#042e41] sm:text-md">Expenses Master</h1>
             <p className="text-sm text-gray-500">
               Manage expense claims, reimbursements and tracking
             </p>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handleAddExpense}
-          className="flex items-center gap-2 rounded-lg bg-[#042e41] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#06445e]"
-        >
-          <FiPlus size={18} />
-          Add Expense
-        </button>
+        <div className=" flex flex-row  items-center gap-3">
+          <DateRangePicker fromDate={fromDate} toDate={toDate} onDateChange={handleDateChange} />
+
+          <button
+            type="button"
+            onClick={handleAddExpense}
+            className="addButton p-2 whitespace-nowrap flex items-center flex-row gap-2"
+          >
+            <FiPlus size={16} />
+            <span className="text-sm"> Add Expense</span>
+          </button>
+        </div>
       </div>
 
       <ExpenseSummaryCards
@@ -230,7 +252,7 @@ function ExpenseMaster() {
         setMonth={setMonth}
         status={status}
         setStatus={setStatus}
-        onSearch={fetchExpenses}
+        onSearch={refetchExpenses}
         onReset={handleReset}
       />
 
