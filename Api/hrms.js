@@ -1508,3 +1508,76 @@ export const updateEmployeeExpenseStatus = async (payload) => {
 
   return response.data;
 };
+
+
+// get all assets 
+
+export const getAllAssets = async (filters = {}) => {
+  const response = await axiosInstance.get("Asset/assets_get", {
+    params: {
+      AssetId: filters.assetId || undefined,
+      AssetName: filters.assetName || undefined,
+      CategoryId: filters.categoryId || undefined,
+      Brand: filters.brand || undefined,
+      Model: filters.model || undefined,
+      SerialNumber: filters.serialNumber || undefined,
+      PurchaseDate: filters.purchaseDate || undefined,
+      PurchaseCost: filters.purchaseCost ?? undefined,
+      WarrantyExpiryDate: filters.warrantyExpiryDate || undefined,
+      VendorName: filters.vendorName || undefined,
+      BranchId: filters.branchId || undefined,
+      Location: filters.location || undefined,
+      AssetStatus: filters.assetStatus || undefined,
+      ConditionStatus: filters.conditionStatus || undefined,
+      Description: filters.description || undefined,
+      IsActive: filters.isActive ?? true,
+      FromDate: filters.fromDate || undefined,
+      ToDate: filters.toDate || undefined,
+    },
+  });
+
+  return response.data;
+};
+
+
+// allocate asset
+
+export const manageAssetAllocationApi = async (payload) => {
+  const response = await axiosInstance.post(
+    "Asset/assets_allocation_manage",
+    {
+      action: payload.action,
+      allocationId: payload.allocationId ?? null,
+      assetId: payload.assetId ?? null,
+      employeeId: payload.employeeId ?? null,
+      allocationDate: payload.allocationDate ?? null,
+      expectedReturnDate: payload.expectedReturnDate ?? null,
+      actualReturnDate: payload.actualReturnDate ?? null,
+      allocationStatus: payload.allocationStatus ?? null,
+      remarks: payload.remarks ?? null,
+      allocatedBy: payload.allocatedBy ?? null,
+      fromDate: payload.fromDate ?? null,
+      toDate: payload.toDate ?? null,
+      qty: payload.qty ?? 1,
+    }
+  );
+
+  return response.data;
+};
+
+
+// get assets dashboard summary
+
+export const getAssetDashboardSummaryApi = async (branchIds, fromDate, toDate) => {
+  const response = await axiosInstance.get(
+    "Asset/assets_dashboard_summary",
+    {
+      params: {
+        branchIds: branchIds ? String(branchIds) : undefined,
+        fromDate: fromDate || undefined,
+        toDate: toDate || undefined,
+      },
+    }
+  );
+  return response.data;
+};

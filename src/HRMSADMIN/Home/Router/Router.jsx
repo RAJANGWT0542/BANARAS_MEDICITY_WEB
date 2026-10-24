@@ -30,7 +30,7 @@ import AdvancePayment from '../../AdvancePayment/AdvancePaymentMain.jsx';
 import AdvanceRequestForm from '../../AdvancePayment/AdvanceRequestForm/RequestFormMain.jsx';
 import AdvancePaymentPendingRequest from '../../AdvancePayment/AdvancePaymentPendingRequest.jsx';
 import AdvancePaymentApprovedRequest from '../../AdvancePayment/AdvancePaymentApprovedRequest.jsx';
-import AssetManagement from '../../AssetManagement/AssetManagement.jsx';
+import AssetHome from '../../AssetManagement/AssetHome.jsx';
 import ExpenseMaster from '../../ExpenseMaster/ExpenseMaster.jsx';
 import TrainingMaster from '../../TrainingMaster/TrainingMaster.jsx';
 import TrainingCertificate from '../../TrainingMaster/TrainingCertificate/TrainingCertificate.jsx';
@@ -71,7 +71,7 @@ function Router() {
         <Route path='/advance-paymen/pending-request' element={<AdvancePaymentPendingRequest/>}/>
         <Route path='/advance-paymen/pending-request' element={<AdvancePaymentPendingRequest/>}/>
         <Route path='/advance-paymen/approved-request' element={<AdvancePaymentApprovedRequest/>}/>
-        <Route path='/asset-management' element={<AssetManagement/>}/>
+        <Route path='/asset-management' element={<AssetHome/>}/>
         <Route path='/expense-master' element={<ExpenseMaster/>}/>
         <Route path='/training-master' element={<TrainingMaster/>}/>
         <Route path='/training-certificate' element={<TrainingCertificate/>}/>
