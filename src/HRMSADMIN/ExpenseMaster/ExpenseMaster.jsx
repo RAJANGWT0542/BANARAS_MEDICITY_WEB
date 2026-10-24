@@ -16,6 +16,10 @@ import { useAuth } from '../../../hook/AuthContext';
 import { toast } from 'react-toastify';
 import DateRangePicker from '../../utils/DateRangePicker';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  exportExpensesToExcel,
+  exportExpensesToPDF,
+} from "./expenseExport.js";
 
 function ExpenseMaster() {
   const queryClient = useQueryClient();
@@ -254,6 +258,13 @@ function ExpenseMaster() {
         setStatus={setStatus}
         onSearch={refetchExpenses}
         onReset={handleReset}
+    onExportExcel={() =>
+  exportExpensesToExcel(filteredExpenses, expenseSummary)
+}
+onExportPDF={() =>
+  exportExpensesToPDF(filteredExpenses, expenseSummary)
+}
+
       />
 
       {loading ? (
