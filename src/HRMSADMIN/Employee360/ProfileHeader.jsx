@@ -467,7 +467,7 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
                 whitespace-nowrap
               "
             >
-              Gravity Web Technologies Pvt. Ltd.
+              Sudha Medical college And Hospital
             </div>
 
             {/* Subtitle */}
@@ -732,7 +732,7 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
                 textAlign: 'center',
               }}
             >
-              Gravity Web Technologies Pvt. Ltd.
+              Sudha Medical college And Hospital
             </div>
             <div
               style={{

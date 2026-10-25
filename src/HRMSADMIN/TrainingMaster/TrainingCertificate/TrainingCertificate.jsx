@@ -15,7 +15,7 @@ import {
 import html2canvas from "html2canvas-pro";
 import jsPDF from "jspdf";
 import hospitalBg from "../../../assets/hospital_bg.jpg";
-import logotsp from "../../../assets/logotsp.png";
+import logotsp from "../../../assets/logotrsp.png";
 
 
 
@@ -1347,7 +1347,7 @@ const TrainingCertificate = ({
                   Gravity <span className="tc-brand-hims">HIMS</span>
                 </div>
                 <div className="tc-brand-by">
-                  by Gravity Web Technologies Pvt. Ltd.
+                  by Sudha Medical college And Hospital
                 </div>
                 <div className="tc-brand-tagline">
                   SMART HOSPITAL &nbsp;|&nbsp; BETTER CARE &nbsp;|&nbsp; BRIGHTER TOMORROW
@@ -1600,7 +1600,7 @@ const TrainingCertificate = ({
                       startOffset="50%"
                       textAnchor="middle"
                     >
-                      GRAVITY WEB TECHNOLOGIES PVT. LTD.
+                      Sudha Medical college And Hospital
                     </textPath>
                   </text>
                   <path

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 // import logo from './../src/assets/RDLOGO.png'
 import logo from './../src/assets/logotrsp.png'
+import loginlogo from './../src/assets/sudhaLogoTrsp.png'
 import LoginForm from "./LoginForm";
 import LoginWithOtp from "./LoginWithOtp";
 import LoginGWTKaizen from './LoginGWT-Kaizen'
@@ -286,28 +287,24 @@ const LoginWrapper = () => {
                                     <img src={logo} alt="" />
                                 </div>
                                 <span className="text-2xl font-bold mt-2 text-[#073e5c]">
-                                    Gravity Web Technologies
+                                    Sudha Medical College and Hospital
                                 </span>
                             </div>
                         </div>
 
                         {/* Start with us section */}
                         <div className="pt-6">
-                            <p className="text-xl font-medium text-[#07435c] mb-4 text-center">
-                                Start with us
-                            </p>
-
-                            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                            <div className="flex flex-col sm:flex-row items-center justify-center ">
                                 {/* Logo */}
                                 <motion.div
-                                    className="flex items-center gap-2"
+                                    className="flex items-center gap-2 "
                                     whileHover={{ scale: 1.05 }}
                                     whileTap={{ scale: 0.95 }}
                                 >
                                     <img
-                                        src={logo}
-                                        alt="Gravity Technologies"
-                                        className="w-24 h-12 object-contain opacity-60 cursor-not-allowed"
+                                        src={loginlogo}
+                                        alt="Sudha medical College and Hospital"
+                                        className="w-50 h-50 object-contain  cursor-not-allowed"
                                     />
                                 </motion.div>
 
@@ -322,18 +319,18 @@ const LoginWrapper = () => {
                                     whileTap={{ scale: 0.95 }}
                                     onClick={() => handleSystemSelect('HRMS')}
                                 >
-                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 ${loginSystem === 'HRMS'
+                                    {/* <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 ${loginSystem === 'HRMS'
                                         ? 'bg-[#2567a8] text-white'
                                         : 'bg-[#2567a8]/10 text-[#2567a8] group-hover:bg-[#2567a8]/20'
                                         }`}>
                                         <Users size={16} />
-                                    </div>
-                                    <span className={`text-sm font-medium transition-colors duration-300 ${loginSystem === 'HRMS'
+                                    </div> */}
+                                    {/* <span className={`text-sm font-medium transition-colors duration-300 ${loginSystem === 'HRMS'
                                         ? 'text-[#2567a8]'
                                         : 'text-gray-700 group-hover:text-[#2567a8]'
                                         }`}>
                                         HRMS
-                                    </span>
+                                    </span> */}
                                     {loginSystem === 'HRMS' && (
                                         <motion.div
                                             className="absolute -bottom-1 left-0 right-0 h-0.5 bg-[#2567a8]"
@@ -353,13 +350,13 @@ const LoginWrapper = () => {
                                     whileTap={{ scale: 0.95 }}
                                     onClick={() => handleSystemSelect('GWT-Kaizen')}
                                 >
-                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 ${loginSystem === 'GWT-Kaizen'
+                                    {/* <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 ${loginSystem === 'GWT-Kaizen'
                                         ? 'bg-[#65d69c] text-white'
                                         : 'bg-[#65d69c]/10 text-[#65d69c] group-hover:bg-[#65d69c]/20'
                                         }`}>
                                         <Gauge size={16} />
-                                    </div>
-                                    <span className={`text-sm font-medium transition-colors duration-300 ${loginSystem === 'GWT-Kaizen'
+                                    </div> */}
+                                    {/* <span className={`text-sm font-medium transition-colors duration-300 ${loginSystem === 'GWT-Kaizen'
                                         ? 'text-[#65d69c]'
                                         : 'text-gray-700 group-hover:text-[#65d69c]'
                                         }`}>
@@ -370,7 +367,7 @@ const LoginWrapper = () => {
                                             className="absolute -bottom-1 left-0 right-0 h-0.5 bg-[#65d69c]"
                                             layoutId="underline"
                                         />
-                                    )}
+                                    )} */}
                                 </motion.div>
                             </div>
                         </div>
