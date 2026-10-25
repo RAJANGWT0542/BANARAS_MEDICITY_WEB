@@ -23,6 +23,7 @@ import {
   Download,
 } from 'lucide-react';
 import ViewSalarySlip from './ViewSalarySlip';
+import Pagination from '../../components/Pagination';
 
 function EmployeeSalaryStructureList() {
   const { user, globalSearch } = useAuth();
@@ -36,7 +37,7 @@ function EmployeeSalaryStructureList() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEmployeeData, setSelectedEmployeeData] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
   const [isSalarySlipModalOpen, setIsSalarySlipModalOpen] = useState(false);
   const [salarySlipEmployee, setSalarySlipEmployee] = useState(null);
 
@@ -131,12 +132,18 @@ function EmployeeSalaryStructureList() {
   });
 
   // Pagination
-  const indexOfLastItem = currentPage * itemsPerPage;
+  const totalPages = Math.max(1, Math.ceil(filteredEmployees.length / itemsPerPage));
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
+  const indexOfLastItem = safeCurrentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = filteredEmployees.slice(indexOfFirstItem, indexOfLastItem);
-  const totalPages = Math.ceil(filteredEmployees.length / itemsPerPage);
 
   const paginate = (pageNumber) => setCurrentPage(pageNumber);
+
+  const handlePageSizeChange = (newSize) => {
+    setItemsPerPage(newSize);
+    setCurrentPage(1);
+  };
 
   const getStatusColor = (status) => {
     switch (status) {
@@ -606,44 +613,16 @@ function EmployeeSalaryStructureList() {
           </div>
 
           {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between px-4 py-3 bg-white border border-gray-200 rounded-b-lg mt-1">
-              <div className="text-sm text-gray-500">
-                Showing {indexOfFirstItem + 1} to{' '}
-                {Math.min(indexOfLastItem, filteredEmployees.length)} of {filteredEmployees.length}{' '}
-                entries
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => paginate(currentPage - 1)}
-                  disabled={currentPage === 1}
-                  className="p-2 rounded-lg border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  <ChevronLeft size={16} />
-                </button>
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                  <button
-                    key={page}
-                    onClick={() => paginate(page)}
-                    className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
-                      currentPage === page
-                        ? 'bg-[#042E41] text-white'
-                        : 'border border-gray-300 hover:bg-gray-50'
-                    }`}
-                  >
-                    {page}
-                  </button>
-                ))}
-                <button
-                  onClick={() => paginate(currentPage + 1)}
-                  disabled={currentPage === totalPages}
-                  className="p-2 rounded-lg border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  <ChevronRight size={16} />
-                </button>
-              </div>
-            </div>
-          )}
+          <Pagination
+            currentPage={safeCurrentPage}
+            totalPages={totalPages}
+            totalItems={filteredEmployees.length}
+            itemsPerPage={itemsPerPage}
+            onPageChange={paginate}
+            onPageSizeChange={handlePageSizeChange}
+            pageSizeOptions={[10, 25, 50, 100, 250]}
+            itemLabel="employees"
+          />
         </>
       )}
 

@@ -18,6 +18,7 @@ import {
   BookOpen,
   FileSignature,
   Workflow,
+  PartyPopper,
 } from 'lucide-react';
 
 import CompanyList from './CompanyList';
@@ -36,6 +37,7 @@ import SignatureMaster from './SignatureMaster';
 import { AddTrainingContentModuleApi } from '../../../Api/hrms';
 import AddTrainingModule from './AddTrainingModule';
 import AssetsMaster from './AssetsMaster';
+import AssetsCategoryMaster from './AssetsCategoryMaster';
 
 /* ============================================================
    TABS CONFIG
@@ -56,6 +58,7 @@ const TABS = [
   { key: 'add-training-module', label: 'Add Training Module',Icon: BookOpen, component:AddTrainingModule },
   { key: 'signature-master', label: 'Signature Master',Icon: FileSignature,component: SignatureMaster},
   { key: 'assets-master', label: 'Assets Master',Icon: Workflow,component: AssetsMaster},
+  { key: 'assets-category-master', label: 'Assets Category Master',Icon: PartyPopper,component: AssetsCategoryMaster},
   ];
 
 /* ============================================================

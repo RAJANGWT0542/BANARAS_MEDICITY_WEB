@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Plus,
   RefreshCw,
-  X,
   PenTool,
   LoaderCircle,
   AlertCircle,
   Image as ImageIcon,
 } from 'lucide-react';
+import Select from 'react-select';
 
 import { useAuth } from '../../../hook/AuthContext.jsx';
 import { handleSignaturesApi, saveSignatureApi } from '../../../Api/hrms.js';
@@ -44,15 +44,13 @@ const SignatureMaster = () => {
 
   // Master page state
   const [signatures, setSignatures] = useState([]);
-  const [Loading, setLoading] = useState(false);
+  const [Loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [pageError, setPageError] = useState('');
 
   // Modal and form state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState(initialFormData);
-  const [employees, setEmployees] = useState([]);
-  const [loadingEmployees, setLoadingEmployees] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState({
     type: '',
@@ -83,7 +81,11 @@ const SignatureMaster = () => {
         console.log('GET API Response:', response);
 
         const result =
-          response?.data?.data ?? response?.data?.Data ?? response?.data ?? response?.Data ?? [];
+          response?.data?.data ??
+          response?.data?.Data ??
+          response?.data ??
+          response?.Data ??
+          [];
 
         console.log('Records received:', result);
 
@@ -109,45 +111,165 @@ const SignatureMaster = () => {
   );
 
   useEffect(() => {
-    fetchSignatures();
-  }, [fetchSignatures]);
+    let ignore = false;
+    if (!companyId || !branchId) return;
+
+    handleSignaturesApi(companyId, branchId)
+      .then((response) => {
+        const result =
+          response?.data?.data ??
+          response?.data?.Data ??
+          response?.data ??
+          response?.Data ??
+          [];
+        if (!ignore) {
+          setSignatures(Array.isArray(result) ? result : []);
+        }
+      })
+      .catch((error) => {
+        if (!ignore) {
+          setPageError(
+            error?.response?.data?.message ||
+              error?.response?.data?.title ||
+              error.message ||
+              'Unable to load signatures.'
+          );
+        }
+      })
+      .finally(() => {
+        if (!ignore) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [companyId, branchId]);
+
+  // Employee options for react-select
+  const employeeOptions = useMemo(() => {
+    if (!Array.isArray(allEmployees)) return [];
+    return allEmployees.map((employee) => {
+      const id = String(employee.employeeId ?? employee.EmployeeId ?? '');
+      const name =
+        (employee.employeeName ??
+          employee.EmployeeName ??
+          `${employee.firstName ?? ''} ${employee.lastName ?? ''}`.trim()) ||
+        'Employee';
+      const code = employee.employeeCode ?? employee.EmployeeCode ?? '';
+      const designation =
+        employee.designationName ??
+        employee.DesignationName ??
+        employee.designation ??
+        '';
+      const departmentName =
+        employee.departmentName ?? employee.DepartmentName ?? '';
+      const branchName =
+        employee.branchName ?? employee.BranchName ?? '';
+
+      return {
+        value: id,
+        label: code ? `${code} - ${name}` : name,
+        employeeName: name,
+        designation,
+        departmentName,
+        branchName,
+        raw: employee,
+      };
+    });
+  }, [allEmployees]);
+
+  const selectedEmployeeOption = useMemo(() => {
+    if (!formData.employeeId) return null;
+    return (
+      employeeOptions.find(
+        (opt) => String(opt.value) === String(formData.employeeId)
+      ) || null
+    );
+  }, [formData.employeeId, employeeOptions]);
+
+  const handleEmployeeSelect = (selectedOption) => {
+    setMessage({ type: '', text: '' });
+
+    if (!selectedOption) {
+      setFormData((previous) => ({
+        ...previous,
+        employeeId: '',
+        personName: '',
+        designation: '',
+        departmentName: '',
+      }));
+      return;
+    }
+
+    const employee = selectedOption.raw;
+    setFormData((previous) => ({
+      ...previous,
+      employeeId: selectedOption.value,
+      personName:
+        employee?.employeeName ??
+        employee?.EmployeeName ??
+        `${employee?.firstName ?? ''} ${employee?.lastName ?? ''}`.trim(),
+      designation:
+        employee?.designationName ??
+        employee?.DesignationName ??
+        employee?.designation ??
+        '',
+      departmentName:
+        employee?.departmentName ?? employee?.DepartmentName ?? '',
+      branchName: employee?.branchName ?? employee?.BranchName ?? '',
+    }));
+  };
+
+  const selectStyles = {
+    control: (base, state) => ({
+      ...base,
+      minHeight: '42px',
+      borderRadius: '0.5rem',
+      borderColor: state.isFocused ? '#042e41' : '#cbd5e1',
+      boxShadow: state.isFocused ? '0 0 0 2px rgba(4, 46, 65, 0.1)' : 'none',
+      backgroundColor: '#ffffff',
+      fontSize: '0.875rem',
+      '&:hover': { borderColor: state.isFocused ? '#042e41' : '#94a3b8' },
+    }),
+    valueContainer: (base) => ({ ...base, padding: '2px 10px' }),
+    input: (base) => ({ ...base, margin: 0, padding: 0 }),
+    placeholder: (base) => ({ ...base, color: '#94a3b8' }),
+    indicatorSeparator: () => ({ display: 'none' }),
+    dropdownIndicator: (base) => ({ ...base, color: '#64748b', padding: '6px' }),
+    clearIndicator: (base) => ({ ...base, color: '#94a3b8', padding: '6px' }),
+    menuPortal: (base) => ({ ...base, zIndex: 999999 }),
+    menu: (base) => ({
+      ...base,
+      borderRadius: '0.5rem',
+      boxShadow:
+        '0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.05)',
+      border: '1px solid #e2e8f0',
+      zIndex: 999999,
+      overflow: 'hidden',
+    }),
+    menuList: (base) => ({ ...base, padding: '4px' }),
+    option: (base, state) => ({
+      ...base,
+      fontSize: '0.875rem',
+      borderRadius: '0.375rem',
+      backgroundColor: state.isSelected
+        ? '#042e41'
+        : state.isFocused
+        ? '#f1f5f9'
+        : 'transparent',
+      color: state.isSelected ? '#ffffff' : '#1e293b',
+      cursor: 'pointer',
+      padding: '8px 10px',
+      '&:active': { backgroundColor: '#042e41', color: '#ffffff' },
+    }),
+  };
 
   const handleChange = (event) => {
     const { name, value } = event.target;
 
     setMessage({ type: '', text: '' });
-
-    if (name === 'employeeId') {
-      if (!value) {
-        setFormData((previous) => ({
-          ...previous,
-          employeeId: '',
-          personName: '',
-          designation: '',
-          departmentName: '',
-        }));
-        return;
-      }
-
-      const employee = allEmployees.find(
-        (item) => String(item.employeeId ?? item.EmployeeId) === String(value)
-      );
-
-      setFormData((previous) => ({
-        ...previous,
-        employeeId: value,
-        personName:
-          employee?.employeeName ??
-          employee?.EmployeeName ??
-          `${employee?.firstName ?? ''} ${employee?.lastName ?? ''}`.trim(),
-        designation:
-          employee?.designationName ?? employee?.DesignationName ?? employee?.designation ?? '',
-        departmentName: employee?.departmentName ?? employee?.DepartmentName ?? '',
-        branchName: employee?.branchName ?? employee?.BranchName ?? '',
-      }));
-
-      return;
-    }
 
     setFormData((previous) => ({
       ...previous,
@@ -346,7 +468,8 @@ const SignatureMaster = () => {
     const base64 = getValue(item, 'signatureBase64', 'SignatureBase64');
 
     if (base64) {
-      const mimeType = getValue(item, 'signatureMimeType', 'SignatureMimeType') || 'image/png';
+      const mimeType =
+        getValue(item, 'signatureMimeType', 'SignatureMimeType') || 'image/png';
 
       return `data:${mimeType};base64,${base64}`;
     }
@@ -354,23 +477,23 @@ const SignatureMaster = () => {
     return '';
   };
 
-  const inputClass ='w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-[#042e41] focus:ring-2 focus:ring-[#042e41]/10';
+  const inputClass =
+    'w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-[#042e41] focus:ring-2 focus:ring-[#042e41]/10';
 
   const labelClass = 'mb-1.5 block text-sm font-medium text-slate-700';
 
-  
   return (
     <div className="min-h-screen space-y-4 bg-slate-50">
       {/* Page Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#042e41] text-white">
-            <PenTool size={23} />
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#042e41] text-white">
+            <PenTool size={16} />
           </div>
 
           <div>
-            <h1 className="text-2xl font-bold text-slate-800">Signature Master</h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <h1 className="text-md font-bold text-slate-800">Signature Master</h1>
+            <p className="mt-1 text-xs text-slate-500">
               Manage trainer, HR head, and authorized signatures.
             </p>
           </div>
@@ -381,16 +504,19 @@ const SignatureMaster = () => {
             type="button"
             onClick={() => fetchSignatures(true)}
             disabled={Loading || refreshing}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-60"
+            className="inline-flex items-center pointer gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-60"
           >
-            <RefreshCw size={16} className={Loading || refreshing ? 'animate-spin' : ''} />
+            <RefreshCw
+              size={16}
+              className={Loading || refreshing ? 'animate-spin' : ''}
+            />
             Refresh
           </button>
 
           <button
             type="button"
             onClick={openModal}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#042e41] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#06435c]"
+            className="inline-flex items-center gap-2 addButton px-2"
           >
             <Plus size={18} />
             Add Signature
@@ -426,7 +552,9 @@ const SignatureMaster = () => {
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-200 px-5 py-4">
           <h2 className="font-semibold text-slate-800">Signature Records</h2>
-          <p className="mt-1 text-xs text-slate-500">Saved signatures for your organization.</p>
+          <p className="mt-1 text-xs text-slate-500">
+            Saved signatures for your organization.
+          </p>
         </div>
 
         {Loading ? (
@@ -459,7 +587,13 @@ const SignatureMaster = () => {
 
               <tbody className="divide-y divide-slate-100">
                 {signatures.map((item, index) => {
-                  const id = getValue(item, 'signatureId', 'SignatureId', 'id', 'Id');
+                  const id = getValue(
+                    item,
+                    'signatureId',
+                    'SignatureId',
+                    'id',
+                    'Id'
+                  );
 
                   const image = getSignatureImage(item);
 
@@ -513,109 +647,137 @@ const SignatureMaster = () => {
         )}
       </div>
 
-      {/* ADD SIGNATURE MODAL - FORM IS INSIDE THIS FILE */}
-
+      {/* ================= ADD SIGNATURE MODAL ================= */}
       <Modal
         isOpen={isModalOpen}
         onClose={closeModal}
         title="Add Signature"
         subtitle="Enter signature details and upload the signature image"
-        maxWidth="max-w-3xl"
+        maxWidth="max-w-4xl"
       >
         <form onSubmit={handleSave} className="space-y-5">
-          {/* Signature Type */}
-          <div>
-            <label className={labelClass}>
-              Signature Type <span className="text-red-500">*</span>
-            </label>
+          {/* ROW 1: Signature Type + Employee ID */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {/* Signature Type */}
+            <div>
+              <label className={labelClass}>
+                Signature Type <span className="text-red-500">*</span>
+              </label>
 
-            <select
-              name="signatureType"
-              value={formData.signatureType}
-              onChange={handleChange}
-              required
-              className="w-full rounded-lg border border-gray-300 px-3 py-2"
-            >
-              <option value="Trainer">Trainer</option>
-              <option value="HRHead">HR Head</option>
-              <option value="AuthorizedSignatory">Authorized Signatory</option>
-            </select>
+              <select
+                name="signatureType"
+                value={formData.signatureType}
+                onChange={handleChange}
+                required
+                className={inputClass}
+              >
+                <option value="">Select signature type</option>
+                <option value="Trainer">Trainer</option>
+                <option value="HRHead">HR Head</option>
+                <option value="AuthorizedSignatory">Authorized Signatory</option>
+              </select>
+            </div>
+
+            {/* Employee */}
+            <div>
+              <label className={labelClass}>Employee (Optional)</label>
+
+              <Select
+                options={employeeOptions}
+                value={selectedEmployeeOption}
+                onChange={handleEmployeeSelect}
+                isClearable
+                isSearchable
+                isLoading={loading}
+                placeholder={
+                  loading
+                    ? 'Loading employees...'
+                    : 'Search employee by name, code...'
+                }
+                noOptionsMessage={() =>
+                  loading ? 'Loading...' : 'No employees found'
+                }
+                styles={selectStyles}
+                menuPortalTarget={
+                  typeof document !== 'undefined' ? document.body : null
+                }
+                filterOption={(option, inputValue) => {
+                  if (!inputValue) return true;
+                  const search = inputValue.toLowerCase().trim();
+                  const labelMatch = option.label.toLowerCase().includes(search);
+                  const deptMatch = option.data.departmentName
+                    ?.toLowerCase()
+                    .includes(search);
+                  const desigMatch = option.data.designation
+                    ?.toLowerCase()
+                    .includes(search);
+                  return Boolean(labelMatch || deptMatch || desigMatch);
+                }}
+                formatOptionLabel={(option) => (
+                  <div className="flex flex-col py-0.5">
+                    <span className="text-sm font-medium text-slate-800">
+                      {option.label}
+                    </span>
+                    {(option.designation || option.departmentName) && (
+                      <span className="text-xs text-slate-400">
+                        {[option.designation, option.departmentName]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    )}
+                  </div>
+                )}
+              />
+            </div>
           </div>
 
-          {/* Employee */}
-          <div>
-            <label className={labelClass}>Employee ID</label>
+          {/* ROW 2: Person Name + Designation + Department */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {/* Person Name */}
+            <div>
+              <label className={labelClass}>
+                Person Name <span className="text-red-500">*</span>
+              </label>
 
-            <select
-              name="employeeId"
-              value={formData.employeeId}
-              onChange={handleChange}
-              className={inputClass}
-              disabled={loading}
-            >
-              <option value="">
-                {loading ? 'Loading employees...' : 'New person (no employee ID)'}
-              </option>
+              <input
+                type="text"
+                name="personName"
+                value={formData.personName}
+                onChange={handleChange}
+                placeholder="Enter person's name"
+                maxLength={150}
+                className={inputClass}
+                required
+              />
+            </div>
 
-              {allEmployees.map((employee) => {
-                const id = employee.employeeId ?? employee.EmployeeId;
+            {/* Designation */}
+            <div>
+              <label className={labelClass}>Designation</label>
 
-                const name = employee.employeeName ?? employee.EmployeeName ?? 'Employee';
+              <input
+                type="text"
+                name="designation"
+                value={formData.designation}
+                onChange={handleChange}
+                placeholder="Enter designation"
+                className={inputClass}
+              />
+            </div>
 
-                const code = employee.employeeCode ?? employee.EmployeeCode;
+            {/* Department */}
+            <div>
+              <label className={labelClass}>Department</label>
 
-                return (
-                  <option key={id} value={id}>
-                    {code ? `${code} - ` : ''}
-                    {name}
-                  </option>
-                );
-              })}
-            </select>
-          </div>
-
-          {/* Person Name */}
-          <div>
-            <label className={labelClass}>
-              Person Name <span className="text-red-500">*</span>
-            </label>
-
-            <input
-              type="text"
-              name="personName"
-              value={formData.personName}
-              onChange={handleChange}
-              placeholder="Enter person's name"
-              maxLength={150}
-              className={inputClass}
-              required
-            />
-          </div>
-
-          {/* Designation */}
-          <div>
-            <label className={labelClass}>Designation</label>
-            <input
-              type="text"
-              name="designation"
-              value={formData.designation}
-              onChange={handleChange}
-              placeholder="Enter designation"
-              className={inputClass}
-            />
-          </div>
-
-          {/* Department */}
-          <div>
-            <label className={labelClass}>Department</label>
-            <input
-              type="text"
-              name="departmentName"
-              value={formData.departmentName}
-              onChange={handleChange}
-              placeholder="Enter department"
-              className={inputClass}
-            />
+              <input
+                type="text"
+                name="departmentName"
+                value={formData.departmentName}
+                onChange={handleChange}
+                placeholder="Enter department"
+                className={inputClass}
+              />
+            </div>
           </div>
 
           {/* Organization */}
@@ -642,12 +804,13 @@ const SignatureMaster = () => {
               accept="image/png,image/jpeg,image/webp"
               onChange={handleSignatureUpload}
               className={inputClass}
-              required
             />
 
             {formData.signatureBase64 && (
               <div className="mt-3 rounded-lg border border-green-200 bg-green-50 p-3">
-                <p className="text-sm text-green-700">Signature image selected successfully.</p>
+                <p className="text-sm text-green-700">
+                  Signature image selected successfully.
+                </p>
 
                 <img
                   src={`data:${formData.signatureMimeType};base64,${formData.signatureBase64}`}

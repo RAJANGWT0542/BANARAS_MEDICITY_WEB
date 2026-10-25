@@ -166,7 +166,7 @@ function CompanyList() {
                                     className="hover:bg-slate-50 transition"
                                 >
                                     <td className="px-4 py-3 text-slate-500">{index + 1}</td>
-                                    <td className="px-4 py-3 font-semibold text-[#042E41]">
+                                    <td className="px-4 py-3 font-semibold text-[#042E41] whitespace-nowrap">
                                         {company.CompanyName || '-'}
                                         {company.CompanyShortName && (
                                             <span className="ml-2 text-xs text-slate-400">

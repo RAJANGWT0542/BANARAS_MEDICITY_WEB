@@ -344,10 +344,10 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
             </span>
           )}
         </Link>
-        <Link
+        {/* <Link
           to="/work-from-home-applications"
           className="relative p-2 rounded-full bgColor text-gray-600 transition-colors pointer"
-        >
+         >
           <FaLaptop size={20} color="white" />
 
           {wfhRead > 0 && (
@@ -355,7 +355,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
               {wfhRead > 99 ? '99+' : wfhRead}
             </span>
           )}
-        </Link>
+        </Link> */}
         {/* Notification */}
         <Link
           to="/employee-leave-application"

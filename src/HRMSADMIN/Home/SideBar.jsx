@@ -24,6 +24,8 @@ import {
   FiPackage,
   FiBookOpen,
   FiAward,
+  FiGitBranch,
+  FiSettings,
 } from 'react-icons/fi';
 import { useAuth } from '../../../hook/AuthContext.jsx';
 import {
@@ -137,27 +139,27 @@ export const MENU_ITEMS = [
     path: '/duty-roaster',
     color: 'text-fuchsia-500',
   },
-  {
-    id: 'Branch Setting Master',
-    name: 'Branch Setting Master',
-    icon: MarsStroke,
-    path: '/master',
-    color: 'text-red-500',
-  },
-  {
-    id: 'Interview Master',
-    name: 'Interview Master',
-    icon: Circle,
-    path: '/interview-master',
-    color: 'text-violet-600',
-  },
-  {
-    id: 'Interview',
-    name: 'Interview',
-    icon: Timeline,
-    path: '/interview',
-    color: 'text-pink-500',
-  },
+ {
+  id: 'Branch Setting Master',
+  name: 'Branch Setting Master',
+  icon: FiSettings,
+  path: '/master',
+  color: 'text-red-500',
+},
+  // {
+  //   id: 'Interview Master',
+  //   name: 'Interview Master',
+  //   icon: Circle,
+  //   path: '/interview-master',
+  //   color: 'text-violet-600',
+  // },
+  // {
+  //   id: 'Interview',
+  //   name: 'Interview',
+  //   icon: Timeline,
+  //   path: '/interview',
+  //   color: 'text-pink-500',
+  // },
   {
     id: 'Employee 360',
     name: 'Employee 360',
@@ -230,7 +232,7 @@ const MENU_SECTIONS = [
     items: [
       'Allow Permission',
       'Attendance Report',
-      'WFH Applications',
+      // 'WFH Applications',
       'Client Side Employee',
       'Duty Roaster',
       'Branch Setting Master',

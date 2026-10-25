@@ -1627,3 +1627,17 @@ export const activeInactiveAssetApi = async (payload) => {
   );
   return response.data;
 };
+
+// add new assets category 
+
+export const addNewAssetsCategoryApi = async (payload) => {
+  const response = await axiosInstance.post("Asset/category_create", payload);
+  return response?.data;
+};
+
+// update assets category
+
+export const updateAssetsCategoryApi = async (payload) => {
+  const response = await axiosInstance.post("Asset/category_update", payload);
+  return response?.data;
+};

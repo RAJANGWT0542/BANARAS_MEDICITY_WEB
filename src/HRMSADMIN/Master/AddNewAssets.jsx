@@ -582,3 +582,5 @@ export default function AddNewAssets({ editData = null, onClose, onSuccess }) {
     </form>
   );
 }
+
+export { default as AddAssetsCategory } from './AddAssetsCategory';

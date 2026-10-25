@@ -169,7 +169,7 @@ const LoginWrapper = () => {
                         {/* Logo */}
                         <div className="flex items-center gap-4">
                             <div className="">
-                                <img src={logo} className="w-30 h-30" alt="" />
+                                <img src={loginlogo} className="w-34 h-30" alt="" />
                             </div>
                             <div className="mt-2">
                                 <h2 className="text-2xl font-bold tracking-wide text-white">

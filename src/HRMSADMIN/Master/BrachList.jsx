@@ -214,7 +214,7 @@ function BrachList() {
                                         <td className="px-4 py-3 text-slate-500">
                                             {index + 1}
                                         </td>
-                                        <td className="px-4 py-3 font-semibold text-[#042E41]">
+                                        <td className="px-4 py-3 font-semibold text-[#042E41] whitespace-nowrap">
                                             {branch.BranchName || '-'}
                                             {branch.BranchShortName && (
                                                 <span className="ml-2 text-xs text-slate-400">
@@ -226,7 +226,7 @@ function BrachList() {
                                             {branch.BranchCode || '-'}
                                         </td>
                                         <td className="px-4 py-3 text-slate-700">
-                                            <span className="inline-block px-2 py-0.5 text-xs font-medium rounded bg-slate-100 text-slate-700">
+                                            <span className="inline-block px-2 whitespace-nowrap py-0.5 text-xs font-medium rounded bg-slate-100 text-slate-700">
                                                 {branch.BranchType || '-'}
                                             </span>
                                         </td>

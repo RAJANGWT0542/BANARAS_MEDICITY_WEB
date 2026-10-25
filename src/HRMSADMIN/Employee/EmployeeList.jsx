@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../../hook/AuthContext';
 import {
@@ -9,9 +9,6 @@ import {
 import { calculateProfileCompletion } from '../../utils/employeeUtils';
 import CircularProfileProgress from './CircularProfileProgress';
 import {
-  FiSearch,
-  FiChevronLeft,
-  FiChevronRight,
   FiRefreshCw,
   FiX,
   FiUsers,
@@ -22,6 +19,7 @@ import {
 } from 'react-icons/fi';
 import GlobalLoader from '../../components/GlobalLoader';
 import Modal from '../../components/Modal';
+import Pagination from '../../components/Pagination';
 import UpdateEmployee from './UpdateEmployee';
 import EmployeeDetails from './EmployeeDetails';
 import ActiveDeactiveEmployee from './ActiveDeactiveEmployee';
@@ -39,7 +37,7 @@ function EmployeeList() {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [selectedDepartment, setSelectedDepartment] = useState('All');
   const [editModal, setEditModal] = useState(false);
@@ -49,7 +47,7 @@ function EmployeeList() {
   const [selectedEmployeeDetails, setSelectedEmployeeDetails] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [deactiveModal, setDeactiveModal] = useState(false);
-  const [selectedEmployeeForAttendance, setSelectedEmployeeForAttendance] = useState(null);
+  const [selectedEmployeeForAttendance] = useState(null);
   const [attendanceModal, setAttendanceModal] = useState(false);
   const [showInjectionModal, setShowInjectionModal] = useState(false);
   const [selfieLoadingMap, setSelfieLoadingMap] = useState({});
@@ -57,11 +55,17 @@ function EmployeeList() {
   // Map of EmployeeId -> percentage value (0 - 100)
   const [completionMap, setCompletionMap] = useState({});
   const completionMapRef = useRef({});
-  completionMapRef.current = completionMap;
 
   const [completionLoadingMap, setCompletionLoadingMap] = useState({});
   const completionLoadingRef = useRef({});
-  completionLoadingRef.current = completionLoadingMap;
+
+  useEffect(() => {
+    completionMapRef.current = completionMap;
+  }, [completionMap]);
+
+  useEffect(() => {
+    completionLoadingRef.current = completionLoadingMap;
+  }, [completionLoadingMap]);
 
   const getEmployeeCompletion = (emp) => {
     if (typeof emp?.ProfileCompletion === 'number') return emp.ProfileCompletion;
@@ -149,9 +153,7 @@ function EmployeeList() {
     return filtered;
   }, [allemployeeData, globalSearch, searchTerm, selectedStatus, selectedDepartment]);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [globalSearch, searchTerm, selectedStatus, selectedDepartment]);
+
 
   const handleEditEmployee = (emp) => {
     setEditModal(true);
@@ -199,10 +201,11 @@ function EmployeeList() {
   };
 
   // Pagination calculations
-  const indexOfLastItem = currentPage * itemsPerPage;
+  const totalPages = Math.max(1, Math.ceil(filteredData.length / itemsPerPage));
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
+  const indexOfLastItem = safeCurrentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
-  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
 
   // Load profile completion for visible items on the current page
   useEffect(() => {
@@ -263,15 +266,21 @@ function EmployeeList() {
   }, [currentItems]);
 
   const paginate = (pageNumber) => {
-    if (pageNumber > 0 && pageNumber <= totalPages) {
+    if (pageNumber >= 1 && pageNumber <= totalPages) {
       setCurrentPage(pageNumber);
     }
+  };
+
+  const handlePageSizeChange = (newSize) => {
+    setItemsPerPage(newSize);
+    setCurrentPage(1);
   };
 
   const clearFilters = () => {
     setSearchTerm('');
     setSelectedStatus('All');
     setSelectedDepartment('All');
+    setCurrentPage(1);
   };
 
   const handleInjection = (emp) => {
@@ -362,7 +371,10 @@ function EmployeeList() {
             {/* Department Filter */}
             <select
               value={selectedDepartment}
-              onChange={(e) => setSelectedDepartment(e.target.value)}
+              onChange={(e) => {
+                setSelectedDepartment(e.target.value);
+                setCurrentPage(1);
+              }}
               className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm min-w-[150px]"
             >
               {departments.map((dept) => (
@@ -375,7 +387,10 @@ function EmployeeList() {
             {/* Status Filter */}
             <select
               value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
+              onChange={(e) => {
+                setSelectedStatus(e.target.value);
+                setCurrentPage(1);
+              }}
               className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm min-w-[130px]"
             >
               <option value="All">All Status</option>
@@ -609,53 +624,16 @@ function EmployeeList() {
           </div>
 
           {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between">
-              <p className="text-sm text-gray-600">
-                Showing {indexOfFirstItem + 1} to{' '}
-                {Math.min(indexOfLastItem, filteredData.length)} of {filteredData.length} entries
-              </p>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => paginate(currentPage - 1)}
-                  disabled={currentPage === 1}
-                  className={`p-2 rounded-lg transition-colors ${
-                    currentPage === 1
-                      ? 'text-gray-300 cursor-not-allowed'
-                      : 'text-gray-600 hover:bg-gray-200'
-                  }`}
-                >
-                  <FiChevronLeft />
-                </button>
-                <div className="flex items-center gap-1">
-                  {[...Array(totalPages).keys()].map((number) => (
-                    <button
-                      key={number + 1}
-                      onClick={() => paginate(number + 1)}
-                      className={`px-3 py-1 rounded-lg text-sm transition-colors ${
-                        currentPage === number + 1
-                          ? 'bgColor text-white'
-                          : 'text-gray-600 hover:bg-gray-200'
-                      }`}
-                    >
-                      {number + 1}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  onClick={() => paginate(currentPage + 1)}
-                  disabled={currentPage === totalPages}
-                  className={`p-2 rounded-lg transition-colors ${
-                    currentPage === totalPages
-                      ? 'text-gray-300 cursor-not-allowed'
-                      : 'text-gray-600 hover:bg-gray-200'
-                  }`}
-                >
-                  <FiChevronRight />
-                </button>
-              </div>
-            </div>
-          )}
+          <Pagination
+            currentPage={safeCurrentPage}
+            totalPages={totalPages}
+            totalItems={filteredData.length}
+            itemsPerPage={itemsPerPage}
+            onPageChange={paginate}
+            onPageSizeChange={handlePageSizeChange}
+            pageSizeOptions={[10, 25, 50, 100, 250]}
+            itemLabel="employees"
+          />
         </>
       )}
 
