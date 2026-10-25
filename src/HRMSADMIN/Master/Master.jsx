@@ -17,6 +17,7 @@ import {
   GraduationCap,
   BookOpen,
   FileSignature,
+  Workflow,
 } from 'lucide-react';
 
 import CompanyList from './CompanyList';
@@ -34,6 +35,7 @@ import TrainingTitleMaster from './TrainingTitleMaster';
 import SignatureMaster from './SignatureMaster';
 import { AddTrainingContentModuleApi } from '../../../Api/hrms';
 import AddTrainingModule from './AddTrainingModule';
+import AssetsMaster from './AssetsMaster';
 
 /* ============================================================
    TABS CONFIG
@@ -53,6 +55,7 @@ const TABS = [
   { key: 'training-title-master',label: 'Training Title Master', Icon: GraduationCap, component: TrainingTitleMaster },
   { key: 'add-training-module', label: 'Add Training Module',Icon: BookOpen, component:AddTrainingModule },
   { key: 'signature-master', label: 'Signature Master',Icon: FileSignature,component: SignatureMaster},
+  { key: 'assets-master', label: 'Assets Master',Icon: Workflow,component: AssetsMaster},
   ];
 
 /* ============================================================

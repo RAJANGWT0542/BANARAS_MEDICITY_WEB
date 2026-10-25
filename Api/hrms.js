@@ -328,22 +328,18 @@ export const getEmployeeSalaryStructureBranchWise = async (
   branchIds,
   employeeId = null
 ) => {
-  try {
-    const response = await axiosInstance.get(
-      "AdminHr/employee-salary-structure",
-      {
-        params: {
-          CompanyId: companyId,
-          BranchIds: branchIds,
-          EmployeeId: employeeId,
-        },
-      }
-    );
+  const response = await axiosInstance.get(
+    "AdminHr/employee-salary-structure",
+    {
+      params: {
+        CompanyId: companyId,
+        BranchIds: branchIds,
+        EmployeeId: employeeId,
+      },
+    }
+  );
 
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
+  return response.data;
 };
 
 // get employee for allocate leave
@@ -1513,6 +1509,13 @@ export const updateEmployeeExpenseStatus = async (payload) => {
 // get all assets 
 
 export const getAllAssets = async (filters = {}) => {
+  let isActiveParam = undefined;
+  if (filters.isActive === true || filters.isActive === "true") {
+    isActiveParam = true;
+  } else if (filters.isActive === false || filters.isActive === "false") {
+    isActiveParam = false;
+  }
+
   const response = await axiosInstance.get("Asset/assets_get", {
     params: {
       AssetId: filters.assetId || undefined,
@@ -1530,7 +1533,7 @@ export const getAllAssets = async (filters = {}) => {
       AssetStatus: filters.assetStatus || undefined,
       ConditionStatus: filters.conditionStatus || undefined,
       Description: filters.description || undefined,
-      IsActive: filters.isActive ?? true,
+      IsActive: isActiveParam,
       FromDate: filters.fromDate || undefined,
       ToDate: filters.toDate || undefined,
     },
@@ -1578,6 +1581,49 @@ export const getAssetDashboardSummaryApi = async (branchIds, fromDate, toDate) =
         toDate: toDate || undefined,
       },
     }
+  );
+  return response.data;
+};
+
+
+// get all category for expense 
+
+export const GetAssetCategoryListApi = async () => {
+  const response = await axiosInstance.get("Asset/category_get");
+  return response.data;
+};
+
+
+// create asstes
+
+export const createAsstesApi=async(payload)=>{
+  const response = await axiosInstance.post("Asset/assets_create",payload);
+  return response.data;
+}
+
+// upadte assets
+
+export const updateAsstesApi=async(payload)=>{
+  const response = await axiosInstance.post("Asset/assets_update",payload);
+  return response.data;
+}
+
+// active / inactive asset category
+
+export const activeInactiveAssetCategoryApi = async (payload) => {
+  const response = await axiosInstance.post(
+    "Asset/active_inactive_assets_category",
+    payload
+  );
+  return response.data;
+};
+
+// active / inactive asset
+
+export const activeInactiveAssetApi = async (payload) => {
+  const response = await axiosInstance.post(
+    "Asset/active_inactive_assets",
+    payload
   );
   return response.data;
 };
