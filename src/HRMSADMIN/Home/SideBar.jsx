@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   FiHome,
@@ -13,7 +13,6 @@ import {
   FiCalendar,
   FiDollarSign,
   FiFileText,
-  FiFramer,
   FiCheckCircle, // for Allocate Leave (exists)
   FiShield, // for Allow Permission
   FiBarChart2, // for Attendance Report
@@ -24,22 +23,10 @@ import {
   FiPackage,
   FiBookOpen,
   FiAward,
-  FiGitBranch,
   FiSettings,
 } from 'react-icons/fi';
 import { useAuth } from '../../../hook/AuthContext.jsx';
-import {
-  Angle,
-  ChessKnightIcon,
-  Circle,
-  Crown,
-  MarsStroke,
-  Monitor,
-  PaperBag,
-  ReceiptText,
-  Timeline,
-  Workflow,
-} from 'lucide-react';
+import { Angle, PaperBag, Workflow } from 'lucide-react';
 // import logo from '../../assets/RDLOGO.png'
 import logo from '../../assets/sudha.png';
 
@@ -47,7 +34,7 @@ import logo from '../../assets/sudha.png';
 // CONSTANTS
 // ============================================================
 
-export const MENU_ITEMS = [
+const MENU_ITEMS = [
   {
     id: 'dashboard',
     name: 'Dashboard',
@@ -139,13 +126,13 @@ export const MENU_ITEMS = [
     path: '/duty-roaster',
     color: 'text-fuchsia-500',
   },
- {
-  id: 'Branch Setting Master',
-  name: 'Branch Setting Master',
-  icon: FiSettings,
-  path: '/master',
-  color: 'text-red-500',
-},
+  {
+    id: 'Branch Setting Master',
+    name: 'Branch Setting Master',
+    icon: FiSettings,
+    path: '/master',
+    color: 'text-red-500',
+  },
   // {
   //   id: 'Interview Master',
   //   name: 'Interview Master',
@@ -211,7 +198,6 @@ export const MENU_ITEMS = [
   },
 ];
 
-
 const MENU_SECTIONS = [
   {
     title: 'MAIN MENU',
@@ -244,12 +230,9 @@ const MENU_SECTIONS = [
     ],
   },
   {
-  title: "LEARNING & DEVELOPMENT",
-  items: [
-    "Training Master",
-    "Training Certificate"
-  ],
-},
+    title: 'LEARNING & DEVELOPMENT',
+    items: ['Training Master', 'Training Certificate'],
+  },
 ];
 
 function SideBar({ isCollapsed, setIsCollapsed }) {
@@ -257,19 +240,46 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
   const navigate = useNavigate();
   const location = useLocation();
 
+  console.log('user:', user);
+
   // ============================================================
   // STATE
   // ============================================================
 
-  const [activeItem, setActiveItem] = useState('dashboard');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filteredItems, setFilteredItems] = useState(MENU_ITEMS);
+  const isAnkit =
+    user?.UserName?.toLowerCase() === 'ankit' ||
+    user?.userName?.toLowerCase() === 'ankit';
 
+  const [searchTerm, setSearchTerm] = useState('');
   const activeItemRef = useRef(null);
 
   // ============================================================
   // MEMOIZED VALUES
   // ============================================================
+
+  const availableMenuItems = useMemo(() => {
+    return MENU_ITEMS.filter((item) => {
+      if (item.id === 'Branch Setting Master' && isAnkit) {
+        return false;
+      }
+      return true;
+    });
+  }, [isAnkit]);
+
+  const activeItem = useMemo(() => {
+    const activeMenu = availableMenuItems.find((item) => item.path === location.pathname);
+    return activeMenu?.id || 'dashboard';
+  }, [availableMenuItems, location.pathname]);
+
+  const filteredItems = useMemo(() => {
+    if (!searchTerm.trim()) {
+      return availableMenuItems;
+    }
+    const term = searchTerm.toLowerCase();
+    return availableMenuItems.filter((item) =>
+      item.name.toLowerCase().includes(term)
+    );
+  }, [availableMenuItems, searchTerm]);
 
   const userInitial = useMemo(() => {
     return user?.EmployeeName?.charAt(0)?.toUpperCase() || 'U';
@@ -280,19 +290,11 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
     return profileData.ProfileImage.startsWith('data:image')
       ? profileData.ProfileImage
       : `data:image/jpeg;base64,${profileData.ProfileImage}`;
-  }, [profileData?.ProfileImage]);
+  }, [profileData]);
 
   // ============================================================
   // EFFECTS
   // ============================================================
-
-  // Set active item based on current route
-  useEffect(() => {
-    const activeMenu = MENU_ITEMS.find((item) => item.path === location.pathname);
-    if (activeMenu) {
-      setActiveItem(activeMenu.id);
-    }
-  }, [location.pathname]);
 
   // Scroll active item into view automatically when active item changes
   useEffect(() => {
@@ -303,19 +305,6 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
       });
     }
   }, [activeItem, isCollapsed]);
-
-  // Filter menu items based on search term
-  useEffect(() => {
-    if (!searchTerm.trim()) {
-      setFilteredItems(MENU_ITEMS);
-      return;
-    }
-
-    const filtered = MENU_ITEMS.filter((item) =>
-      item.name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-    setFilteredItems(filtered);
-  }, [searchTerm]);
 
   // ============================================================
   // HANDLERS
@@ -328,7 +317,6 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
 
   const handleNavigation = useCallback(
     (item) => {
-      setActiveItem(item.id);
       navigate(item.path);
       setSearchTerm(''); // Clear search after navigation
       if (window.innerWidth < 768) {
@@ -453,7 +441,7 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
               text-xl
               transition-all
               duration-200
-              ${isActive ? '!text-white' : (item.color || 'text-gray-400')}
+              ${isActive ? '!text-white' : item.color || 'text-gray-400'}
               group-hover:scale-110
             `}
           />
@@ -674,7 +662,7 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
         {/* Logo Section */}
         <div className="relative flex items-center justify-between p-5 border-b border-gray-100">
           <div className="flex items-center gap-3 overflow-hidden">
-                      {/* <div
+            {/* <div
                 className="
                   w-10 h-10 
                   rounded-2xl 
