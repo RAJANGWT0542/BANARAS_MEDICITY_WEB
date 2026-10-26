@@ -19,6 +19,7 @@ import {
   FileSignature,
   Workflow,
   PartyPopper,
+  Check,
 } from 'lucide-react';
 
 import CompanyList from './CompanyList';
@@ -38,6 +39,7 @@ import { AddTrainingContentModuleApi } from '../../../Api/hrms';
 import AddTrainingModule from './AddTrainingModule';
 import AssetsMaster from './AssetsMaster';
 import AssetsCategoryMaster from './AssetsCategoryMaster';
+import PageMenuMaster from './PageMenuMaster';
 
 /* ============================================================
    TABS CONFIG
@@ -59,6 +61,7 @@ const TABS = [
   { key: 'signature-master', label: 'Signature Master',Icon: FileSignature,component: SignatureMaster},
   { key: 'assets-master', label: 'Assets Master',Icon: Workflow,component: AssetsMaster},
   { key: 'assets-category-master', label: 'Assets Category Master',Icon: PartyPopper,component: AssetsCategoryMaster},
+  { key: 'page-menu-master', label: 'Page Menu Master',Icon: Check,component: PageMenuMaster},
   ];
 
 /* ============================================================

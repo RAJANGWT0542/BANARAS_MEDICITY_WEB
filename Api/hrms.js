@@ -1641,3 +1641,34 @@ export const updateAssetsCategoryApi = async (payload) => {
   const response = await axiosInstance.post("Asset/category_update", payload);
   return response?.data;
 };
+
+// get allowed manu in sidebar
+
+export const getSideBarMenuApi=async(userId)=>{
+  const response = await axiosInstance.get(`UserMenuPermission/get-user-menu-permissions/${userId}`)
+  return response?.data;
+}
+
+// save or update menu master
+export const saveMenuMasterApi = async (payload) => {
+  const response = await axiosInstance.post(
+    "UserMenuPermission/create/update-menu-master",
+    payload
+  );
+  return response?.data;
+};
+
+// delete menu master
+export const deleteMenuMasterApi = async (menuId) => {
+  const response = await axiosInstance.post(
+    `UserMenuPermission/delete-menu-master/${menuId}`
+  );
+  return response?.data;
+};
+
+
+//allow sidebar menu 
+export const setAllowSidebarMenuApi = async (payload) => {
+  const response = await axiosInstance.post(`UserMenuPermission/set-user-menu-permissions`,payload);
+  return response?.data;
+};

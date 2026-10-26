@@ -6,11 +6,8 @@ import {
 import Modal from '../../components/Modal';
 
 import {
-  Search,
   Eye,
   Users,
-  Building2,
-  Briefcase,
   Filter,
   Loader2,
   X,
@@ -18,8 +15,6 @@ import {
   Calendar,
   DollarSign,
   CreditCard,
-  ChevronLeft,
-  ChevronRight,
   Download,
 } from 'lucide-react';
 import ViewSalarySlip from './ViewSalarySlip';

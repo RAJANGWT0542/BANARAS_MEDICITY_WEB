@@ -404,7 +404,7 @@ const LoginWrapper = () => {
                                                         </span>
                                                     </label>
 
-                                                    <label className="flex items-center gap-2 cursor-pointer">
+                                                    {/* <label className="flex items-center gap-2 cursor-pointer">
                                                         <input
                                                             type="radio"
                                                             name="loginMethod"
@@ -415,7 +415,7 @@ const LoginWrapper = () => {
                                                         <span className="text-sm font-medium text-gray-700">
                                                             Login with OTP
                                                         </span>
-                                                    </label>
+                                                    </label> */}
                                                 </div>
                                             )}
 

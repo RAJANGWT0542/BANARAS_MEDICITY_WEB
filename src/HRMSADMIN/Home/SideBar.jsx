@@ -1,285 +1,133 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  FiHome,
-  FiUsers,
-  FiMessageCircle,
   FiChevronLeft,
   FiChevronRight,
   FiLogOut,
   FiSearch,
   FiX,
-  FiUserPlus,
-  FiCalendar,
-  FiDollarSign,
   FiFileText,
-  FiCheckCircle, // for Allocate Leave (exists)
-  FiShield, // for Allow Permission
-  FiBarChart2, // for Attendance Report
-  FiBriefcase, // for WFH Applications
-  FiUserCheck, // for Client Side Employee
-  FiClipboard,
-  FiCreditCard,
-  FiPackage,
-  FiBookOpen,
-  FiAward,
-  FiSettings,
+  FiShield,
 } from 'react-icons/fi';
 import { useAuth } from '../../../hook/AuthContext.jsx';
-import { Angle, PaperBag, Workflow } from 'lucide-react';
-// import logo from '../../assets/RDLOGO.png'
 import logo from '../../assets/sudha.png';
+import { getSideBarMenuApi } from '../../../Api/hrms.js';
+import { useQuery } from '@tanstack/react-query';
 
 // ============================================================
-// CONSTANTS
+// SECTION CONFIGURATION
 // ============================================================
 
-const MENU_ITEMS = [
-  {
-    id: 'dashboard',
-    name: 'Dashboard',
-    icon: FiHome,
-    path: '/new-admin-dashboard',
-    color: 'text-sky-500',
-  },
-  {
-    id: 'Employees',
-    name: 'Employees',
-    icon: FiUsers,
-    path: '/all-employees',
-    color: 'text-indigo-500',
-  },
-  {
-    id: 'Add Employee',
-    name: 'Add Employee',
-    icon: FiUserPlus,
-    path: '/add-employee',
-    color: 'text-emerald-500',
-  },
-  {
-    id: 'Attendance',
-    name: 'Attendance',
-    icon: FiCalendar,
-    path: '/employee-attendance',
-    color: 'text-amber-500',
-  },
-  {
-    id: 'Leaves',
-    name: 'Leaves',
-    icon: FiMessageCircle,
-    path: '/employee-leave-application',
-    color: 'text-rose-500',
-  },
-  {
-    id: 'Create Salary Structure',
-    name: 'Create Salary Structure',
-    icon: FiDollarSign,
-    path: '/create-salary-structure',
-    color: 'text-teal-500',
-  },
-  {
-    id: 'Salary Slip',
-    name: 'Salary Slip',
-    icon: PaperBag,
-    path: '/employee-salary-structure',
-    color: 'text-lime-600',
-  },
-  {
-    id: 'Allocate Leave',
-    name: 'Allocate Leave',
-    icon: FiCheckCircle,
-    path: '/allocate-leave',
-    color: 'text-purple-500',
-  },
-  {
-    id: 'Allow Permission',
-    name: 'Allow Permission',
-    icon: FiShield,
-    path: '/allow-permission',
-    color: 'text-blue-600',
-  },
-  {
-    id: 'Attendance Report',
-    name: 'Attendance Report',
-    icon: FiBarChart2,
-    path: '/attendance-report',
-    color: 'text-cyan-500',
-  },
-  {
-    id: 'WFH Applications',
-    name: 'WFH Applications',
-    icon: FiBriefcase,
-    path: '/work-from-home-applications',
-    color: 'text-orange-500',
-  },
-  {
-    id: 'Client Side Employee',
-    name: 'Client Side Employee',
-    icon: FiUserCheck,
-    path: '/client-side-employee',
-    color: 'text-emerald-600',
-  },
-  {
-    id: 'Duty Roaster',
-    name: 'Duty Roaster',
-    icon: Workflow,
-    path: '/duty-roaster',
-    color: 'text-fuchsia-500',
-  },
-  {
-    id: 'Branch Setting Master',
-    name: 'Branch Setting Master',
-    icon: FiSettings,
-    path: '/master',
-    color: 'text-red-500',
-  },
-  // {
-  //   id: 'Interview Master',
-  //   name: 'Interview Master',
-  //   icon: Circle,
-  //   path: '/interview-master',
-  //   color: 'text-violet-600',
-  // },
-  // {
-  //   id: 'Interview',
-  //   name: 'Interview',
-  //   icon: Timeline,
-  //   path: '/interview',
-  //   color: 'text-pink-500',
-  // },
-  {
-    id: 'Employee 360',
-    name: 'Employee 360',
-    icon: Angle,
-    path: '/employee360',
-    color: 'text-indigo-600',
-  },
-  {
-    id: 'OT master',
-    name: 'OT master',
-    icon: FiClipboard,
-    path: '/ot-master',
-    color: 'text-yellow-600',
-  },
-  {
-    id: 'Advance Payment',
-    name: 'Advance Payment',
-    icon: FiCreditCard,
-    path: '/advance-payment',
-    color: 'text-teal-600',
-  },
-  {
-    id: 'Asset Management',
-    name: 'Asset Management',
-    icon: FiPackage,
-    path: '/asset-management',
-    color: 'text-sky-600',
-  },
-  {
-    id: 'Expense Master',
-    name: 'Expense Master',
-    icon: FiFileText,
-    path: '/expense-master',
-    color: 'text-rose-600',
-  },
-  {
-    id: 'Training Master',
-    name: 'Training Master',
-    icon: FiBookOpen,
-    path: '/training-master',
-    color: 'text-orange-600',
-  },
-  {
-    id: 'Training Certificate',
-    name: 'Training Certificate',
-    icon: FiAward,
-    path: '/training-certificate',
-    color: 'text-amber-600',
-  },
-];
-
-const MENU_SECTIONS = [
-  {
-    title: 'MAIN MENU',
-    items: ['dashboard', 'Employees', 'Add Employee', 'Attendance', 'Leaves'],
-  },
-  {
-    title: 'PAYROLL & FINANCE',
-    items: [
-      'Create Salary Structure',
-      'Salary Slip',
-      'Allocate Leave',
-      'Advance Payment',
-      'Expense Master',
-    ],
-  },
-  {
-    title: 'ADMINISTRATION',
-    items: [
-      'Allow Permission',
-      'Attendance Report',
-      // 'WFH Applications',
-      'Client Side Employee',
-      'Duty Roaster',
-      'Branch Setting Master',
-      'Interview Master',
-      'Interview',
-      'Employee 360',
-      'OT master',
-      'Asset Management',
-    ],
-  },
-  {
-    title: 'LEARNING & DEVELOPMENT',
-    items: ['Training Master', 'Training Certificate'],
-  },
+const SECTION_ORDER = [
+  'MAIN MENU',
+  'PAYROLL & FINANCE',
+  'ADMINISTRATION',
+  'LEARNING & DEVELOPMENT',
 ];
 
 function SideBar({ isCollapsed, setIsCollapsed }) {
-  const { logout, user, profileData } = useAuth();
+  const { logout, user, profileData,refreshKey } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
-  console.log('user:', user);
-
-  // ============================================================
-  // STATE
-  // ============================================================
-
-  const isAnkit =
-    user?.UserName?.toLowerCase() === 'ankit' ||
-    user?.userName?.toLowerCase() === 'ankit';
+  const { data: sideMenu = [], isLoading } = useQuery({
+    queryKey: ['sideBarMenu', user?.UserId,refreshKey],
+    queryFn: async () => {
+      const response = await getSideBarMenuApi(user?.UserId);
+      const rows = response?.data ?? response?.Data ?? response ?? [];
+      return Array.isArray(rows) ? rows : [];
+    },
+    enabled: !!user?.UserId,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
 
   const [searchTerm, setSearchTerm] = useState('');
   const activeItemRef = useRef(null);
 
   // ============================================================
-  // MEMOIZED VALUES
+  // MEMOIZED VALUES (100% Dynamic from API)
   // ============================================================
 
-  const availableMenuItems = useMemo(() => {
-    return MENU_ITEMS.filter((item) => {
-      if (item.id === 'Branch Setting Master' && isAnkit) {
-        return false;
-      }
-      return true;
-    });
-  }, [isAnkit]);
+  const dynamicMenuItems = useMemo(() => {
+    if (!Array.isArray(sideMenu) || sideMenu.length === 0) {
+      return [];
+    }
+
+    return sideMenu
+      .filter((m) => {
+        if (!m) return false;
+        if (m.IsActive === false || m.isActive === false) return false;
+        const isAllowed =
+          m.IsAllowed === true ||
+          m.isAllowed === true ||
+          String(m.IsAllowed).toLowerCase() === 'true' ||
+          String(m.PermissionStatus || '').toLowerCase() === 'allowed';
+        return isAllowed;
+      })
+      .map((m, idx) => {
+        const key = (m.MenuKey || '').trim();
+        const name = (m.MenuName || key || '').trim();
+        const path = (m.MenuPath || '').trim() || '#';
+        const iconUrl = (m.Icon || m.icon || '').trim();
+        const section = (m.SectionName || m.ModuleName || m.Section || m.GroupName || 'MAIN MENU').trim();
+
+        return {
+          id: key || name || (m.MenuId != null ? String(m.MenuId) : `menu-${idx}`),
+          name: name || key,
+          path,
+          iconUrl: iconUrl || null,
+          section: section || 'MAIN MENU',
+          menuId: m.MenuId,
+        };
+      });
+  }, [sideMenu]);
 
   const activeItem = useMemo(() => {
-    const activeMenu = availableMenuItems.find((item) => item.path === location.pathname);
-    return activeMenu?.id || 'dashboard';
-  }, [availableMenuItems, location.pathname]);
+    const currentPath = (location.pathname || '').toLowerCase();
+    const activeMenu = dynamicMenuItems.find((item) => {
+      const p = (item.path || '').toLowerCase();
+      return p && p !== '#' && (p === currentPath || (p !== '/' && currentPath.startsWith(p)));
+    });
+    return activeMenu?.id || (dynamicMenuItems[0]?.id ?? '');
+  }, [dynamicMenuItems, location.pathname]);
 
   const filteredItems = useMemo(() => {
     if (!searchTerm.trim()) {
-      return availableMenuItems;
+      return dynamicMenuItems;
     }
     const term = searchTerm.toLowerCase();
-    return availableMenuItems.filter((item) =>
+    return dynamicMenuItems.filter((item) =>
       item.name.toLowerCase().includes(term)
     );
-  }, [availableMenuItems, searchTerm]);
+  }, [dynamicMenuItems, searchTerm]);
+
+  const groupedSections = useMemo(() => {
+    const groups = new Map();
+
+    filteredItems.forEach((item) => {
+      const section = item.section || 'MAIN MENU';
+      if (!groups.has(section)) {
+        groups.set(section, []);
+      }
+      groups.get(section).push(item);
+    });
+
+    const ordered = [];
+    SECTION_ORDER.forEach((secName) => {
+      if (groups.has(secName)) {
+        ordered.push({ title: secName, items: groups.get(secName) });
+        groups.delete(secName);
+      }
+    });
+
+    groups.forEach((items, title) => {
+      ordered.push({ title, items });
+    });
+
+    return ordered;
+  }, [filteredItems]);
 
   const userInitial = useMemo(() => {
     return user?.EmployeeName?.charAt(0)?.toUpperCase() || 'U';
@@ -317,7 +165,9 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
 
   const handleNavigation = useCallback(
     (item) => {
-      navigate(item.path);
+      if (item?.path && item.path !== '#') {
+        navigate(item.path);
+      }
       setSearchTerm(''); // Clear search after navigation
       if (window.innerWidth < 768) {
         setIsCollapsed(true);
@@ -360,33 +210,14 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
   };
 
   const renderMenuItem = (item) => {
-    const Icon = item.icon;
-    const isActive = activeItem === item.id;
+    const isActive =
+      activeItem === item.id ||
+      (item.path && item.path !== '#' && location.pathname === item.path);
 
     return (
       <li key={item.id} ref={isActive ? activeItemRef : null}>
         <button
           onClick={() => handleNavigation(item)}
-          // className={`
-          //   pointer
-          //   w-full
-          //   flex
-          //   items-center
-          //   ${isCollapsed ? 'justify-center' : 'gap-3'}
-          //   px-4
-          //   py-3.5
-          //   rounded-2xl
-          //   transition-all
-          //   duration-200
-          //   group
-          //   relative
-          //   ${
-          //     isActive
-          //       ? 'bg-[#032e40] text-white font-semibold shadow-md shadow-[#032e40]/20'
-          //       : 'text-gray-600 hover:bg-gray-100 hover:text-gray-800'
-          //   }
-          // `}
-
           className={`
           cursor-pointer
           w-full
@@ -425,23 +256,29 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
             />
           )}
 
-          {/* Icon */}
-          {/* <Icon
-            className={`
-              text-xl 
-              transition-all 
-              duration-200
-              ${isActive ? 'text-white' : 'text-gray-400 group-hover:text-gray-600'}
-            `}
-          /> */}
+          {/* Icon from API or Default Fallback */}
+          {item.iconUrl ? (
+            <img
+              src={item.iconUrl}
+              alt={item.name}
+              className="shrink-0 w-5 h-5 object-contain transition-all duration-200 group-hover:scale-110"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+                if (e.currentTarget.nextElementSibling) {
+                  e.currentTarget.nextElementSibling.classList.remove('hidden');
+                }
+              }}
+            />
+          ) : null}
 
-          <Icon
+          <FiFileText
             className={`
               shrink-0
               text-xl
               transition-all
               duration-200
-              ${isActive ? '!text-white' : item.color || 'text-gray-400'}
+              ${item.iconUrl ? 'hidden' : ''}
+              ${isActive ? '!text-white' : 'text-slate-500'}
               group-hover:scale-110
             `}
           />
@@ -710,33 +547,35 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
         {/* <nav className="flex-1 overflow-y-auto py-4 px-3 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent"> */}
 
         <nav className="flex-1 overflow-y-auto px-3 py-3 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent">
-          {filteredItems.length === 0 && searchTerm && !isCollapsed ? (
+          {isLoading ? (
+            <div className="space-y-4 px-2 py-2">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="flex items-center gap-3 animate-pulse">
+                  <div className="h-8 w-8 rounded-xl bg-slate-100 shrink-0" />
+                  {!isCollapsed && <div className="h-4 w-28 rounded bg-slate-100" />}
+                </div>
+              ))}
+            </div>
+          ) : filteredItems.length === 0 && searchTerm && !isCollapsed ? (
             renderNoResults()
+          ) : filteredItems.length === 0 && !isCollapsed ? (
+            <div className="flex flex-col items-center justify-center py-10 text-center">
+              <FiShield className="text-3xl text-gray-300 mb-2" />
+              <p className="text-xs font-medium text-gray-500">No menus assigned</p>
+              <p className="text-[10px] text-gray-400 mt-0.5">Contact administrator for access</p>
+            </div>
           ) : (
-            // <ul className="space-y-1.5">{filteredItems.map(renderMenuItem)}</ul>
-
             <div className="space-y-5">
-              {MENU_SECTIONS.map((section) => {
-                const sectionItems = filteredItems.filter((item) =>
-                  section.items.includes(item.id)
-                );
-
-                if (sectionItems.length === 0) {
-                  return null;
-                }
-
-                return (
-                  <div key={section.title}>
-                    {!isCollapsed && (
-                      <p className="mb-2 px-4 text-[12px] font-bold tracking-[1.5px]  text-[#334155]">
-                        {section.title}
-                      </p>
-                    )}
-
-                    <ul className="space-y-1.5">{sectionItems.map(renderMenuItem)}</ul>
-                  </div>
-                );
-              })}
+              {groupedSections.map((section) => (
+                <div key={section.title}>
+                  {!isCollapsed && (
+                    <p className="mb-2 px-4 text-[12px] font-bold tracking-[1.5px] text-[#334155]">
+                      {section.title}
+                    </p>
+                  )}
+                  <ul className="space-y-1.5">{section.items.map(renderMenuItem)}</ul>
+                </div>
+              ))}
             </div>
           )}
         </nav>

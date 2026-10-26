@@ -194,7 +194,7 @@ export default function Pagination({
                   aria-current={isActive ? 'page' : undefined}
                   className={`h-8 min-w-[32px] px-2.5 inline-flex items-center justify-center rounded-lg text-xs font-semibold transition-all ${
                     isActive
-                      ? 'bg-[#042E41] text-white shadow-sm ring-1 ring-[#042E41]'
+                      ? 'bg-[#042E41] !text-white shadow-sm ring-1 ring-[#042E41]'
                       : 'border border-gray-200 bg-white text-gray-700 shadow-sm hover:bg-gray-50 hover:text-gray-900 hover:border-gray-300'
                   }`}
                 >
