@@ -25,6 +25,7 @@ const AttendanceReportWithoutTime = () => {
   const [attendance, setAttendance] = useState([]);
   const [summary, setSummary] = useState(null);
   const [isDownloading, setIsDownloading] = useState(false);
+  const departmentId = user?.DepartmentId
 
   const attendanceSheetRef = useRef(null);
 
@@ -43,10 +44,10 @@ const AttendanceReportWithoutTime = () => {
         branchId: user?.BranchId,
         month: attendanceMonth,
         year: attendanceYear,
-        departmentId: selectedDepartment?.DepartmentId || null,
+        departmentId: selectedDepartment?.DepartmentId || departmentId,
       };
 
-      console.log('ATTENDANCE API PAYLOAD:', payload);
+      console.log('ATTENDANCE API PAYLOAD without time:', payload);
       const response = await getMonthlyAttendanceReportApi(payload);
       const employees = response?.data?.employees ?? [];
       const apiSummary = response?.data?.summary ?? null;

@@ -1,20 +1,29 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { allemployeesForAllocateLeaveApi, getDepartments, getEmployeeByDepartmentWiseApi,getAllEmployeeListApi,} from "../../../Api/hrms";
 
+
 export const getEmployeesByBranchIds = createAsyncThunk(
   "adminHr/getEmployeesByBranchIds",
-  async (branchIds, { rejectWithValue }) => {
+  async (
+    { branchIds, departmentId, roleName },
+    { rejectWithValue }
+  ) => {
     try {
-      return await allemployeesForAllocateLeaveApi(String(branchIds));
+      return await allemployeesForAllocateLeaveApi(
+        branchIds,
+        departmentId,
+        roleName
+      );
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.message ||
-        error.message ||
-        "Failed to fetch employees"
+          error.message ||
+          "Failed to fetch employees"
       );
     }
   }
 );
+
 
 
 export const getAllDepartmentsApi = createAsyncThunk(

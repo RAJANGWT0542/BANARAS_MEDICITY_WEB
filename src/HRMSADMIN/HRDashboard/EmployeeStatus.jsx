@@ -33,6 +33,9 @@ const EmployeeStatus = () => {
   const { user } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
+  const departmentId = user?.DepartmentId;
+  const roleName = user?.RoleName;
+
   const today = getLocalDate();
 
   const {
@@ -41,9 +44,9 @@ const EmployeeStatus = () => {
     error: queryError,
     refetch,
   } = useQuery({
-    queryKey: ['employeeStatus', companyId, branchId, today],
+    queryKey: ['employeeStatus', companyId, branchId, today, departmentId, roleName],
     queryFn: async () => {
-      const response = await getEmployeeStatsApi(companyId, branchId, today, today);
+      const response = await getEmployeeStatsApi(companyId, branchId, today, today,departmentId,roleName);
       if (!(response?.status === 1 || response?.status === true) || !response?.data) {
         throw new Error(response?.message || "Unable to fetch employee status summary.");
       }

@@ -110,10 +110,10 @@ export const getHolidaysByYearApi = async (payload) => {
 
 // employee birthday
 
-export const getEmployeeBirthdayByYearApi = async (companyId, branchId) => {
+export const getEmployeeBirthdayByYearApi = async (companyId, branchId,departmentId,roleName) => {
   try {
     const response = await axiosInstance.get(
-      `AdminHr/GetEmployeeBirthdays?CompanyId=${companyId}&BranchId=${branchId}`
+      `AdminHr/GetEmployeeBirthdays?CompanyId=${companyId}&BranchId=${branchId}&DepartmentId=${departmentId}&RoleName=${roleName}`
     );
     return response.data;
   } catch (error) {
@@ -239,6 +239,8 @@ export const getEmployeeLeaveApplications = async ({
   toDate = null,
   pageNumber = 1,
   pageSize = 50,
+  departmentId = null,
+  roleName = null,
 } = {}) => {
   try {
     const response = await axiosInstance.get(
@@ -250,6 +252,8 @@ export const getEmployeeLeaveApplications = async ({
           toDate,
           pageNumber,
           pageSize,
+          departmentId,
+          roleName,
         },
       }
     );
@@ -326,7 +330,9 @@ export const addNewEmployeeStructureApi = async (payload) => {
 export const getEmployeeSalaryStructureBranchWise = async (
   companyId,
   branchIds,
-  employeeId = null
+  employeeId = null,
+  departmentId = null,
+  roleName = null
 ) => {
   const response = await axiosInstance.get(
     "AdminHr/employee-salary-structure",
@@ -335,6 +341,8 @@ export const getEmployeeSalaryStructureBranchWise = async (
         CompanyId: companyId,
         BranchIds: branchIds,
         EmployeeId: employeeId,
+        DepartmentId: departmentId,
+        RoleName: roleName
       },
     }
   );
@@ -344,12 +352,31 @@ export const getEmployeeSalaryStructureBranchWise = async (
 
 // get employee for allocate leave
 
-export const allemployeesForAllocateLeaveApi = async (ids) => {
+
+export const allemployeesForAllocateLeaveApi = async (
+  branchIds,
+  departmentId,
+  roleName
+) => {
+  const params = new URLSearchParams();
+
+  params.append("branchIds", String(branchIds));
+
+  if (departmentId != null) {
+    params.append("DepartmentId", String(departmentId));
+  }
+
+  if (roleName) {
+    params.append("RoleName", roleName);
+  }
+
   const response = await axiosInstance.get(
-    `AdminHr/GetEmployeesByBranchIds?branchIds=${ids}`
+    `AdminHr/GetEmployeesByBranchIds?${params.toString()}`
   );
+
   return response.data;
 };
+
 
 // get all leave types
 
@@ -622,8 +649,8 @@ export const updateBranchApi = async (payload) => {
 
 // get totalhead count 
 
-export const getTotalHeadCount=async( companyId,branchId)=>{
-  const response=await axiosInstance.get(`duty-roster/department-employee-head-count?companyId=${companyId}&branchId=${branchId}`)
+export const getTotalHeadCount=async( companyId,branchId,departmentId,roleName)=>{
+  const response=await axiosInstance.get(`duty-roster/department-employee-head-count?companyId=${companyId}&branchId=${branchId}&departmentId=${departmentId}&roleName=${roleName}`)
   return response.data;
 }
 
@@ -688,17 +715,17 @@ export const updateDesignationApi = async (payload) => {
 
 // get gender and eployeetype stats
 
-export const getGenderEmployeeTypeApi=async(companyId,branchId)=>{
-  const response = await axiosInstance.get(`Employee/gender-employment-summary?companyId=${companyId}&branchId=${branchId}`)
+export const getGenderEmployeeTypeApi=async(companyId,branchId,departmentId,roleName)=>{
+  const response = await axiosInstance.get(`Employee/gender-employment-summary?companyId=${companyId}&branchId=${branchId}&departmentId=${departmentId}&roleName=${roleName}`)
   return response.data;
 }
 
 
 // get employee stats
 
-export const getEmployeeStatsApi = async (companyId, branchId, fromDate, toDate) => {
+export const getEmployeeStatsApi = async (companyId, branchId, fromDate, toDate,departmentId,roleName) => {
     const response = await axiosInstance.get(
-        `AdminHr/employee-status-summary?companyId=${companyId}&branchId=${branchId}&fromDate=${fromDate}&toDate=${toDate}`
+        `AdminHr/employee-status-summary?companyId=${companyId}&branchId=${branchId}&fromDate=${fromDate}&toDate=${toDate}&departmentId=${departmentId}&roleName=${roleName}`
     );
     return response.data;
 };
@@ -707,20 +734,24 @@ export const getEmployeeStatsApi = async (companyId, branchId, fromDate, toDate)
 // get recent jioning 
 
 
-export const getRecetJionlast30DaysApi=async(companyId,branchId)=>{
-const resposne = await axiosInstance.get(`AdminHr/GetEmployeesJoinedLast30Days?CompanyId=${companyId}&BranchId=${branchId}`)
+export const getRecetJionlast30DaysApi=async(companyId,branchId,departmentId,roleName)=>{
+const resposne = await axiosInstance.get(`AdminHr/GetEmployeesJoinedLast30Days?CompanyId=${companyId}&BranchId=${branchId}&DepartmentId=${departmentId}&RoleName=${roleName}`)
 return resposne.data;
 }
 
 // get resignation last 30 days
 
-export const getResinationLast30daysApi = async (companyId, branchId, fromDate, toDate) => {
+export const getResinationLast30daysApi = async (companyId, branchId, fromDate, toDate,departmentId,roleName) => {
   const params = new URLSearchParams({
     companyId,
     branchId,
+    departmentId,
+    roleName
   });
   if (fromDate) params.append("fromDate", fromDate);
   if (toDate) params.append("toDate", toDate);
+  if (departmentId) params.append("departmentId", departmentId);
+  if (roleName) params.append("roleName", roleName);
   const response = await axiosInstance.get(
     `AdminHr/resignations?${params.toString()}`
   );
@@ -737,23 +768,23 @@ export const getMonthlySalaryDistributionApi=async(payload)=>{
 
 // get Salary Distribution by (CTC) 
 
-export const getSalaryDistributionByCtcApi=async(companyId,branchId)=>{
-  const response = await axiosInstance.get(`AdminHr/salary-distribution-ctc?companyId=${companyId}&branchId=${branchId}`)
+export const getSalaryDistributionByCtcApi=async(companyId,branchId,departmentId,roleName)=>{
+  const response = await axiosInstance.get(`AdminHr/salary-distribution-ctc?companyId=${companyId}&branchId=${branchId}&departmentId=${departmentId}&roleName=${roleName}`)
   return response.data;
 }
 
 
 // get leave summay overall
 
-export const getLeaveTotalSummaryApi=async(companyId,branchId,fromDate,toDate)=>{
- const response=await axiosInstance.get(`AdminHr/leave-summary?companyId=${companyId}&branchId=${branchId}&fromDate=${fromDate}&toDate=${toDate}`)
+export const getLeaveTotalSummaryApi=async(companyId,branchId,fromDate,toDate,departmentId,roleName)=>{
+  const response = await axiosInstance.get(`AdminHr/leave-summary?companyId=${companyId}&branchId=${branchId}&fromDate=${fromDate}&toDate=${toDate}&departmentId=${departmentId}&roleName=${roleName}`)
  return response.data;
 }
 
 // get top eraner in admin dashboard
 
-export const getTopErnerApi=async(companyId,branchId,fromDate,toDate)=>{
-  const response = await axiosInstance.get(`AdminHr/top-earners?companyId=${companyId}&branchId=${branchId}&fromDate=${fromDate}&toDate=${toDate}`)
+export const getTopErnerApi=async(companyId,branchId,fromDate,toDate,departmentId,roleName)=>{
+  const response = await axiosInstance.get(`AdminHr/top-earners?companyId=${companyId}&branchId=${branchId}&fromDate=${fromDate}&toDate=${toDate}&departmentId=${departmentId}&roleName=${roleName}`)
   return response.data;
 }
 

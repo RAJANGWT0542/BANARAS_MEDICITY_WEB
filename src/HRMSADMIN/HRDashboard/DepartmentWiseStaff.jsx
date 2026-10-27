@@ -7,6 +7,8 @@ const DepartmentWiseStaff = () => {
   const { user } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
+  const departmentId = user?.DepartmentId;
+  const roleName = user?.RoleName;
 
   const {
     data: departments = [],
@@ -15,7 +17,7 @@ const DepartmentWiseStaff = () => {
   } = useQuery({
     queryKey: ['departmentWiseStaff', companyId, branchId],
     queryFn: async () => {
-      const response = await getTotalHeadCount(companyId, branchId);
+      const response = await getTotalHeadCount(companyId, branchId,departmentId,roleName);
       console.log("api data:", response);
       if (response?.status === 1) {
         return (response?.data || []).map((dept) => ({

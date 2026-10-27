@@ -14,6 +14,8 @@ const GenderRatio = () => {
   const { user } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
+  const departmentId = user?.DepartmentId;
+  const roleName = user?.RoleName
 
   const {
     data,
@@ -21,9 +23,9 @@ const GenderRatio = () => {
     error: queryError,
     refetch,
   } = useQuery({
-    queryKey: ['genderEmploymentSummary', companyId, branchId],
+    queryKey: ['genderEmploymentSummary', companyId, branchId, departmentId, roleName],
     queryFn: async () => {
-      const response = await getGenderEmployeeTypeApi(companyId, branchId);
+      const response = await getGenderEmployeeTypeApi(companyId, branchId,departmentId,roleName);
       if (!(response?.status === 1 || response?.status === true) || !response?.data?.genderSummary) {
         throw new Error(response?.message || "Unable to fetch gender summary.");
       }

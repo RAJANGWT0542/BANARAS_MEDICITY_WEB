@@ -9,11 +9,13 @@ function StatCards() {
   const { user, refreshKey } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
+  const departmentId=user?.DepartmentId;
+  const roleName=user?.RoleName;
 
   const { data: dashboardData, isLoading: loading } = useQuery({
-    queryKey: ['todayEmployeeDetails', companyId, branchId, refreshKey],
+    queryKey: ['todayEmployeeDetails', companyId, branchId, departmentId, roleName, refreshKey],
     queryFn: async () => {
-      const response = await getTodayEmployeeDetailsApi({ companyId, branchId });
+      const response = await getTodayEmployeeDetailsApi({ companyId, branchId, departmentId, roleName });
       return response?.data || null;
     },
     enabled: !!(companyId && branchId),

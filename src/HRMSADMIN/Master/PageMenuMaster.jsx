@@ -40,6 +40,8 @@ import AllowSidebarMenu from './AllowSidebarMenu';
 
 function PageMenuMaster() {
   const { user, allEmployees, refreshApp } = useAuth();
+  const departmentId = user?.DepartmentId;
+  const roleName= user?.RoleName;
 
   const [chosenAdminId, setChosenAdminId] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -55,6 +57,8 @@ function PageMenuMaster() {
   // Assigned users warning modal state with 15s auto-close
   const [assignedUsersModalData, setAssignedUsersModalData] = useState(null);
   const [countdownSeconds, setCountdownSeconds] = useState(15);
+  const ADMIN_ROLES = ['admin', 'super admin'];
+
 
   // Auto-close assigned users modal after 15 seconds
   useEffect(() => {
@@ -114,12 +118,14 @@ function PageMenuMaster() {
     refetch: refetchEmployees,
     isFetching: isEmployeesFetching,
   } = useQuery({
-    queryKey: ['allEmployeesForPageMenu', user?.CompanyId, user?.BranchId],
+    queryKey: ['allEmployeesForPageMenu', user?.CompanyId, user?.BranchId,departmentId,roleName],
     queryFn: async () => {
       const payload = {
         companyId: user?.CompanyId,
         branchId: user?.BranchId,
         branchIds: user?.BranchId ? String(user?.BranchId) : '',
+        departmentId: departmentId,
+        roleName: roleName,
       };
       const response = await getAllEmployeeListApi(payload);
       const rows = response?.data ?? response?.Data ?? response ?? [];
@@ -131,22 +137,23 @@ function PageMenuMaster() {
 
   // Filter where RoleName === "Admin"
   const adminEmployees = useMemo(() => {
-    const sourceList =
-      Array.isArray(employeeApiList) && employeeApiList.length > 0
-        ? employeeApiList
-        : Array.isArray(allEmployees)
-        ? allEmployees
-        : [];
+  const sourceList =
+    Array.isArray(employeeApiList) && employeeApiList.length > 0
+      ? employeeApiList
+      : Array.isArray(allEmployees)
+      ? allEmployees
+      : [];
 
-    return sourceList.filter((emp) => {
-      const role = String(
-        emp?.RoleName || emp?.roleName || emp?.Role || emp?.role || ''
-      )
-        .trim()
-        .toLowerCase();
-      return role === 'admin';
-    });
-  }, [employeeApiList, allEmployees]);
+  return sourceList.filter((emp) => {
+    const role = String(
+      emp?.RoleName ?? emp?.roleName ?? emp?.Role ?? emp?.role ?? ''
+    )
+      .trim()
+      .toLowerCase();
+
+    return ADMIN_ROLES.includes(role);
+  });
+}, [employeeApiList, allEmployees]);
 
   // Active selected admin (falls back to current logged-in admin or first admin)
   const selectedAdmin = useMemo(() => {

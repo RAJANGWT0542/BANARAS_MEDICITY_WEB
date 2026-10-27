@@ -67,8 +67,15 @@ function TodayPresentEmployee() {
   });
   const [zoomLevel, setZoomLevel] = useState(1);
   const [rotation, setRotation] = useState(0);
+  const departmentId = user?.DepartmentId;
+  const roleName = user?.RoleName;
+  
 
-  const payload = { status: 'PresentToday' };
+  const payload = {
+    status: 'PresentToday',
+    departmentId: departmentId,
+    roleName: roleName
+  };
 
   /* ---------- Fetch ---------- */
   useEffect(() => {

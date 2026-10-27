@@ -34,6 +34,8 @@ function EmployeeList() {
   const { user, globalSearch, refreshKey } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
+  const departmentId=user?.DepartmentId;
+  const roleName=user?.RoleName;
 
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -93,11 +95,13 @@ function EmployeeList() {
     isFetching,
     refetch,
   } = useQuery({
-    queryKey: ['employeeList', companyId, branchId, refreshKey],
+    queryKey: ['employeeList', companyId, branchId, departmentId, roleName, refreshKey],
     queryFn: async () => {
       const payload = {
         companyId: companyId,
         branchId: branchId,
+        departmentId: departmentId,
+        roleName: roleName,
       };
       const response = await getAllEmployeeListApi(payload);
       console.log('Employee Response:', response);

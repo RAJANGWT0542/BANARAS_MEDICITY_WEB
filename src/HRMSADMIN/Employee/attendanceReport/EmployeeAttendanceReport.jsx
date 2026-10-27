@@ -24,6 +24,7 @@ const EmployeeAttendanceReport = () => {
   const [attendance, setAttendance] = useState([]);
   const [summary, setSummary] = useState(null);
   const [isDownloading, setIsDownloading] = useState(false);
+  const departmentId = user?.DepartmentId
 
   const attendanceSheetRef = useRef(null);
 
@@ -36,7 +37,7 @@ const EmployeeAttendanceReport = () => {
   };
 
   useEffect(() => {
-    handleData();
+   handleData();
   }, [attendanceMonth, attendanceYear, selectedDepartment]);
 
   useEffect(() => {
@@ -63,7 +64,7 @@ const EmployeeAttendanceReport = () => {
         branchId: user?.BranchId,
         month: attendanceMonth,
         year: attendanceYear,
-        departmentId: selectedDepartment?.DepartmentId || null,
+        departmentId: selectedDepartment?.DepartmentId || departmentId,
       };
 
       console.log('ATTENDANCE API PAYLOAD:', payload);

@@ -8,6 +8,8 @@ const RecentResignations = () => {
   const { user, fromDate, toDate } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
+  const departmentId = user?.DepartmentId;
+  const roleName = user?.RoleName;
 
   const {
     data: resignations = [],
@@ -15,9 +17,9 @@ const RecentResignations = () => {
     error: queryError,
     refetch,
   } = useQuery({
-    queryKey: ['recentResignationsLast30Days', companyId, branchId, fromDate, toDate],
+    queryKey: ['recentResignationsLast30Days', companyId, branchId, fromDate, toDate, departmentId, roleName],
     queryFn: async () => {
-      const response = await getResinationLast30daysApi(companyId, branchId, fromDate, toDate);
+      const response = await getResinationLast30daysApi(companyId, branchId, fromDate, toDate, departmentId, roleName);
       console.log("recent res;", response);
       if ((response?.status === 1 || response?.status === true) && Array.isArray(response.data)) {
         return response.data;

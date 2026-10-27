@@ -18,6 +18,7 @@ const AllocateLeave = ({ empData, onClose, onSuccess }) => {
   const employeeId = empData?.employeeId || empData?.EmployeeId;
   const currentUserId = user?.UserId || user?.userId || empData?.userId;
 
+
   useEffect(() => {
     generateYearList();
     getLeaveType();

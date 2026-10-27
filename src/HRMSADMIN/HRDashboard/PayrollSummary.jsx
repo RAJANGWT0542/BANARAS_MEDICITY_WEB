@@ -15,6 +15,8 @@ const PayrollSummary = () => {
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
   const userId = user?.UserId;
+  const departmentId = user?.DepartmentId;
+  const roleName = user?.RoleName;
 
   const now = new Date();
   const salaryMonth = now.getMonth() + 1;
@@ -25,7 +27,7 @@ const PayrollSummary = () => {
     isLoading: loading,
     error: queryError,
   } = useQuery({
-    queryKey: ['monthlySalaryDistribution', companyId, branchId, salaryMonth, salaryYear, userId],
+    queryKey: ['monthlySalaryDistribution', companyId, branchId, salaryMonth, salaryYear, userId, departmentId, roleName],
     queryFn: async () => {
       const payload = {
         companyId,
@@ -34,6 +36,8 @@ const PayrollSummary = () => {
         salaryYear,
         employeeId: null,
         createdBy: userId,
+        departmentId,
+        roleName,
       };
 
       const response = await getMonthlySalaryDistributionApi(payload);

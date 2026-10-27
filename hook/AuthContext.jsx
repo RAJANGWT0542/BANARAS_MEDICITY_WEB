@@ -14,7 +14,8 @@ const AuthContext = createContext(null);
 
 export const isAdminUser = (userData) => {
     const role = userData?.RoleName ?? userData?.roleName ?? userData?.role;
-    return String(role).trim().toLowerCase() === "admin";
+    const normalizedRole = String(role).trim().toLowerCase();
+    return normalizedRole === "admin" || normalizedRole === "super admin";
 };
 
 // Get Current Month Date Range

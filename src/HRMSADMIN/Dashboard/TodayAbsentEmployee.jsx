@@ -9,7 +9,7 @@ import Modal from '../../components/Modal';
 import AdminAttendanceMarked from './AdminAttendanceMarked';
 
 function TodayAbsentEmployee() {
-  const { globalSearch, refreshKey } = useAuth();
+  const { globalSearch, refreshKey,user } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [filterDepartment, setFilterDepartment] = useState('All');
@@ -17,6 +17,8 @@ function TodayAbsentEmployee() {
   const [visible, setVisible] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [attendanceMarkModal, setAttendanceMarkModal] = useState(false);
+  const departmentId = user?.DepartmentId;
+  const roleName = user?.RoleName;
 
   const {
     data: dashboardData = [],
@@ -25,7 +27,11 @@ function TodayAbsentEmployee() {
   } = useQuery({
     queryKey: ['todayAbsentEmployees', refreshKey],
     queryFn: async () => {
-      const payload = { status: 'AbsentToday' };
+      const payload = { 
+        status: 'AbsentToday' ,
+        departmentId: departmentId,
+        roleName: roleName
+      };
       const response = await getAllEmployeeDetailsApi(payload);
       console.log('Employee today absent:', response);
       return response?.data || [];

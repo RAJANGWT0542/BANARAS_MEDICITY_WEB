@@ -25,16 +25,10 @@ const EmployeeAttendance = () => {
 
   // 👇 VIEW MODE: 'table' (default) | 'card'
   const [viewMode, setViewMode] = useState('table');
+  const departmentId = user?.DepartmentId;
+  const roleName = user?.RoleName;
 
-  // FORMAT DATE
-  const formatDate = (date) => {
-    if (!date) return '';
-    const d = new Date(date);
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
+
 
   // INITIAL API CALL
   useEffect(() => {
@@ -52,6 +46,8 @@ const EmployeeAttendance = () => {
     const payload = {
       companyId: user?.CompanyId,
       branchIds: String(user?.BranchId),
+      departmentId: departmentId,
+      roleName: roleName,
     };
 
     try {

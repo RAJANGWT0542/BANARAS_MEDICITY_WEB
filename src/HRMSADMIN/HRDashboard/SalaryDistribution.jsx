@@ -7,15 +7,17 @@ const SalaryDistribution = () => {
   const { user } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
+  const departmentId=user?.DepartmentId;
+  const roleName=user?.RoleName;
 
   const {
     data: categories = [],
     isLoading: loading,
     error: queryError,
   } = useQuery({
-    queryKey: ['salaryDistributionByCtc', companyId, branchId],
+    queryKey: ['salaryDistributionByCtc', companyId, branchId,departmentId,roleName],
     queryFn: async () => {
-      const response = await getSalaryDistributionByCtcApi(companyId, branchId);
+      const response = await getSalaryDistributionByCtcApi(companyId, branchId,departmentId,roleName);
       if (response?.status === 1 && Array.isArray(response?.data)) {
         return response.data.map((item, index) => ({
           id: index,

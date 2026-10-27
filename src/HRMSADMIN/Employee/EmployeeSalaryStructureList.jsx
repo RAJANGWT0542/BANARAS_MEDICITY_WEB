@@ -24,6 +24,8 @@ function EmployeeSalaryStructureList() {
   const { user, globalSearch } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
+  const departmentId = user?.DepartmentId
+  const roleName = user?.RoleName;
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [salaryStructures, setSalaryStructures] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -49,7 +51,9 @@ function EmployeeSalaryStructureList() {
       const response = await getEmployeeSalaryStructureBranchWise(
         companyId,
         branchId,
-        selectedEmployee
+        selectedEmployee,
+        departmentId,
+        roleName
       );
 
       console.log('salary structure:', response);

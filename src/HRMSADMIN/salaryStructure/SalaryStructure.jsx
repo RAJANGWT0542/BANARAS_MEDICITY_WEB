@@ -22,7 +22,7 @@ import { useAuth } from "../../../hook/AuthContext.jsx";
 import { toast } from "react-toastify";
 
 
-const CREATED_BY_ID = 1;
+
 
 const getTodayDate = () => {
   const today = new Date();
@@ -277,70 +277,74 @@ const mapApiDeductions = (salary, currentItems) => {
 };
 
 const SalaryStructure = () => {
+  const CREATED_BY_ID = 1;
+  const { user } = useAuth();
+  const companyId = user?.CompanyId;
+  const branchId = user?.BranchId;
+  const roleName = user?.RoleName;
+  const isAdmin = roleName?.trim().toLowerCase() === "admin";
+  const isSuperAdmin = roleName?.trim().toLowerCase().replace(/\s+/g, "") === "superadmin";
+
   // Employee dropdown state.
   const [employees, setEmployees] = useState([]);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
   const [loadingEmployees, setLoadingEmployees] = useState(false);
   const [employeeError, setEmployeeError] = useState("");
 
+  const [departments, setDepartments] = useState([]);
+  const [selectedDepartmentId, setSelectedDepartmentId] = useState("");
+  const [loadingDepartments, setLoadingDepartments] = useState(false);
+  const [departmentError, setDepartmentError] = useState("");
 
-
-const [departments, setDepartments] = useState([]);
-const [selectedDepartmentId, setSelectedDepartmentId] =
-  useState("");
-
-const [loadingDepartments, setLoadingDepartments] =
-  useState(false);
-
-const [departmentError, setDepartmentError] = useState("");
-
-
-
-useEffect(() => {
-  const controller = new AbortController();
-
-  const fetchDepartments = async () => {
-    setLoadingDepartments(true);
-    setDepartmentError("");
-
-    try {
-      const response = await getDepartments(companyId, branchId);
-      console.log("depart:",response)
-      const result = response;
-      if (result?.status === 1 || result?.status === true) {
-        const activeDepartments = Array.isArray(result.data)
-          ? result.data.filter((department) => department.IsActive)
-          : [];
-
-        setDepartments(activeDepartments);
-      } else {
-        setDepartmentError(
-          result?.message || "Unable to fetch departments."
-        );
-      }
-    } catch (error) {
-      if (error.code !== "ERR_CANCELED") {
-        console.error("Department API error:", error);
-
-        setDepartmentError(
-          error.response?.data?.message ||
-            "Failed to load departments."
-        );
-      }
-    } finally {
-      if (!controller.signal.aborted) {
-        setLoadingDepartments(false);
-      }
+  // If role is Admin, auto-populate selectedDepartmentId with user's DepartmentId
+  useEffect(() => {
+    if (isAdmin && user?.DepartmentId) {
+      setSelectedDepartmentId(String(user?.DepartmentId));
     }
-  };
+  }, [isAdmin, user?.DepartmentId]);
 
-  fetchDepartments();
+  const activeDepartmentId = isAdmin ? user?.DepartmentId : selectedDepartmentId;
 
-  return () => controller.abort();
-}, []);
+  useEffect(() => {
+    const controller = new AbortController();
 
+    const fetchDepartments = async () => {
+      setLoadingDepartments(true);
+      setDepartmentError("");
+      try {
+        const response = await getDepartments(companyId, branchId);
+        const result = response;
+        if (result?.status === 1 || result?.status === true) {
+          const activeDepartments = Array.isArray(result.data)
+            ? result.data.filter((department) => department.IsActive)
+            : [];
 
+          setDepartments(activeDepartments);
+        } else {
+          setDepartmentError(
+            result?.message || "Unable to fetch departments."
+          );
+        }
+      } catch (error) {
+        if (error.code !== "ERR_CANCELED") {
+          console.error("Department API error:", error);
 
+          setDepartmentError(
+            error.response?.data?.message ||
+              "Failed to load departments."
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoadingDepartments(false);
+        }
+      }
+    };
+
+    fetchDepartments();
+
+    return () => controller.abort();
+  }, [companyId, branchId]);
 
   // Existing salary structures from the API.
   const [salaryStructures, setSalaryStructures] = useState([]);
@@ -369,9 +373,6 @@ useEffect(() => {
   const [remarks, setRemarks] = useState(initialRemarks);
   const [activeTab, setActiveTab] = useState("salary");
   const [saving, setSaving] = useState(false);
-  const {user} = useAuth()
-  const companyId=user?.CompanyId
-  const branchId=user?.BranchId
 
   // Find the selected employee's existing salary record.
   const selectedSalary = salaryStructures.find(
@@ -380,54 +381,58 @@ useEffect(() => {
   );
 
   useEffect(() => {
-  const controller = new AbortController();
+    const controller = new AbortController();
 
-  // Department select nahi hai to employee list clear rakho.
-  if (!selectedDepartmentId) {
-    setEmployees([]);
-    setSelectedEmployeeId("");
-    setLoadingEmployees(false);
-    setEmployeeError("");
-    return () => controller.abort();
-  }
+    const targetDepartmentId = isAdmin ? user?.DepartmentId : selectedDepartmentId;
 
-  const fetchEmployees = async () => {
-    setLoadingEmployees(true);
-    setEmployeeError("");
-    setEmployees([]);
-
-    try {
-      const response = await getEmployeeByDepartmentWiseApi(selectedDepartmentId)
-      const result = response;
-      if (result?.status === 1 || result?.status === true) {
-        setEmployees(
-          Array.isArray(result.data) ? result.data : []
-        );
-      } else {
-        setEmployeeError(
-          result?.message || "Unable to fetch employees."
-        );
-      }
-    } catch (error) {
-      if (error.code !== "ERR_CANCELED") {
-        console.error("Employee API error:", error);
-
-        setEmployeeError(
-          error.response?.data?.message ||
-            "Failed to load employees."
-        );
-      }
-    } finally {
-      if (!controller.signal.aborted) {
-        setLoadingEmployees(false);
-      }
+    // Department select nahi hai to employee list clear rakho.
+    if (!targetDepartmentId) {
+      setEmployees([]);
+      setSelectedEmployeeId("");
+      setLoadingEmployees(false);
+      setEmployeeError("");
+      return () => controller.abort();
     }
-  };
 
-  fetchEmployees();
+    const fetchEmployees = async () => {
+      setLoadingEmployees(true);
+      setEmployeeError("");
+      setEmployees([]);
 
-  return () => controller.abort();
-}, [selectedDepartmentId]);
+      try {
+        const response = await getEmployeeByDepartmentWiseApi(
+          isAdmin ? user?.DepartmentId : selectedDepartmentId
+        );
+        const result = response;
+        if (result?.status === 1 || result?.status === true) {
+          setEmployees(
+            Array.isArray(result.data) ? result.data : []
+          );
+        } else {
+          setEmployeeError(
+            result?.message || "Unable to fetch employees."
+          );
+        }
+      } catch (error) {
+        if (error.code !== "ERR_CANCELED") {
+          console.error("Employee API error:", error);
+
+          setEmployeeError(
+            error.response?.data?.message ||
+              "Failed to load employees."
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoadingEmployees(false);
+        }
+      }
+    };
+
+    fetchEmployees();
+
+    return () => controller.abort();
+  }, [selectedDepartmentId, isAdmin, user?.DepartmentId]);
 
   // Fetch existing salary structures when the page loads.
   useEffect(() => {
@@ -537,20 +542,13 @@ useEffect(() => {
       return;
     }
 
-    if (!Number.isInteger(CREATED_BY_ID) || CREATED_BY_ID <= 0) {
-      alert("Please configure the actual logged-in user ID.");
-      return;
-    }
-
     if (!effectiveFrom) {
       alert("Please select the Effective From date.");
       return;
     }
 
-    // Validate date while preserving the selected local calendar date.
     const dateParts = effectiveFrom.split("-").map(Number);
     const [year, month, day] = dateParts;
-
     const isValidDate =
       dateParts.length === 3 &&
       year > 0 &&
@@ -566,7 +564,6 @@ useEffect(() => {
       alert("Please enter a valid Effective From date.");
       return;
     }
-
     const getEarning = (names) =>
       getItemAmount(earningItems, names, basicSalary);
 
@@ -684,12 +681,16 @@ useEffect(() => {
         try {
           const response = await getEmployeeSalaryStructureBranchWise(companyId,String(branchId))
           if (
-            response.data?.status === 1 ||
-            response.data?.status === true
+            response?.status === 1 ||
+            response?.status === true ||
+            response?.data?.status === 1 ||
+            response?.data?.status === true
           ) {
             setSalaryStructures(
-              Array.isArray(refreshResponse.data.data)
-                ? refreshResponse.data.data
+              Array.isArray(response?.data)
+                ? response.data
+                : Array.isArray(response?.data?.data)
+                ? response.data.data
                 : [],
             );
           }
@@ -754,7 +755,7 @@ return (
                       setSelectedDepartmentId(event.target.value);
                       setSelectedEmployeeId("");
                     }}
-                    disabled={loadingDepartments}
+                    disabled={loadingDepartments || isAdmin}
                     required
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-[#042e41] outline-none transition focus:border-[#042e41] focus:ring-2 focus:ring-[#042e41]/10 disabled:cursor-not-allowed disabled:bg-slate-100"
                   >
@@ -796,12 +797,12 @@ return (
                     onChange={(event) =>
                       setSelectedEmployeeId(event.target.value)
                     }
-                    disabled={!selectedDepartmentId || loadingEmployees}
+                    disabled={!activeDepartmentId || loadingEmployees}
                     required
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-[#042e41] focus:ring-2 focus:ring-[#042e41] disabled:cursor-not-allowed disabled:bg-slate-100"
                   >
                     <option value="">
-                      {!selectedDepartmentId
+                      {!activeDepartmentId
                         ? "Please select department first"
                         : loadingEmployees
                           ? "Loading employees..."

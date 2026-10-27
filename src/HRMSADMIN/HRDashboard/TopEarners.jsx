@@ -13,15 +13,17 @@ const TopEarners = () => {
   const { user, fromDate, toDate } = useAuth();
   const branchId = user?.BranchId;
   const companyId = user?.CompanyId;
+  const departmentId = user?.DepartmentId;
+  const roleName = user?.RoleName;
 
   const {
     data: topEarnersData = [],
     isLoading: loading,
     error: queryError,
   } = useQuery({
-    queryKey: ['topEarners', companyId, branchId, fromDate, toDate],
+    queryKey: ['topEarners', companyId, branchId, fromDate, toDate,departmentId,roleName],
     queryFn: async () => {
-      const response = await getTopErnerApi(companyId, branchId, fromDate, toDate);
+      const response = await getTopErnerApi(companyId, branchId, fromDate, toDate,departmentId,roleName);
       if (response?.status === 1 && Array.isArray(response?.data)) {
         return response.data;
       }

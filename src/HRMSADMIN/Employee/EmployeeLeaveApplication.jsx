@@ -8,8 +8,7 @@ import {
   FiXCircle,
   FiClock as FiClockIcon,
 } from 'react-icons/fi';
-import { FaChevronRight, FaCalendarAlt } from 'react-icons/fa';
-import { DateRangePicker } from 'react-date-range';
+
 import {
   DateRangePicker as ReactDateRangePicker,
   Calendar,
@@ -39,6 +38,8 @@ const EmployeeLeaveApplication = () => {
   const [approvalRemarks, setApprovalRemarks] = useState('');
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [statusAction, setStatusAction] = useState(''); // "approve" or "reject"
+  const departmentId=user?.DepartmentId
+  const roleName=user?.RoleName
 
   // DATE RANGE STATE - Initialize with fromDate/toDate from Auth
   const [dateRange, setDateRange] = useState([
@@ -85,6 +86,9 @@ const [endCalendarDate, setEndCalendarDate] = useState(
     const start = startDate || dateRange[0]?.startDate;
     const end = endDate || dateRange[0]?.endDate;
 
+
+    console.log(departmentId,roleName)
+
     try {
       const response = await getEmployeeLeaveApplications({
         employeeId: null,
@@ -92,6 +96,8 @@ const [endCalendarDate, setEndCalendarDate] = useState(
         toDate: end ? formatDateForApi(end) : toDate,
         pageNumber: page,
         pageSize: pagination.pageSize,
+        departmentId: departmentId,
+        roleName: roleName,
       });
 
       console.log('Leave Applications Response:', response);
@@ -401,7 +407,7 @@ const handleEndCalendarChange = (date) => {
             onClick={() => setShowDateFilter(true)}
             className="flex pointer addButton items-center gap-2 px-4 py-2.5 border border-gray-200 text-gray-700 rounded-xl hover:border-[#032e40] transition"
           >
-            <FaCalendarAlt size={18} />
+            {/* <FaCalendarAlt size={18} /> */}
             <span className="text-sm font-semibold">Date Range</span>
           </button>
         </div>

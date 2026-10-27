@@ -25,7 +25,7 @@ const AttedanceReportWithTimeMain = () => {
   const [summary, setSummary] = useState(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const [loading, setLoading] = useState(false);
-
+  const departmentId = user?.DepartmentId;
   const attendanceSheetRef = useRef(null);
 
   const updateDownloadingState = (val) => {
@@ -43,9 +43,6 @@ const AttedanceReportWithTimeMain = () => {
     }
     try {
       updateDownloadingState(true);
-      console.log('Starting Excel download...');
-      console.log('Attendance data:', attendance);
-      console.log('Salary data:', salaryByEmployeeId);
       downloadAttendanceExcel({
         attendance: attendance,
         salaryByEmployeeId: salaryByEmployeeId,
@@ -458,10 +455,10 @@ const AttedanceReportWithTimeMain = () => {
           branchId: user?.BranchId,
           month: attendanceMonth,
           year: attendanceYear,
-          departmentId: selectedDepartment?.DepartmentId || null,
+          departmentId: selectedDepartment?.DepartmentId || departmentId,
         };
 
-        console.log('ATTENDANCE API PAYLOAD:', payload);
+        console.log('ATTENDANCE API PAYLOAD with time:', payload);
         const response = await getMonthlyAttendanceReportApi(payload);
         if (isMounted) {
           const employees = response?.data?.employees ?? [];
@@ -525,9 +522,7 @@ const AttedanceReportWithTimeMain = () => {
           {loading ? (
             <div className="flex h-72 w-full flex-col items-center justify-center gap-3 rounded-lg border border-slate-200 bg-white">
               <div className="h-9 w-9 animate-spin rounded-full border-4 border-[#063b67] border-t-transparent" />
-              <p className="text-xs font-semibold text-slate-600">
-                Loading attendance report...
-              </p>
+              <p className="text-xs font-semibold text-slate-600">Loading attendance report...</p>
             </div>
           ) : (
             <>

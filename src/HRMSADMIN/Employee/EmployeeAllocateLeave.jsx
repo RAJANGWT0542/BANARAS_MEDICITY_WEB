@@ -20,6 +20,8 @@ import Modal from '../../components/Modal';
 const EmployeeAllocateLeave = () => {
   const { user, globalSearch, setGlobalSearch } = useAuth();
   const branchIds = user?.BranchId;
+  const deprtmentId= user?.DepartmentId;
+  const roleName= user?.RoleName;
   const [data, setData] = useState([]);
   const [filteredData, setFilteredData] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -43,7 +45,7 @@ const EmployeeAllocateLeave = () => {
     setLoading(true);
 
     try {
-      const response = await allemployeesForAllocateLeaveApi(branchIds);
+      const response = await allemployeesForAllocateLeaveApi(branchIds,deprtmentId,roleName);
 
       const employees = response?.data || [];
 
@@ -421,7 +423,7 @@ const EmployeeAllocateLeave = () => {
         <div className="mb-4">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-3">
             <div>
-              <h1 className="text-md font-bold text-gray-900">Allocate Leave</h1>
+              <h1 className="text-md font-bold text-gray-900">Allocate Leave </h1>
               <p className="text-gray-500 text-xs mt-0.5">
                 Total Employees: {filteredData.length}
                 {globalSearch && ` (Filtered from ${data.length})`}

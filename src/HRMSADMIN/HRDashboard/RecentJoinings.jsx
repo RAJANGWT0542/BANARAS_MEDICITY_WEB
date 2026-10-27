@@ -8,6 +8,8 @@ const RecentJoinings = () => {
   const { user } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
+  const departmentId= user?.DepartmentId
+  const roleName = user?.RoleName
 
   const {
     data: employees = [],
@@ -15,9 +17,9 @@ const RecentJoinings = () => {
     error: queryError,
     refetch,
   } = useQuery({
-    queryKey: ['recentJoiningsLast30Days', companyId, branchId],
+    queryKey: ['recentJoiningsLast30Days', companyId, branchId,departmentId,roleName],
     queryFn: async () => {
-      const response = await getRecetJionlast30DaysApi(companyId, branchId);
+      const response = await getRecetJionlast30DaysApi(companyId, branchId,departmentId,roleName);
       if ((response?.status === 1 || response?.status === true) && Array.isArray(response.data)) {
         return response.data;
       }

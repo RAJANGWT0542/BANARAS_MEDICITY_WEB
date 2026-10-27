@@ -22,19 +22,23 @@ const LeaveSummary = () => {
   const { user, fromDate, toDate } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
+  const departmentId=user?.DepartmentId;
+  const roleName = user?.RoleName;
 
   const {
     data: summaryData = null,
     isLoading: loading,
     error: queryError,
   } = useQuery({
-    queryKey: ['leaveTotalSummary', companyId, branchId, fromDate, toDate],
+    queryKey: ['leaveTotalSummary', companyId, branchId, fromDate, toDate,departmentId,roleName],
     queryFn: async () => {
       const response = await getLeaveTotalSummaryApi(
         companyId,
         branchId,
         fromDate,
-        toDate
+        toDate,
+        departmentId,
+        roleName
       );
       if (response?.status === 1 && response?.data?.summary) {
         return response.data.summary;

@@ -8,15 +8,17 @@ const UpcomingBirthdays = () => {
   const { user } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
+  const departmentId = user?.DepartmentId;
+  const roleName = user?.RoleName;
 
   const {
     data: birthdays = [],
     isLoading: loading,
     error: queryError,
   } = useQuery({
-    queryKey: ['upcomingBirthdays', companyId, branchId],
+    queryKey: ['upcomingBirthdays', companyId, branchId,departmentId,roleName],
     queryFn: async () => {
-      const response = await getEmployeeBirthdayByYearApi(companyId, branchId);
+      const response = await getEmployeeBirthdayByYearApi(companyId, branchId,departmentId,roleName);
       if (response?.status && Array.isArray(response.data)) {
         return response.data;
       }

@@ -6,7 +6,7 @@ import EmployeeAttendaceDetailsCalander from "./EmployeeAttendaceDetailsCalander
 import { useAuth } from "../../../hook/AuthContext";
 
 function TodayAllEmployee() {
-  const {globalSearch} = useAuth()
+  const {globalSearch,user} = useAuth()
   const navigate = useNavigate();
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -15,9 +15,14 @@ function TodayAllEmployee() {
   const [viewMode, setViewMode] = useState("table"); // "table" | "grid"
   const [visible, setVisible] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
+  const departmentId = user?.DepartmentId;
+  const roleName = user?.RoleName;
 
   const payload = {
     status: "AllEmployees",
+    departmentId: departmentId,
+    roleName: roleName
+    
   };
 
   useEffect(() => {

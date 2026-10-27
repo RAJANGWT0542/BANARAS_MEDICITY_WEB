@@ -431,7 +431,7 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
         <p className="text-[10px] text-gray-800 font-bold flex-nowrap capitalize group-hover:text-rose-700 transition-colors">
           {user?.EmployeeName || 'User'}
         </p>
-        <p className="text-[10px] text-gray-400">{user?.DepartmentName}</p>
+        <p className="text-[10px] text-gray-400">{user?.RoleName}</p>
       </div>
 
       {/* Logout Icon */}
