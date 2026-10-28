@@ -7,10 +7,7 @@ import AssetInventory from './AssetInventory';
 import AssetFormModal from './AssetFormModal';
 
 import { useAuth } from '../../../hook/AuthContext';
-import {
-  manageAssetAllocationApi,
-  getAssetDashboardSummaryApi,
-} from '../../../Api/hrms';
+import { manageAssetAllocationApi, getAssetDashboardSummaryApi } from '../../../Api/hrms';
 import { useDispatch, useSelector } from 'react-redux';
 import { getEmployeesByBranchIds } from '../../app/features/adminHrSlice';
 import { useQuery } from '@tanstack/react-query';
@@ -60,6 +57,8 @@ const emptyForm = {
 export default function AssetHome() {
   const { user, refreshKey } = useAuth();
   const branchId = user?.BranchId;
+  const departmentId = user?.DepartmentId;
+  const roleName = user?.RoleName;
 
   // Date range state defaulting to current month (e.g. 2026-10-01 to 2026-10-31)
   const [{ fromDate, toDate }, setDateRange] = useState(() => getCurrentMonthRange());
@@ -82,10 +81,20 @@ export default function AssetHome() {
   const dispatch = useDispatch();
 
   useEffect(() => {
-    if (branchId) {
+    if (!branchId) return;
+
+    if (roleName === 'Admin') {
       dispatch(getEmployeesByBranchIds([branchId]));
+    } else if (roleName === 'Super Admin') {
+      dispatch(
+        getEmployeesByBranchIds({
+          branchIds: [branchId],
+          departmentId,
+          roleName,
+        })
+      );
     }
-  }, [dispatch, branchId]);
+  }, [dispatch, branchId, departmentId, roleName]);
 
   const {
     data: assetDetails = [],
@@ -110,8 +119,8 @@ export default function AssetHome() {
       return Array.isArray(response?.data)
         ? response.data
         : Array.isArray(response)
-        ? response
-        : [];
+          ? response
+          : [];
     },
   });
 
@@ -136,8 +145,8 @@ export default function AssetHome() {
     const list = Array.isArray(dashboardSummary)
       ? dashboardSummary
       : dashboardSummary
-      ? [dashboardSummary]
-      : [];
+        ? [dashboardSummary]
+        : [];
 
     if (list.length > 0) {
       return list.reduce(
@@ -253,11 +262,7 @@ export default function AssetHome() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <DateRangePicker
-              fromDate={fromDate}
-              toDate={toDate}
-              onDateChange={handleDateChange}
-            />
+            <DateRangePicker fromDate={fromDate} toDate={toDate} onDateChange={handleDateChange} />
             <button
               type="button"
               onClick={handleAddAsset}

@@ -5,18 +5,11 @@ import {
   allowSelfieApi,
   getAllEmployeeListApi,
   getEmployeeDeatilsByEmployeeId,
+  getAllRoles,
 } from '../../../Api/hrms';
 import { calculateProfileCompletion } from '../../utils/employeeUtils';
 import CircularProfileProgress from './CircularProfileProgress';
-import {
-  FiRefreshCw,
-  FiX,
-  FiUsers,
-  FiEdit2,
-  FiEye,
-  FiUserX,
-  FiUserCheck,
-} from 'react-icons/fi';
+import { FiRefreshCw, FiX, FiUsers, FiEdit2, FiEye, FiUserX, FiUserCheck } from 'react-icons/fi';
 import GlobalLoader from '../../components/GlobalLoader';
 import Modal from '../../components/Modal';
 import Pagination from '../../components/Pagination';
@@ -26,22 +19,24 @@ import ActiveDeactiveEmployee from './ActiveDeactiveEmployee';
 import AdminAttendanceMarked from '../Dashboard/AdminAttendanceMarked';
 import { FaSyringe } from 'react-icons/fa';
 import EmployeeVaccineForm from './EmployeeVaccineForm';
-import { Camera, CameraOff } from 'lucide-react';
+import { Camera, CameraOff, SettingsIcon } from 'lucide-react';
 import { toast } from 'react-toastify';
+import EmployeeSettingRoleModal from './EmployeeSettingRoleModal';
 
 function EmployeeList() {
   const queryClient = useQueryClient();
   const { user, globalSearch, refreshKey } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
-  const departmentId=user?.DepartmentId;
-  const roleName=user?.RoleName;
+  const departmentId = user?.DepartmentId;
+  const roleName = user?.RoleName;
 
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [selectedDepartment, setSelectedDepartment] = useState('All');
+  const [selectedRole, setSelectedRole] = useState('All');
   const [editModal, setEditModal] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [employeeDetailsModal, setEmployeeDetailsModal] = useState(false);
@@ -53,6 +48,8 @@ function EmployeeList() {
   const [attendanceModal, setAttendanceModal] = useState(false);
   const [showInjectionModal, setShowInjectionModal] = useState(false);
   const [selfieLoadingMap, setSelfieLoadingMap] = useState({});
+  const [settingRoleModal, setSettingRoleModal] = useState(false);
+  const [selectedEmployeeForRole, setSelectedEmployeeForRole] = useState(null);
 
   // Map of EmployeeId -> percentage value (0 - 100)
   const [completionMap, setCompletionMap] = useState({});
@@ -118,13 +115,37 @@ function EmployeeList() {
     queryClient.invalidateQueries({ queryKey: ['employeeList'] });
   };
 
+  // Fetch all roles for role filter
+  const { data: allRoles = [] } = useQuery({
+    queryKey: ['allRoles'],
+    queryFn: async () => {
+      const res = await getAllRoles();
+      return Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+    },
+  });
+
+  const rolesList = useMemo(() => {
+    const apiRoleNames = allRoles.map((r) => r.RoleName).filter(Boolean);
+    const empRoleNames = Array.isArray(allemployeeData)
+      ? allemployeeData.map((e) => e.RoleName).filter(Boolean)
+      : [];
+    const combined = [...new Set([...apiRoleNames, ...empRoleNames])];
+    return ['All', ...combined];
+  }, [allRoles, allemployeeData]);
+
   const departments = useMemo(() => {
     if (!Array.isArray(allemployeeData)) return ['All'];
-    const deptList = [
-      ...new Set(allemployeeData.map((emp) => emp.DepartmentName).filter(Boolean)),
-    ];
+    const deptList = [...new Set(allemployeeData.map((emp) => emp.DepartmentName).filter(Boolean))];
     return ['All', ...deptList];
   }, [allemployeeData]);
+
+  const getRoleBadgeClasses = (role) => {
+    const norm = String(role || '').trim().toLowerCase();
+    if (norm === 'super admin') return 'bg-green-400 text-green-950';
+    if (norm === 'admin') return 'bg-green-200 text-green-800';
+    if (norm === 'employee') return 'bg-amber-200 text-amber-900';
+    return 'bg-gray-200 text-gray-800';
+  };
 
   const filteredData = useMemo(() => {
     if (!Array.isArray(allemployeeData)) return [];
@@ -154,10 +175,18 @@ function EmployeeList() {
       filtered = filtered.filter((emp) => emp.DepartmentName === selectedDepartment);
     }
 
+    // Role filter
+    if (selectedRole !== 'All') {
+      filtered = filtered.filter(
+        (emp) =>
+          String(emp.RoleName || emp.roleName || '')
+            .trim()
+            .toLowerCase() === selectedRole.trim().toLowerCase()
+      );
+    }
+
     return filtered;
-  }, [allemployeeData, globalSearch, searchTerm, selectedStatus, selectedDepartment]);
-
-
+  }, [allemployeeData, globalSearch, searchTerm, selectedStatus, selectedDepartment, selectedRole]);
 
   const handleEditEmployee = (emp) => {
     setEditModal(true);
@@ -284,6 +313,7 @@ function EmployeeList() {
     setSearchTerm('');
     setSelectedStatus('All');
     setSelectedDepartment('All');
+    setSelectedRole('All');
     setCurrentPage(1);
   };
 
@@ -324,16 +354,12 @@ function EmployeeList() {
         );
 
         // ✅ FIX #2 & #3: update React Query cache (filteredData recomputes via useMemo)
-        queryClient.setQueryData(
-          ['employeeList', companyId, branchId, refreshKey],
-          (old = []) =>
-            Array.isArray(old)
-              ? old.map((item) =>
-                  item.EmployeeId === employeeId
-                    ? { ...item, AllowSelfie: newStatus }
-                    : item
-                )
-              : old
+        queryClient.setQueryData(['employeeList', companyId, branchId, refreshKey], (old = []) =>
+          Array.isArray(old)
+            ? old.map((item) =>
+                item.EmployeeId === employeeId ? { ...item, AllowSelfie: newStatus } : item
+              )
+            : old
         );
       } else {
         toast.error(response?.Message || response?.message || 'Failed to update selfie permission');
@@ -371,7 +397,26 @@ function EmployeeList() {
         </div>
 
         <div className="flex flex-col md:flex-row gap-2">
-          <div className="flex flex-col md:flex-row gap-4">
+          <div className="flex flex-wrap md:flex-row gap-3">
+            {/* Role Filter */}
+            <select
+              value={selectedRole}
+              onChange={(e) => {
+                setSelectedRole(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm min-w-[130px]"
+            >
+              <option value="All">All Roles</option>
+              {rolesList
+                .filter((r) => r !== 'All')
+                .map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+            </select>
+
             {/* Department Filter */}
             <select
               value={selectedDepartment}
@@ -406,7 +451,10 @@ function EmployeeList() {
             </select>
 
             {/* Clear Filters */}
-            {(searchTerm || selectedStatus !== 'All' || selectedDepartment !== 'All') && (
+            {(searchTerm ||
+              selectedStatus !== 'All' ||
+              selectedDepartment !== 'All' ||
+              selectedRole !== 'All') && (
               <button
                 onClick={clearFilters}
                 className="flex items-center gap-2 px-4 py-2.5 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
@@ -465,7 +513,25 @@ function EmployeeList() {
                     <tr key={emp.EmployeeId} className="hover:bg-gray-50 transition-colors">
                       <td className="px-6 whitespace-nowrap">
                         <div className="flex items-center gap-3">
-                          {/* Profile Image / Initial */}
+                          {/* Role Tag - Fixed-width vertical container for pixel-perfect column alignment */}
+                          <div className="w-6 shrink-0 flex items-center justify-center">
+                            {emp?.RoleName ? (
+                              <span
+                                style={{
+                                  writingMode: 'vertical-rl',
+                                  transform: 'rotate(180deg)',
+                                }}
+                                className={`inline-block text-[9px] font-bold tracking-wider uppercase px-1 py-1 rounded text-center whitespace-nowrap shadow-xs ${getRoleBadgeClasses(
+                                  emp.RoleName
+                                )}`}
+                                title={`Role: ${emp.RoleName}`}
+                              >
+                                {emp.RoleName}
+                              </span>
+                            ) : (
+                              <div className="w-1.5 h-6 rounded-full bg-gray-200" title="No Role" />
+                            )}
+                          </div>
                           <div className="w-14 h-14 rounded-full bg-[#042E41] flex items-center justify-center font-medium text-sm shadow-sm overflow-hidden flex-shrink-0">
                             {emp?.ProfileImageBase64 ? (
                               <img
@@ -483,7 +549,6 @@ function EmployeeList() {
                               </span>
                             )}
                           </div>
-
                           {/* Employee Details */}
                           <div
                             className="flex flex-col cursor-pointer"
@@ -494,9 +559,7 @@ function EmployeeList() {
                               <p className="font-medium text-gray-800 text-sm hover:underline">
                                 {emp?.EmployeeName?.toUpperCase()}
                               </p>
-                              <p className="text-xs text-gray-500">
-                                {emp?.Email?.toLowerCase()}
-                              </p>
+                              <p className="text-xs text-gray-500">{emp?.Email?.toLowerCase()}</p>
                               <span className="text-[10px]">{emp?.EmployeeCode}</span>
                             </div>
                             <div className="flex flex-row justify-between">
@@ -516,9 +579,7 @@ function EmployeeList() {
                       </td>
 
                       <td className="px-6 py-4 whitespace-nowrap hidden lg:table-cell">
-                        <span className="text-sm text-gray-600">
-                          {emp.DepartmentName || 'N/A'}
-                        </span>
+                        <span className="text-sm text-gray-600">{emp.DepartmentName || 'N/A'}</span>
                         <span className="text-sm text-gray-600">
                           {emp.DesignationName || 'N/A'}
                         </span>
@@ -606,8 +667,8 @@ function EmployeeList() {
                               selfieLoadingMap[emp?.EmployeeId]
                                 ? 'bg-gray-400 cursor-not-allowed opacity-75'
                                 : emp?.AllowSelfie
-                                ? 'bg-emerald-600 hover:bg-emerald-700'
-                                : 'bg-gray-400 hover:bg-gray-500'
+                                  ? 'bg-emerald-600 hover:bg-emerald-700'
+                                  : 'bg-gray-400 hover:bg-gray-500'
                             }`}
                           >
                             {selfieLoadingMap[emp?.EmployeeId] ? (
@@ -617,6 +678,15 @@ function EmployeeList() {
                             ) : (
                               <CameraOff size={16} />
                             )}
+                          </button>
+                          <button
+                            onClick={() => {
+                              setSettingRoleModal(true);
+                              setSelectedEmployeeForRole(emp);
+                            }}
+                            className="addButton p-2"
+                          >
+                            <SettingsIcon size={16} />
                           </button>
                         </div>
                       </td>
@@ -745,6 +815,22 @@ function EmployeeList() {
             setShowInjectionModal(false);
             allEmployeesList();
           }}
+        />
+      </Modal>
+
+      <Modal
+        isOpen={settingRoleModal}
+        onClose={() => setSettingRoleModal(false)}
+        title="Employee Setting Role"
+        maxWidth="max-w-4xl"
+        subtitle={`Emp Code: ${selectedEmployeeForRole?.EmployeeCode} • ${selectedEmployeeForRole?.EmployeeName}`}
+      >
+        <EmployeeSettingRoleModal
+          employee={selectedEmployeeForRole}
+          onClose={() => {
+            (setSettingRoleModal(false), allEmployeesList());
+          }}
+          allemployeeData={allemployeeData}
         />
       </Modal>
     </div>

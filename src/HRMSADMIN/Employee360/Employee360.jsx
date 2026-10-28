@@ -121,8 +121,8 @@ const Employee360ProfilePage = () => {
     setLocalSelectedDepartmentId(deptId);
     dispatch(setSelectedDepartmentId(deptId));
     handleClearSelection();
-    if (deptId) {
-      dispatch(getEmployeesByDepartmentId(deptId));
+    if (deptId || user?.DepartmentId) {
+      dispatch(getEmployeesByDepartmentId(deptId || user?.DepartmentId));
     }
   };
 
@@ -240,7 +240,7 @@ const Employee360ProfilePage = () => {
           {/* Department & Employee Dropdown Selectors */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {/* 1. Department Dropdown */}
-            <div>
+            {user?.RoleName==="Super Admin"&&<div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center gap-1.5">
                 <FaBuilding className="text-[#042e41]" size={12} />
                 Select Department
@@ -261,7 +261,7 @@ const Employee360ProfilePage = () => {
                   );
                 })}
               </select>
-            </div>
+            </div>}
 
             {/* 2. Employee Searchable Dropdown */}
             <div>

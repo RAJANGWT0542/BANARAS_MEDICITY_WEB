@@ -283,7 +283,7 @@ export default function AssetFormModal({
             <section className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
               <div className="mb-4 flex items-center gap-2">
                 <FiUser className="text-[#042e41]" size={16} />
-                <h3 className="text-sm font-semibold text-gray-800">Employee</h3>
+                <h3 className="text-sm font-semibold text-gray-800">Employee ({employees?.length})</h3>
               </div>
 
               <div className="space-y-4">

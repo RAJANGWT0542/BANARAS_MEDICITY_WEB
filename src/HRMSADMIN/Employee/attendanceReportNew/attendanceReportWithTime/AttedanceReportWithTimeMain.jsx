@@ -26,6 +26,8 @@ const AttedanceReportWithTimeMain = () => {
   const [isDownloading, setIsDownloading] = useState(false);
   const [loading, setLoading] = useState(false);
   const departmentId = user?.DepartmentId;
+  const roleName = user?.RoleName || user?.roleName;
+  const isAdmin = roleName?.trim().toLowerCase() === 'admin';
   const attendanceSheetRef = useRef(null);
 
   const updateDownloadingState = (val) => {
@@ -455,7 +457,9 @@ const AttedanceReportWithTimeMain = () => {
           branchId: user?.BranchId,
           month: attendanceMonth,
           year: attendanceYear,
-          departmentId: selectedDepartment?.DepartmentId || departmentId,
+          departmentId: isAdmin
+            ? (departmentId || user?.DepartmentId)
+            : (selectedDepartment?.DepartmentId || null),
         };
 
         console.log('ATTENDANCE API PAYLOAD with time:', payload);
@@ -486,7 +490,15 @@ const AttedanceReportWithTimeMain = () => {
     return () => {
       isMounted = false;
     };
-  }, [attendanceMonth, attendanceYear, selectedDepartment, user?.CompanyId, user?.BranchId]);
+  }, [
+    attendanceMonth,
+    attendanceYear,
+    selectedDepartment,
+    user?.CompanyId,
+    user?.BranchId,
+    departmentId,
+    isAdmin,
+  ]);
 
   useEffect(() => {
     if (download) {

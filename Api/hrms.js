@@ -1703,3 +1703,12 @@ export const setAllowSidebarMenuApi = async (payload) => {
   const response = await axiosInstance.post(`UserMenuPermission/set-user-menu-permissions`,payload);
   return response?.data;
 };
+
+export const UpdateUserRoleByEmployeeId=async(payload)=>{
+  const response = await axiosInstance.post(`AdminHr/UpdateUserRoleByEmployeeId`,payload);
+  return response?.data;
+}
+export const UpdateEmployeeRoleByEmployeeId=async(payload)=>{
+  const response = await axiosInstance.post(`AdminHr/UpdateEmployeeRole`,payload);
+  return response?.data;
+}

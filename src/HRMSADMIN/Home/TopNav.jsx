@@ -266,12 +266,12 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
                 </option>
               ))}
             </select>
-            <button
+            {user?.RoleName === 'Super Admin' && <button
               onClick={() => setDepartMentModal(true)}
               className="addButton px-3 py-2 text-xs font-semibold flex items-center gap-1"
-            >
+             >
               <span>{selectedDepartment?.DepartmentName || '-- Select Department--'}</span>
-            </button>
+            </button>}
 
             <div className="relative">
               <button

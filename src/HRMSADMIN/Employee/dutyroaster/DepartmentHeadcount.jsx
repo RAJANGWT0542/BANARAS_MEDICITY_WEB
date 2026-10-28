@@ -8,8 +8,10 @@ const DepartmentHeadcount = () => {
   const [error, setError] = useState("");
   const { user } = useAuth();
 
-  const companyId = user?.CompanyId || 5;
-  const branchId = user?.BranchId || 1;
+  const companyId = user?.CompanyId || "";
+  const branchId = user?.BranchId || "";
+  const departmentId = user?.DepartmentId
+  const roleName=user?.RoleName
 
   useEffect(() => {
     const fetchDepartmentHeadcount = async () => {
@@ -17,7 +19,7 @@ const DepartmentHeadcount = () => {
         setLoading(true);
         setError("");
 
-        const response = await getTotalHeadCount(companyId, branchId);
+        const response = await getTotalHeadCount(companyId, branchId,departmentId,roleName);
         console.log("Department Headcount API Response:", response?.data);
 
         // ✅ response.data IS already the array

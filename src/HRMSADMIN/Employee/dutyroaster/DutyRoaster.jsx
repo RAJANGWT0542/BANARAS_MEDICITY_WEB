@@ -24,11 +24,14 @@ const DutyRoaster = () => {
   const [error, setError] = useState("");
   const [downloading, setDownloading] = useState(false);
   const rosterRef = useRef(null);
-  const companyId = user?.CompanyId || 5;
-  const branchId = user?.BranchId || 1;
+  const companyId = user?.CompanyId;
+  const branchId = user?.BranchId;
   const year = attendanceYear || 2026;
   const month = attendanceMonth || 9;
-  const departmentId = selectedDepartment?.DepartmentId || null;
+  // const departmentId = selectedDepartment?.DepartmentId || null;
+  const departmentId = user?.DepartmentId;
+  const roleName = user?.RoleName || user?.roleName;
+  const isAdmin = roleName?.trim().toLowerCase() === 'admin';
 
   console.log("all departmwnt ",selectedDepartment)
 
@@ -56,7 +59,9 @@ const DutyRoaster = () => {
             branchId,
             month,
             year,
-            departmentId ,
+            departmentId: isAdmin
+            ? (departmentId || user?.DepartmentId)
+            : (selectedDepartment?.DepartmentId || null),
         });
 
         console.log("FULL DUTY ROSTER RESPONSE:", response);

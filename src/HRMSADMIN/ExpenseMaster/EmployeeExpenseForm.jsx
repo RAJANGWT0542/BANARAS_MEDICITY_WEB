@@ -11,15 +11,27 @@ function EmployeeExpenseForm({ selectedExpense, onSave, onCancel }) {
   const [saving, setSaving] = useState(false);
   const { user } = useAuth();
   const branchId = Number(user?.BranchId);
+  const departmentId= user?.DepartmentId;
+  const roleName= user?.RoleName;
   const dispatch = useDispatch();
 
   const { allEmployees, loading } = useSelector((state) => state.adminHr);
 
   useEffect(() => {
-    if (branchId) {
+    if (!branchId) return;
+
+    if (roleName === 'Admin') {
       dispatch(getEmployeesByBranchIds([branchId]));
+    } else if (roleName === 'Super Admin') {
+      dispatch(
+        getEmployeesByBranchIds({
+          branchIds: [branchId],
+          departmentId,
+          roleName,
+        })
+      );
     }
-  }, [dispatch, branchId]);
+  }, [dispatch, branchId, departmentId, roleName]);
 
   function getEmptyForm() {
     return {
