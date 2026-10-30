@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import SalaryTabs from "./SalaryTabs";
 import SalaryComponents from "./SalaryComponents";
 import EmployerContributions from "./EmployerContributions";
@@ -17,9 +17,19 @@ import {
   additionalOptions as initialOptions,
   initialRemarks,
 } from "./dummy";
-import { addNewEmployeeStructureApi, getDepartments, getEmployeeByDepartmentWiseApi, getEmployeeSalaryStructureBranchWise } from "../../../Api/hrms.js";
+import {
+  addNewEmployeeStructureApi,
+  getDepartments,
+  getEmployeeByDepartmentWiseApi,
+  getEmployeeSalaryStructureBranchWise,
+  getAllEmployeeListApi,
+  uploadEmployeeSalaryStructureExcelApi,
+} from "../../../Api/hrms.js";
 import { useAuth } from "../../../hook/AuthContext.jsx";
 import { toast } from "react-toastify";
+import { Download, Upload, UploadCloud, FileSpreadsheet, X, Loader2 } from "lucide-react";
+import Modal from "../../components/Modal.jsx";
+
 
 
 
@@ -276,20 +286,32 @@ const mapApiDeductions = (salary, currentItems) => {
   });
 };
 
+
+
+
 const SalaryStructure = () => {
-  const CREATED_BY_ID = 1;
   const { user } = useAuth();
+  const CREATED_BY_ID = user?.UserId;
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
   const roleName = user?.RoleName;
   const isAdmin = roleName?.trim().toLowerCase() === "admin";
   const isSuperAdmin = roleName?.trim().toLowerCase().replace(/\s+/g, "") === "superadmin";
+   const uploadInputRef = useRef(null);
+
 
   // Employee dropdown state.
   const [employees, setEmployees] = useState([]);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
   const [loadingEmployees, setLoadingEmployees] = useState(false);
   const [employeeError, setEmployeeError] = useState("");
+    const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+      const [isUploading, setIsUploading] = useState(false);
+      const [isDownloadingFormat, setIsDownloadingFormat] = useState(false);
+      const [uploadFile, setUploadFile] = useState(null);
+  const [isDragOver, setIsDragOver] = useState(false);
+
+
 
   const [departments, setDepartments] = useState([]);
   const [selectedDepartmentId, setSelectedDepartmentId] = useState("");
@@ -442,8 +464,13 @@ const SalaryStructure = () => {
       setLoadingSalaryStructures(true);
       setSalaryStructureError("");
       try {
-        const response = await getEmployeeSalaryStructureBranchWise(companyId,String(branchId))
-        const result = response;
+const response = await getEmployeeSalaryStructureBranchWise(
+            companyId,
+            String(branchId),
+            null,
+            user?.DepartmentId,
+            user?.RoleName
+          );          const result = response;
         if (result?.status === 1 || result?.status === true) {
           setSalaryStructures(
             Array.isArray(result.data) ? result.data : [],
@@ -473,7 +500,7 @@ const SalaryStructure = () => {
     fetchSalaryStructures();
 
     return () => controller.abort();
-  }, []);
+  }, [companyId, branchId]);
 
   // Populate the form whenever the selected employee changes.
   // If there is no existing salary record, restore the initial values.
@@ -679,8 +706,14 @@ const SalaryStructure = () => {
       if (success) {
         toast.success(response.data?.message || "Salary structure saved successfully.")
         try {
-          const response = await getEmployeeSalaryStructureBranchWise(companyId,String(branchId))
-          if (
+          const response = await getEmployeeSalaryStructureBranchWise(
+            companyId,
+            String(branchId),
+            null,
+            user?.DepartmentId,
+            user?.RoleName
+          );        
+            if (
             response?.status === 1 ||
             response?.status === true ||
             response?.data?.status === 1 ||
@@ -725,6 +758,390 @@ const SalaryStructure = () => {
     await handleSave();
   };
 
+  const handleFileSelection = (file) => {
+    if (!file) return;
+
+    const validExtensions = [".xlsx"];
+    const fileExtension = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
+
+    if (!validExtensions.includes(fileExtension)) {
+      toast.error("Please upload a valid .xlsx file.");
+      return;
+    }
+
+    setUploadFile(file);
+  };
+
+  const handleDownloadFormat = async () => {
+    setIsDownloadingFormat(true);
+    try {
+      const ExcelJS = (await import("exceljs")).default;
+      const workbook = new ExcelJS.Workbook();
+
+      workbook.calcProperties = {
+        calcMode: "auto",
+        fullCalcOnLoad: true,
+        forceFullCalc: true,
+      };
+
+      // 1. Ensure we have existing salary structures
+      let currentSalaryStructures = salaryStructures;
+      if (
+        (!currentSalaryStructures || currentSalaryStructures.length === 0) &&
+        companyId &&
+        branchId
+      ) {
+        try {
+          const salaryRes =  await getEmployeeSalaryStructureBranchWise(
+            companyId,
+            String(branchId),
+            null,
+            user?.DepartmentId,
+            user?.RoleName
+          ); 
+          if (salaryRes?.status === 1 || salaryRes?.status === true) {
+            currentSalaryStructures = Array.isArray(salaryRes.data)
+              ? salaryRes.data
+              : Array.isArray(salaryRes.data?.data)
+              ? salaryRes.data.data
+              : [];
+            setSalaryStructures(currentSalaryStructures);
+          }
+        } catch (fetchSalaryErr) {
+          console.warn("Could not fetch salary structures for format:", fetchSalaryErr);
+        }
+      }
+
+      // Map existing salary structures by EmployeeId
+      const salaryMap = new Map(
+        (currentSalaryStructures || []).map((salary) => [
+          Number(salary.EmployeeId),
+          salary,
+        ])
+      );
+
+      // 2. Fetch employee master data
+      let empList = [];
+      try {
+        const empRes = await getAllEmployeeListApi({
+          companyId,
+          branchId,
+          departmentId: activeDepartmentId || null,
+          roleName: roleName || null,
+        });
+        if (empRes?.status === 1 || empRes?.status === true) {
+          empList = Array.isArray(empRes.data) ? empRes.data : [];
+        } else if (Array.isArray(empRes)) {
+          empList = empRes;
+        }
+      } catch (fetchEmpErr) {
+        console.warn("Failed to fetch employees via getAllEmployeeListApi:", fetchEmpErr);
+      }
+
+      // Fallback: If getAllEmployeeListApi returned empty, use department employees state if available
+      if (empList.length === 0 && employees && employees.length > 0) {
+        empList = employees;
+      }
+
+      // Fallback 2: If still empty, use currentSalaryStructures
+      if (empList.length === 0 && currentSalaryStructures && currentSalaryStructures.length > 0) {
+        empList = currentSalaryStructures.map((item) => ({
+          employeeId: item.EmployeeId,
+          employeeCode: item.EmployeeCode,
+          employeeName: item.EmployeeName,
+          departmentName: item.DepartmentName,
+          employeeIsActive: item.IsActive,
+        }));
+      }
+
+      // 3. Combine employee master data with salary API data
+      const formattedEmployees = empList.map((item) => {
+        const employeeId = Number(item.employeeId ?? item.EmployeeId);
+        const salary = salaryMap.get(employeeId);
+
+        return {
+          EmployeeId: item.employeeId ?? item.EmployeeId ?? "",
+          EmployeeCode:
+            salary?.EmployeeCode ?? item.employeeCode ?? item.EmployeeCode ?? "",
+          EmployeeName:
+            salary?.EmployeeName ?? item.employeeName ?? item.EmployeeName ?? "",
+          DepartmentName:
+            salary?.DepartmentName ?? item.departmentName ?? item.DepartmentName ?? "",
+
+          // Salary values from API; editable in Excel
+          BasicSalary: salary?.BasicSalary ?? "",
+          HRA: salary?.HRA ?? "",
+          ConveyanceAllowance: salary?.ConveyanceAllowance ?? "",
+          MedicalAllowance: salary?.MedicalAllowance ?? "",
+          SpecialAllowance: salary?.SpecialAllowance ?? "",
+          OtherAllowance: salary?.OtherAllowance ?? "",
+
+          PFEmployee: salary?.PFEmployee ?? "",
+          ESICEmployee: salary?.ESICEmployee ?? "",
+          ProfessionalTax: salary?.ProfessionalTax ?? "",
+          TDS: salary?.TDS ?? "",
+          OtherDeduction: salary?.OtherDeduction ?? "",
+
+          EffectiveFrom: salary?.EffectiveFrom
+            ? String(salary.EffectiveFrom).slice(0, 10)
+            : "",
+
+          IsActive:
+            salary?.IsActive != null
+              ? salary.IsActive
+                ? 1
+                : 0
+              : (item.employeeIsActive ?? item.IsActive)
+                ? 1
+                : 0,
+
+          TA: salary?.TA ?? "",
+          DA: salary?.DA ?? "",
+          AnnualCTC: salary?.AnnualCTC ?? "",
+        };
+      });
+
+      if (!formattedEmployees.length) {
+        toast.error("No employee data available to generate format.");
+        return;
+      }
+
+      // 4. Create headers and worksheets
+      const headers = Object.keys(formattedEmployees[0]);
+
+      const worksheet = workbook.addWorksheet("SalaryStructureUpload");
+      const dataSheet = workbook.addWorksheet("EmployeeData");
+
+      // Dropdown labels
+      const employeeOptions = formattedEmployees.map(
+        (employee) =>
+          `${employee.EmployeeId} - ${employee.EmployeeName} (${employee.EmployeeCode})`
+      );
+
+      // 5. Store employee and salary data in the hidden sheet
+      dataSheet.addRow([...headers, "EmployeeDropdown"]);
+
+      formattedEmployees.forEach((employee, index) => {
+        dataSheet.addRow([
+          ...headers.map((header) => employee[header] ?? null),
+          employeeOptions[index],
+        ]);
+      });
+
+      const dropdownColumnLetter = dataSheet.getColumn(
+        headers.length + 1
+      ).letter;
+
+      const firstDataRow = 2;
+      const lastDataRow = formattedEmployees.length + 1;
+
+      // 6. Create the dropdown named range
+      workbook.definedNames.add(
+        `'EmployeeData'!$${dropdownColumnLetter}$${firstDataRow}:$${dropdownColumnLetter}$${lastDataRow}`,
+        "EmployeeOptions"
+      );
+
+      dataSheet.state = "hidden";
+
+      // 7. Style the visible header
+      const headerRow = worksheet.addRow(headers);
+
+      headerRow.height = 32;
+      headerRow.font = {
+        bold: true,
+        color: { argb: "FFFFFFFF" },
+      };
+
+      headerRow.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FF042E41" },
+      };
+
+      headerRow.alignment = {
+        vertical: "middle",
+        horizontal: "center",
+      };
+
+      headerRow.eachCell((cell) => {
+        cell.border = {
+          bottom: {
+            style: "thin",
+            color: { argb: "FFCBD5E1" },
+          },
+        };
+      });
+
+      // Employee details that update when the dropdown changes
+      const employeeDetailFields = [
+        "EmployeeCode",
+        "EmployeeName",
+        "DepartmentName",
+        "IsActive",
+      ];
+
+      // 8. Add rows
+      formattedEmployees.forEach((employee, index) => {
+        const rowNumber = index + 2;
+
+        const row = worksheet.addRow(
+          headers.map((header) => employee[header] ?? null)
+        );
+
+        // Employee dropdown in column A
+        const employeeIdCell = row.getCell(1);
+
+        employeeIdCell.value = employeeOptions[index];
+
+        employeeIdCell.dataValidation = {
+          type: "list",
+          allowBlank: false,
+          formulae: ["EmployeeOptions"],
+          showErrorMessage: true,
+          errorTitle: "Invalid Employee",
+          error: "Please select an employee from the dropdown.",
+        };
+
+        employeeIdCell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FFE0F2FE" },
+        };
+
+        // Only employee detail fields use formulas.
+        // Salary amounts remain direct, editable values.
+        headers.forEach((header, columnIndex) => {
+          if (columnIndex === 0 || header === "EmployeeId") {
+            return;
+          }
+
+          const cell = row.getCell(columnIndex + 1);
+
+          if (employeeDetailFields.includes(header)) {
+            const sourceColumnLetter = dataSheet.getColumn(
+              columnIndex + 1
+            ).letter;
+
+            cell.value = {
+              formula:
+                `IFERROR(INDEX('EmployeeData'!$${sourceColumnLetter}$${firstDataRow}:$${sourceColumnLetter}$${lastDataRow},` +
+                `MATCH($A${rowNumber},'EmployeeData'!$${dropdownColumnLetter}$${firstDataRow}:$${dropdownColumnLetter}$${lastDataRow},0)),"")`,
+            };
+          }
+
+          cell.alignment = {
+            vertical: "middle",
+          };
+        });
+
+        // Style row cells
+        row.eachCell((cell) => {
+          cell.border = {
+            bottom: {
+              style: "thin",
+              color: { argb: "FFCBD5E1" },
+            },
+          };
+        });
+
+        row.height = 28;
+      });
+
+      // 9. Set column widths
+      headers.forEach((header, index) => {
+        worksheet.getColumn(index + 1).width =
+          header === "EmployeeId"
+            ? 40
+            : header === "EmployeeName"
+              ? 32
+              : header === "DepartmentName"
+                ? 35
+                : Math.max(22, header.length + 8);
+      });
+
+      worksheet.views = [{ state: "frozen", ySplit: 1 }];
+
+      // 10. Download Excel
+      const output = await workbook.xlsx.writeBuffer();
+
+      const blob = new Blob([output], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = "EmployeeSalaryStructure_Format.xlsx";
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+      }, 1000);
+
+      toast.success("Excel format downloaded successfully!");
+    } catch (error) {
+      console.error("Download format error:", error);
+      toast.error("Unable to download Excel format.");
+    } finally {
+      setIsDownloadingFormat(false);
+    }
+  };
+
+  const handleExcelUpload = async () => {
+    if (!uploadFile) {
+      toast.error("Please select an Excel file.");
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const response = await uploadEmployeeSalaryStructureExcelApi({
+        file: uploadFile,
+        createdBy: Number(user?.UserId) || CREATED_BY_ID,
+      });
+
+      if (response?.status !== 1 && response?.status !== true) {
+        throw new Error(response?.message || "Unable to upload Excel file.");
+      }
+
+      toast.success(response?.message || "Excel file uploaded successfully.");
+      setIsUploadModalOpen(false);
+      setUploadFile(null);
+
+      try {
+        const refreshedStructures =  await getEmployeeSalaryStructureBranchWise(
+            companyId,
+            String(branchId),
+            null,
+            user?.DepartmentId,
+            user?.RoleName
+          ); 
+        if (refreshedStructures?.status === 1 || refreshedStructures?.status === true) {
+          setSalaryStructures(
+            Array.isArray(refreshedStructures.data) ? refreshedStructures.data : [],
+          );
+        }
+      } catch (refreshError) {
+        console.error("Unable to refresh salary structures after upload:", refreshError);
+      }
+    } catch (error) {
+      console.error("Salary structure upload error:", error);
+      toast.error(
+        error.response?.data?.message ||
+          error.message ||
+          "Unable to upload Excel file.",
+      );
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+
+
 return (
   <div className="min-h-screen bg-slate-100 text-slate-800">
     <div className="mx-auto w-full ">
@@ -732,6 +1149,45 @@ return (
         onBack={() => window.history.back()}
         onSave={handleSave}
       /> */}
+      <header className="mb-3 flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-lg font-bold text-[#042e41]">
+            Employee Salary Structure
+          </h1>
+          <p className="mt-1 text-xs text-slate-500">
+            Configure employee salary components or bulk manage using Excel template
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={handleDownloadFormat}
+            disabled={isDownloadingFormat}
+            className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-[#042e41] shadow-sm transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isDownloadingFormat ? (
+              <>
+                <Loader2 size={17} className="animate-spin" />
+                Downloading Format...
+              </>
+            ) : (
+              <>
+                <Download size={17} />
+                Download Upload Format
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsUploadModalOpen(true)}
+            disabled={isUploading}
+            className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#042e41] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#06435c] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <Upload size={17} />
+            {isUploading ? "Uploading..." : "Upload Excel"}
+          </button>
+        </div>
+      </header>
 
       <main className="mb-2">
         <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-12">
@@ -996,6 +1452,111 @@ return (
         saving={saving}
       />
     </div>
+
+
+
+    <Modal
+        isOpen={isUploadModalOpen}
+        onClose={() => {
+          if (isUploading) return;
+          setIsUploadModalOpen(false);
+          setUploadFile(null);
+        }}
+        title="Upload Salary Structure"
+        subtitle="Select or drop an .xlsx file to upload employee salary structures."
+        maxWidth="max-w-xl"
+       >
+        <input
+          ref={uploadInputRef}
+          type="file"
+          accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          onChange={(event) => {
+            handleFileSelection(event.target.files?.[0]);
+            event.target.value = "";
+          }}
+          className="hidden"
+        />
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => uploadInputRef.current?.click()}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              uploadInputRef.current?.click();
+            }
+          }}
+          onDragOver={(event) => {
+            event.preventDefault();
+            setIsDragOver(true);
+          }}
+          onDragLeave={(event) => {
+            event.preventDefault();
+            setIsDragOver(false);
+          }}
+          onDrop={(event) => {
+            event.preventDefault();
+            setIsDragOver(false);
+            handleFileSelection(event.dataTransfer.files?.[0]);
+          }}
+          className={`flex min-h-48 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-5 py-8 text-center transition-colors ${
+            isDragOver
+              ? "border-[#042e41] bg-slate-100"
+              : "border-slate-300 bg-slate-50 hover:border-[#042e41]"
+          }`}
+        >
+          <UploadCloud className="mb-3 h-10 w-10 text-[#042e41]" />
+          <p className="text-sm font-semibold text-slate-700">
+            Drag and drop your Excel file here
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            or click to browse (.xlsx only)
+          </p>
+        </div>
+
+        {uploadFile && (
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2.5">
+            <div className="flex min-w-0 items-center gap-2">
+              <FileSpreadsheet className="h-5 w-5 shrink-0 text-emerald-700" />
+              <span className="truncate text-sm text-slate-700">
+                {uploadFile.name}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setUploadFile(null)}
+              disabled={isUploading}
+              aria-label="Remove selected file"
+              className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-red-600 disabled:opacity-50"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setIsUploadModalOpen(false);
+              setUploadFile(null);
+            }}
+            disabled={isUploading}
+            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={handleExcelUpload}
+            disabled={!uploadFile || isUploading}
+            className="inline-flex items-center gap-2 rounded-lg bg-[#042e41] px-4 py-2 text-sm font-medium text-white hover:bg-[#06435c] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Upload className="h-4 w-4" />
+            {isUploading ? "Uploading..." : "Upload"}
+          </button>
+        </div>
+      </Modal>
   </div>
 );
 }

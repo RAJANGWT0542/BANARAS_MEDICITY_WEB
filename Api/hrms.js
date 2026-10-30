@@ -1712,3 +1712,26 @@ export const UpdateEmployeeRoleByEmployeeId=async(payload)=>{
   const response = await axiosInstance.post(`AdminHr/UpdateEmployeeRole`,payload);
   return response?.data;
 }
+
+
+
+// slary structure upload excel
+
+export const uploadEmployeeSalaryStructureExcelApi = async (payload) => {
+  const formData = new FormData();
+
+  formData.append("file", payload.file);
+  formData.append("createdBy", payload.createdBy);
+
+  const response = await axiosInstance.post(
+    "EmployeeSalaryStructure/upload-excel",
+    formData,
+    {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }
+  );
+
+  return response.data;
+};
