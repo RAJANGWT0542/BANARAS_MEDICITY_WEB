@@ -468,7 +468,7 @@ const response = await getEmployeeSalaryStructureBranchWise(
             companyId,
             String(branchId),
             null,
-            user?.DepartmentId,
+            String(user?.DepartmentId),
             user?.RoleName
           );          const result = response;
         if (result?.status === 1 || result?.status === true) {
@@ -710,7 +710,7 @@ const response = await getEmployeeSalaryStructureBranchWise(
             companyId,
             String(branchId),
             null,
-            user?.DepartmentId,
+            String(user?.DepartmentId),
             user?.RoleName
           );        
             if (
@@ -1117,7 +1117,7 @@ const response = await getEmployeeSalaryStructureBranchWise(
             companyId,
             String(branchId),
             null,
-            user?.DepartmentId,
+            String(user?.DepartmentId),
             user?.RoleName
           ); 
         if (refreshedStructures?.status === 1 || refreshedStructures?.status === true) {

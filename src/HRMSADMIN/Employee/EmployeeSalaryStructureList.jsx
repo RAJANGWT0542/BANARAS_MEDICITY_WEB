@@ -52,7 +52,7 @@ function EmployeeSalaryStructureList() {
         companyId,
         branchId,
         selectedEmployee,
-        departmentId,
+        String(departmentId),
         roleName
       );
 

@@ -161,6 +161,15 @@ export const getAllBranchbyconpanyId = async (payload) => {
   }
 };
 
+// alias for allBranches
+export const allBranches = async (payload) => {
+  const body =
+    typeof payload === "object" && payload !== null
+      ? payload
+      : { companyId: payload };
+  return await getAllBranchbyconpanyId(body);
+};
+
 // get departments
 
 export const getDepartments = async (companyId, branchId) => {
@@ -178,6 +187,9 @@ export const getDepartments = async (companyId, branchId) => {
     throw error;
   }
 };
+
+// alias for allDepartments
+export const allDepartments = getDepartments;
 
 // designations by department id
 
@@ -331,7 +343,7 @@ export const getEmployeeSalaryStructureBranchWise = async (
   companyId,
   branchIds,
   employeeId = null,
-  departmentId = null,
+  departmentIds = null,
   roleName = null
 ) => {
   const response = await axiosInstance.get(
@@ -341,7 +353,7 @@ export const getEmployeeSalaryStructureBranchWise = async (
         CompanyId: companyId,
         BranchIds: branchIds,
         EmployeeId: employeeId,
-        DepartmentId: departmentId,
+        DepartmentId: departmentIds,
         RoleName: roleName
       },
     }
@@ -1733,5 +1745,16 @@ export const uploadEmployeeSalaryStructureExcelApi = async (payload) => {
     }
   );
 
+  return response.data;
+};
+
+
+// employee salary
+
+export const getSalaryListApi = async (params) => {
+  const response = await axiosInstance.get(
+    `EmployeeSalary/employee-salary-list`,
+    { params }
+  );
   return response.data;
 };
