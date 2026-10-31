@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getSalaryListApi } from '../../../../Api/hrms';
 import { useAuth } from '../../../../hook/AuthContext';
@@ -6,8 +6,10 @@ import { formatDate } from '../../../utils/dateUtils';
 import { FaDownload, FaUpload } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { Loader2, X, FileSpreadsheet } from 'lucide-react';
+import * as XLSX from 'xlsx';
 import DepartmentSelect from '../../../utils/DepartmentSelect';
-import { exportSalarySlipExcel } from './salarySlipExcel';
+import { exportSalarySlipExcel, uploadEmployeeSalaryExcelApi } from './salarySlipExcel';
+import SalaryExcelPreviewModal, { normalizeExcelRow } from './SalaryExcelPreviewModal';
 
 
 
@@ -166,6 +168,49 @@ function EmployeeSalarySlip({
     executeExport(modalDepartmentIds || null);
   };
 
+  // Import Excel States & Ref
+  const fileInputRef = useRef(null);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [importPreviewRows, setImportPreviewRows] = useState([]);
+  const [importFileName, setImportFileName] = useState('');
+  const [isParsingExcel, setIsParsingExcel] = useState(false);
+
+  const handleImportFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsParsingExcel(true);
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+      const firstSheetName = workbook.SheetNames[0];
+      if (!firstSheetName) {
+        throw new Error('The selected Excel file has no worksheets.');
+      }
+
+      const worksheet = workbook.Sheets[firstSheetName];
+      const rawRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+
+      if (!rawRows || rawRows.length === 0) {
+        throw new Error('The selected Excel file contains no data rows.');
+      }
+
+      const normalized = rawRows.map((r) => normalizeExcelRow(r));
+      setImportPreviewRows(normalized);
+      setImportFileName(file.name);
+      setIsImportModalOpen(true);
+      toast.info(`Loaded ${normalized.length} rows from "${file.name}" for preview.`);
+    } catch (parseErr) {
+      console.error('Error parsing Excel:', parseErr);
+      toast.error(parseErr.message || 'Failed to read the selected Excel file.');
+    } finally {
+      setIsParsingExcel(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
   if (isLoading) return <SkeletonView />;
   if (isError) {
     return (
@@ -219,10 +264,26 @@ function EmployeeSalarySlip({
               <FileSpreadsheet size={16} />
             </button>
           )}
-          <button className="py-2 px-4 addButton flex items-center justify-center gap-2">
-            <FaUpload size={14} />
-            <span>Import</span>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isParsingExcel}
+            className="py-2 px-4 addButton flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+          >
+            {isParsingExcel ? (
+              <Loader2 size={14} className="animate-spin" />
+            ) : (
+              <FaUpload size={14} />
+            )}
+            <span>{isParsingExcel ? 'Reading...' : 'Import'}</span>
           </button>
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleImportFileChange}
+            accept=".xlsx, .xls"
+            className="hidden"
+          />
         </div>
       </div>
 
@@ -574,6 +635,20 @@ function EmployeeSalarySlip({
           </div>
         </div>
       )}
+
+      {/* Standalone Import Excel Preview & Edit Modal (95% width, 95vh height, overflow-y-auto) */}
+      <SalaryExcelPreviewModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        initialRows={importPreviewRows}
+        fileName={importFileName}
+        onUploadSuccess={() => {
+          refetch();
+        }}
+        onFileReselect={() => {
+          fileInputRef.current?.click();
+        }}
+      />
     </div>
   );
 }

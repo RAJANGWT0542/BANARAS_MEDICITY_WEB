@@ -1,9 +1,83 @@
 import ExcelJS from 'exceljs';
+import * as XLSX from 'xlsx';
 import {
   allemployeesForAllocateLeaveApi,
   getAllEmployeeListApi,
   getEmployeeSalaryStructureBranchWise,
 } from '../../../../Api/hrms';
+
+/**
+ * Normalizes any date input (Excel serial number, Date, DD-MM-YYYY, etc.) to canonical YYYY-MM-DD.
+ */
+export const formatToYYYYMMDD = (val) => {
+  if (val === null || val === undefined || val === '') return '';
+
+  if (val instanceof Date) {
+    if (isNaN(val.getTime())) return '';
+    const y = val.getFullYear();
+    const m = String(val.getMonth() + 1).padStart(2, '0');
+    const d = String(val.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  const strVal = String(val).trim();
+  if (!strVal) return '';
+
+  // 1. Check Excel numeric serial number (e.g. 46327 or '46327' or float 46327.5)
+  if (
+    /^\d{4,6}(\.\d+)?$/.test(strVal) ||
+    (!isNaN(Number(strVal)) && Number(strVal) > 1000 && Number(strVal) < 100000)
+  ) {
+    const num = Number(strVal);
+    try {
+      if (XLSX?.SSF?.parse_date_code) {
+        const dateObj = XLSX.SSF.parse_date_code(num);
+        if (dateObj && dateObj.y && dateObj.m && dateObj.d) {
+          const y = dateObj.y;
+          const m = String(dateObj.m).padStart(2, '0');
+          const d = String(dateObj.d).padStart(2, '0');
+          return `${y}-${m}-${d}`;
+        }
+      }
+      const date = new Date(Math.round((num - 25569) * 86400 * 1000));
+      const utcYear = date.getUTCFullYear();
+      const utcMonth = String(date.getUTCMonth() + 1).padStart(2, '0');
+      const utcDay = String(date.getUTCDate()).padStart(2, '0');
+      if (utcYear >= 1990 && utcYear <= 2100) {
+        return `${utcYear}-${utcMonth}-${utcDay}`;
+      }
+    } catch {}
+  }
+
+  // 2. Already YYYY-MM-DD or YYYY/MM/DD or YYYY.MM.DD
+  const ymdMatch = strVal.match(/^(\d{4})[-/. ](\d{1,2})[-/. ](\d{1,2})/);
+  if (ymdMatch) {
+    const y = ymdMatch[1];
+    const m = String(ymdMatch[2]).padStart(2, '0');
+    const d = String(ymdMatch[3]).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  // 3. DD-MM-YYYY or DD/MM/YYYY or DD.MM.YYYY
+  const dmyMatch = strVal.match(/^(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{4})/);
+  if (dmyMatch) {
+    const d = String(dmyMatch[1]).padStart(2, '0');
+    const m = String(dmyMatch[2]).padStart(2, '0');
+    const y = dmyMatch[3];
+    return `${y}-${m}-${d}`;
+  }
+
+  // 4. ISO Date fallback
+  const parsed = new Date(strVal);
+  if (!isNaN(parsed.getTime())) {
+    const y = parsed.getFullYear();
+    const m = String(parsed.getMonth() + 1).padStart(2, '0');
+    const d = String(parsed.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  return strVal;
+};
 
 /**
  * Calculates default working days between two dates, excluding Sundays.
@@ -329,8 +403,8 @@ export const exportSalarySlipExcel = async ({
       EmployeeCode: emp.EmployeeCode,
       SalaryMonth: salaryMonth,
       SalaryYear: salaryYear,
-      SalaryPeriodStart: periodStart,
-      SalaryPeriodEnd: periodEnd,
+      SalaryPeriodStart: formatToYYYYMMDD(periodStart),
+      SalaryPeriodEnd: formatToYYYYMMDD(periodEnd),
       WorkingDays: wDays,
       PresentDays: pDays,
       PaidLeaveDays: plDays,
@@ -355,7 +429,7 @@ export const exportSalarySlipExcel = async ({
       NetSalary: net,
       PaymentStatus: slip?.PaymentStatus || 'Pending',
       PaymentDate: slip?.PaymentDate
-        ? String(slip.PaymentDate).slice(0, 10)
+        ? formatToYYYYMMDD(slip.PaymentDate)
         : '',
     };
   });
@@ -444,8 +518,11 @@ export const exportSalarySlipExcel = async ({
         right: { style: 'thin', color: { argb: 'FFE2E8F0' } },
       };
 
-      // Alignment: IDs/Codes/Dates/Status center; Names left; Numbers right
-      if ([1, 3, 4, 5, 6, 7, 30, 31].includes(colNumber)) {
+      // Alignment & formatting: yyyy-mm-dd date format so Excel displays and preserves YYYY-MM-DD
+      if ([6, 7, 31].includes(colNumber)) {
+        cell.numFmt = 'yyyy-mm-dd';
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      } else if ([1, 3, 4, 5, 30].includes(colNumber)) {
         cell.alignment = { vertical: 'middle', horizontal: 'center' };
       } else if (colNumber === 2) {
         cell.alignment = { vertical: 'middle', horizontal: 'left' };
@@ -489,5 +566,6 @@ export const exportSalarySlipExcel = async ({
   };
 };
 
+export { uploadEmployeeSalaryExcelApi, uploadSalaryExcelApi } from '../../../../Api/hrms';
 export default exportSalarySlipExcel;
 

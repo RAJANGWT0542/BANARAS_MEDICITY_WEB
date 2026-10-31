@@ -1758,3 +1758,34 @@ export const getSalaryListApi = async (params) => {
   );
   return response.data;
 };
+
+// upload employee salary excel
+export const uploadEmployeeSalaryExcelApi = async (formDataOrPayload) => {
+  let formData = formDataOrPayload;
+  if (!(formDataOrPayload instanceof FormData)) {
+    formData = new FormData();
+    formData.append("File", formDataOrPayload.file || formDataOrPayload.File);
+    formData.append(
+      "CreatedBy",
+      String(formDataOrPayload.createdBy || formDataOrPayload.CreatedBy || 1)
+    );
+    formData.append(
+      "ModifiedBy",
+      String(formDataOrPayload.modifiedBy || formDataOrPayload.ModifiedBy || 0)
+    );
+  }
+
+  const response = await axiosInstance.post(
+    "EmployeeSalary/upload-salary-excel",
+    formData,
+    {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }
+  );
+
+  return response.data;
+};
+
+export const uploadSalaryExcelApi = uploadEmployeeSalaryExcelApi;
