@@ -1,39 +1,81 @@
-import DashboardHeader from "./DashboardHeader";
-import WelcomeSection from "./WelcomeSection";
-import StatCards from "./StatCards";
+import DashboardHeader from './DashboardHeader';
+import WelcomeSection from './WelcomeSection';
+import StatCards from './StatCards';
 
-import DepartmentWiseStaff from "./DepartmentWiseStaff";
-import GenderRatio from "./GenderRatio";
-import EmploymentType from "./EmploymentType";
-import EmployeeStatus from "./EmployeeStatus";
+import DepartmentWiseStaff from './DepartmentWiseStaff';
+import GenderRatio from './GenderRatio';
+import EmploymentType from './EmploymentType';
+import EmployeeStatus from './EmployeeStatus';
 
-import PayrollSummary from "./PayrollSummary";
-import SalaryDistribution from "./SalaryDistribution";
-import UpcomingBirthdays from "./UpcomingBirthdays";
+import PayrollSummary from './PayrollSummary';
+import SalaryDistribution from './SalaryDistribution';
+import UpcomingBirthdays from './UpcomingBirthdays';
 
-import RecentJoinings from "./RecentJoinings";
-import RecentResignations from "./RecentResignations";
-import Announcements from "./Announcements";
+import RecentJoinings from './RecentJoinings';
+import RecentResignations from './RecentResignations';
+import Announcements from './Announcements';
 
-import TopEarners from "./TopEarners";
-import LeaveSummary from "./LeaveSummary";
-import QuickActions from "./QuickActions";
-import AdminDashboard from "../Home/AdminDashboard";
-import { useEffect } from "react";
+import TopEarners from './TopEarners';
+import LeaveSummary from './LeaveSummary';
+import QuickActions from './QuickActions';
+import AdminDashboard from '../Home/AdminDashboard';
+import { useEffect, useMemo } from 'react';
+import { useAuth } from '../../../hook/AuthContext';
 
 const Dashboard = () => {
+  const {
+    user,
+    assignedDepartments,
+    allAssignedDepartmentData,
+    assignedDeptsLoaded,
+    fetchAssignDepartmentApi,
+  } = useAuth();
 
-  useEffect(()=>{
-    window.scrollTo(0,0)
-  },[])
+  const roleName = user?.RoleName;
+  const isAdmin =
+    String(roleName || '')
+      .trim()
+      .toLowerCase() === 'admin';
 
-  
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
+  // Call fetchAssignDepartmentApi from authcontext for Admin
+  useEffect(() => {
+    if (user?.EmployeeId && isAdmin && !assignedDeptsLoaded) {
+      fetchAssignDepartmentApi(user.EmployeeId);
+    }
+  }, [user?.EmployeeId, isAdmin, assignedDeptsLoaded, fetchAssignDepartmentApi]);
 
+  // Multiple department IDs for Admin; null for Super Admin
+  const departmentIds = useMemo(() => {
+    if (!isAdmin) return null;
+
+    const list =
+      Array.isArray(assignedDepartments) && assignedDepartments.length > 0
+        ? assignedDepartments
+        : Array.isArray(allAssignedDepartmentData)
+          ? allAssignedDepartmentData.filter(
+              (item) =>
+                item.IsAssigned === true ||
+                item.IsAssigned === 1 ||
+                item.IsAssigned === 'true' ||
+                item.IsAssigned === '1'
+            )
+          : [];
+
+    const ids = list
+      .map((item) => item.DepartmentId)
+      .filter(Boolean)
+      .join(',');
+
+    return ids || null;
+  }, [isAdmin, assignedDepartments, allAssignedDepartmentData]);
 
   const handleQuickAction = (action) => {
     // Connect these actions to the appropriate routes or modals.
-    console.log("Selected quick action:", action);
+    console.log('Selected quick action:', action);
   };
 
   return (
@@ -41,38 +83,41 @@ const Dashboard = () => {
       {/* Main Dashboard Content */}
       <main className="mx-auto w-full max-w-[1920px] space-y-3 ">
         {/* Statistics */}
-        <StatCards />
+        <StatCards departmentIds={departmentIds} assignedDeptsLoaded={assignedDeptsLoaded} />
         {/* <AdminDashboard/> */}
         {/* Department and Employee Analytics */}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <DepartmentWiseStaff />
-          <GenderRatio />
-          <EmploymentType />
-          <EmployeeStatus />
+          <DepartmentWiseStaff
+            departmentIds={departmentIds}
+            assignedDeptsLoaded={assignedDeptsLoaded}
+          />
+          <GenderRatio departmentIds={departmentIds} />
+          <EmploymentType departmentIds={departmentIds} />
+          <EmployeeStatus departmentIds={departmentIds} />
         </div>
 
         {/* Payroll, Salary and Birthdays */}
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-12 ">
           <div className="xl:col-span-4">
-            <PayrollSummary />
+            <PayrollSummary departmentIds={departmentIds} />
           </div>
           <div className="xl:col-span-5">
-            <SalaryDistribution />
+            <SalaryDistribution departmentIds={departmentIds} />
           </div>
 
           <div className="xl:col-span-3">
-            <UpcomingBirthdays />
+            <UpcomingBirthdays departmentIds={departmentIds} />
           </div>
         </div>
 
         {/* Joinings, Resignations and Announcements */}
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-12 ">
           <div className="min-w-0 xl:col-span-4">
-            <RecentJoinings />
+            <RecentJoinings departmentIds={departmentIds} />
           </div>
 
           <div className="min-w-0 xl:col-span-4">
-            <RecentResignations />
+            <RecentResignations departmentIds={departmentIds} />
           </div>
 
           <div className="min-w-0 xl:col-span-4">
@@ -83,15 +128,15 @@ const Dashboard = () => {
         {/* Earners, Leave Summary and Quick Actions */}
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-12 items-stretch">
           <div className="min-w-0 xl:col-span-5 h-full">
-            <TopEarners />
+            <TopEarners departmentIds={departmentIds} />
           </div>
 
           <div className="min-w-0 xl:col-span-4 h-full">
-            <LeaveSummary />
+            <LeaveSummary departmentIds={departmentIds} />
           </div>
 
           <div className="min-w-0 xl:col-span-3 h-full">
-            <QuickActions onAction={handleQuickAction} />
+            <QuickActions departmentIds={departmentIds} onAction={handleQuickAction} />
           </div>
         </div>
       </main>

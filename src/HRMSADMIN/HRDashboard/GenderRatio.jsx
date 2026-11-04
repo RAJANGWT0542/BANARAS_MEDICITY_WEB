@@ -10,11 +10,11 @@ const GENDER_CONFIG = [
   { name: "Other", color: "#F59E0B" },
 ];
 
-const GenderRatio = () => {
+const GenderRatio = ({departmentIds}) => {
   const { user } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
-  const departmentId = user?.DepartmentId;
+  const departmentId = departmentIds;
   const roleName = user?.RoleName
 
   const {

@@ -5,13 +5,14 @@ import { allemployeesForAllocateLeaveApi, getDepartments, getEmployeeByDepartmen
 export const getEmployeesByBranchIds = createAsyncThunk(
   "adminHr/getEmployeesByBranchIds",
   async (
-    { branchIds, departmentId, roleName },
+    { branchIds, departmentIds, departmentId, roleName },
     { rejectWithValue }
   ) => {
     try {
+      const depts = departmentIds !== undefined ? departmentIds : (departmentId ?? null);
       return await allemployeesForAllocateLeaveApi(
         branchIds,
-        departmentId,
+        depts,
         roleName
       );
     } catch (error) {

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import SideBar from './SideBar';
 import TopNav from './TopNav';
 import Router from './Router/Router';
@@ -14,22 +14,67 @@ import {
 function MainHome() {
   const [isCollapsed, setIsCollapsed] = useState(window.innerWidth < 768);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
-  const { user, setAllEmployees } = useAuth();
+  const {
+    user,
+    setAllEmployees,
+    assignedDepartments,
+    allAssignedDepartmentData,
+    assignedDeptsLoaded,
+    fetchAssignDepartmentApi,
+  } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
   const departmentId = user?.DepartmentId;
   const roleName = user?.RoleName;
+  const isAdmin = String(roleName || '').trim().toLowerCase() === 'admin';
 
   const dispatch = useDispatch();
   const selectedDepartmentId = useSelector((state) => state.adminHr.selectedDepartmentId);
 
+  // For Admin: extract multiple comma-separated department IDs; for Super Admin / others: pass null
+  const departmentIds = useMemo(() => {
+    if (!isAdmin) return null;
+
+    const list =
+      Array.isArray(assignedDepartments) && assignedDepartments.length > 0
+        ? assignedDepartments
+        : Array.isArray(allAssignedDepartmentData)
+        ? allAssignedDepartmentData.filter(
+            (item) =>
+              item.IsAssigned === true ||
+              item.IsAssigned === 1 ||
+              item.IsAssigned === 'true' ||
+              item.IsAssigned === '1'
+          )
+        : [];
+
+    const ids = list
+      .map((item) => item.DepartmentId)
+      .filter(Boolean)
+      .join(',');
+
+    return ids || null;
+  }, [isAdmin, assignedDepartments, allAssignedDepartmentData]);
+
+  // Ensure assigned departments are fetched for Admin if not yet loaded
   useEffect(() => {
+    if (user?.EmployeeId && isAdmin && !assignedDeptsLoaded) {
+      fetchAssignDepartmentApi(user.EmployeeId);
+    }
+  }, [user?.EmployeeId, isAdmin, assignedDeptsLoaded, fetchAssignDepartmentApi]);
+
+  useEffect(() => {
+    // If Admin, wait until assigned departments have finished loading
+    if (isAdmin && !assignedDeptsLoaded) {
+      return;
+    }
+
     if (branchId) {
       dispatch(
         getEmployeesByBranchIds({
           branchIds: branchId,
-          departmentId,
-          roleName,
+          departmentIds: isAdmin ? departmentIds : null,
+          roleName: roleName || null,
         })
       );
     }
@@ -41,7 +86,16 @@ function MainHome() {
     if (selectedDepartmentId) {
       dispatch(getEmployeesByDepartmentId(selectedDepartmentId));
     }
-  }, [dispatch, branchId, companyId, departmentId, roleName, selectedDepartmentId]);
+  }, [
+    dispatch,
+    branchId,
+    companyId,
+    departmentIds,
+    roleName,
+    selectedDepartmentId,
+    isAdmin,
+    assignedDeptsLoaded,
+  ]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -58,20 +112,26 @@ function MainHome() {
   }, []);
 
   useEffect(() => {
-    getAllEmployeeBranchWise();
-  }, []);
+    if (isAdmin && !assignedDeptsLoaded) return;
+    if (branchId) {
+      getAllEmployeeBranchWise();
+    }
+  }, [branchId, companyId, departmentIds, roleName, isAdmin, assignedDeptsLoaded]);
 
   const getAllEmployeeBranchWise = async () => {
+    if (!branchId) return;
+    const targetDept = isAdmin ? (departmentIds ? String(departmentIds) : null) : null;
     const payload = {
       companyId: companyId,
       branchIds: String(branchId),
-      departmentId: departmentId,
+      departmentId: targetDept,
+      departmentIds: targetDept,
       roleName: roleName,
     };
     try {
       const response = await getAllEmployeeListApi(payload);
       console.log('list employee:', response);
-      if (response.status === 1) {
+      if (response?.status === 1) {
         setAllEmployees(response?.data);
       }
     } catch (error) {

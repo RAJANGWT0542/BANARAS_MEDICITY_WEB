@@ -13,7 +13,7 @@ import RecentAplliedLeave from './RecentAplliedLeave';
 function AdminDashboard() {
   const { user,refreshKey } = useAuth();
   const companyId = user?.CompanyId;
-  const branchId = user?.BranchId;
+  const branchId = 3
 
   const {
     data: dashboardData = null,
@@ -61,7 +61,7 @@ function AdminDashboard() {
             {/* Left */}
             <div>
               <p className="text-sm font-bold text-white/80 uppercase tracking-wide">
-                Total Employees
+                Total Employees 
               </p>
 
               <p className="mt-2 text-xl font-semibold leading-none">

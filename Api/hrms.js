@@ -44,9 +44,26 @@ export const getEmployeeDeatilsByEmployeeId = async (employeeId) => {
 
 export const getTodayEmployeeDetailsApi = async (payload) => {
   try {
+    const isSuperAdmin =
+      String(payload?.roleName || payload?.RoleName || '').trim().toLowerCase() === 'super admin';
+
+    const cleanPayload = {
+      ...payload,
+      departmentIds: isSuperAdmin
+        ? null
+        : payload?.departmentIds != null
+        ? String(payload.departmentIds)
+        : null,
+      departmentId: isSuperAdmin
+        ? null
+        : payload?.departmentId != null
+        ? String(payload.departmentId)
+        : null,
+    };
+
     const response = await axiosInstance.post(
       "AdminHr/GetAttendanceDashboard",
-      payload
+      cleanPayload
     );
     return response.data;
   } catch (error) {
@@ -129,9 +146,26 @@ export const getEmployeeBirthdayByYearApi = async (companyId, branchId,departmen
 
 export const getAllEmployeeListApi = async (payload) => {
   try {
+    const isSuperAdmin =
+      String(payload?.roleName || payload?.RoleName || '').trim().toLowerCase() === 'super admin';
+
+    const cleanPayload = {
+      ...payload,
+      departmentId: isSuperAdmin
+        ? null
+        : payload?.departmentId != null
+        ? String(payload.departmentId)
+        : null,
+      departmentIds: isSuperAdmin
+        ? null
+        : payload?.departmentIds != null
+        ? String(payload.departmentIds)
+        : null,
+    };
+
     const response = await axiosInstance.post(
       `AdminHr/GetEmployeesBranchWise`,
-      payload
+      cleanPayload
     );
     return response.data;
   } catch (error) {
@@ -367,15 +401,17 @@ export const getEmployeeSalaryStructureBranchWise = async (
 
 export const allemployeesForAllocateLeaveApi = async (
   branchIds,
-  departmentId,
+  departmentIds,
   roleName
 ) => {
   const params = new URLSearchParams();
 
-  params.append("branchIds", String(branchIds));
+  if (branchIds != null) {
+    params.append("BranchIds", String(branchIds));
+  }
 
-  if (departmentId != null) {
-    params.append("DepartmentId", String(departmentId));
+  if (departmentIds != null && departmentIds !== "") {
+    params.append("DepartmentIds", String(departmentIds));
   }
 
   if (roleName) {
@@ -661,10 +697,17 @@ export const updateBranchApi = async (payload) => {
 
 // get totalhead count 
 
-export const getTotalHeadCount=async( companyId,branchId,departmentId,roleName)=>{
-  const response=await axiosInstance.get(`duty-roster/department-employee-head-count?companyId=${companyId}&branchId=${branchId}&departmentId=${departmentId}&roleName=${roleName}`)
+export const getTotalHeadCount = async (companyId, branchId, departmentIds, roleName) => {
+  const isSuperAdmin =
+    String(roleName || '').trim().toLowerCase() === 'super admin';
+
+  const effectiveDeptIds = isSuperAdmin ? null : (departmentIds ?? null);
+
+  const response = await axiosInstance.get(
+    `duty-roster/department-employee-head-count?companyId=${companyId}&branchId=${branchId}&DepartmentIds=${effectiveDeptIds}&roleName=${roleName}`
+  );
   return response.data;
-}
+};
 
 // add department
 export const addDepartmentApi = async (payload) => {
@@ -728,16 +771,16 @@ export const updateDesignationApi = async (payload) => {
 // get gender and eployeetype stats
 
 export const getGenderEmployeeTypeApi=async(companyId,branchId,departmentId,roleName)=>{
-  const response = await axiosInstance.get(`Employee/gender-employment-summary?companyId=${companyId}&branchId=${branchId}&departmentId=${departmentId}&roleName=${roleName}`)
+  const response = await axiosInstance.get(`Employee/gender-employment-summary?companyId=${companyId}&branchId=${branchId}&departmentIds=${departmentId}&roleName=${roleName}`)
   return response.data;
 }
 
 
 // get employee stats
 
-export const getEmployeeStatsApi = async (companyId, branchId, fromDate, toDate,departmentId,roleName) => {
+export const getEmployeeStatsApi = async (companyId, branchId, fromDate, toDate,departmentIds,roleName) => {
     const response = await axiosInstance.get(
-        `AdminHr/employee-status-summary?companyId=${companyId}&branchId=${branchId}&fromDate=${fromDate}&toDate=${toDate}&departmentId=${departmentId}&roleName=${roleName}`
+        `AdminHr/employee-status-summary?companyId=${companyId}&branchId=${branchId}&fromDate=${fromDate}&toDate=${toDate}&departmentIds=${departmentIds}&roleName=${roleName}`
     );
     return response.data;
 };
@@ -1789,3 +1832,18 @@ export const uploadEmployeeSalaryExcelApi = async (formDataOrPayload) => {
 };
 
 export const uploadSalaryExcelApi = uploadEmployeeSalaryExcelApi;
+
+
+export const getAssignedDepartmentListApi=async(employeeId)=>{
+  const response = await axiosInstance.get(`AdminHr/check-department-assigned?EmployeeId=${employeeId}`);
+  return response?.data;
+}
+
+
+export const assignDepartmentApi = async (payload) => {
+  const response = await axiosInstance.post(
+    "AdminHr/assign-departments",
+    payload
+  );
+  return response?.data;
+};

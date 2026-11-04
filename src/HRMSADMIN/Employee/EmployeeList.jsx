@@ -19,17 +19,60 @@ import ActiveDeactiveEmployee from './ActiveDeactiveEmployee';
 import AdminAttendanceMarked from '../Dashboard/AdminAttendanceMarked';
 import { FaSyringe } from 'react-icons/fa';
 import EmployeeVaccineForm from './EmployeeVaccineForm';
-import { Camera, CameraOff, SettingsIcon } from 'lucide-react';
+import { Camera, CameraOff, ListOrderedIcon, SettingsIcon } from 'lucide-react';
 import { toast } from 'react-toastify';
 import EmployeeSettingRoleModal from './EmployeeSettingRoleModal';
+import AssignDepartment from './AssignDepartment';
 
 function EmployeeList() {
   const queryClient = useQueryClient();
-  const { user, globalSearch, refreshKey } = useAuth();
+  const {
+    user,
+    globalSearch,
+    refreshKey,
+    allAssignedDepartmentData,
+    assignedDepartments,
+    assignedDeptsLoaded,
+    fetchAssignDepartmentApi,
+  } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
-  const departmentId = user?.DepartmentId;
   const roleName = user?.RoleName;
+  const isAdmin = String(roleName || '').trim().toLowerCase() === 'admin';
+
+  // Calculate assigned department IDs with useMemo (null for Super Admin)
+  const departmentIds = useMemo(() => {
+    if (!isAdmin) return null;
+
+    const list =
+      Array.isArray(assignedDepartments) && assignedDepartments.length > 0
+        ? assignedDepartments
+        : Array.isArray(allAssignedDepartmentData)
+        ? allAssignedDepartmentData.filter(
+            (item) =>
+              item.IsAssigned === true ||
+              item.IsAssigned === 1 ||
+              item.IsAssigned === 'true' ||
+              item.IsAssigned === '1'
+          )
+        : [];
+
+    const ids = list
+      .map((item) => item.DepartmentId)
+      .filter(Boolean)
+      .join(',');
+
+    return ids || null;
+  }, [isAdmin, assignedDepartments, allAssignedDepartmentData]);
+
+  // Ensure assigned departments are fetched for Admin if not yet loaded
+  useEffect(() => {
+    if (user?.EmployeeId && isAdmin && !assignedDeptsLoaded) {
+      fetchAssignDepartmentApi(user.EmployeeId);
+    }
+  }, [user?.EmployeeId, isAdmin, assignedDeptsLoaded, fetchAssignDepartmentApi]);
+
+  console.log('departmentIds:', departmentIds);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -50,6 +93,7 @@ function EmployeeList() {
   const [selfieLoadingMap, setSelfieLoadingMap] = useState({});
   const [settingRoleModal, setSettingRoleModal] = useState(false);
   const [selectedEmployeeForRole, setSelectedEmployeeForRole] = useState(null);
+  const [assignDepartmentModal,setAssignDepartmentModal] = useState(false)
 
   // Map of EmployeeId -> percentage value (0 - 100)
   const [completionMap, setCompletionMap] = useState({});
@@ -85,6 +129,9 @@ function EmployeeList() {
 
   // ✅ FIX #1: removed duplicate allemployeeData useState
 
+  // Wait for assigned departments to be ready before querying for Admin users
+  const isQueryEnabled = !!user && (!isAdmin || assignedDeptsLoaded);
+
   // TanStack React Query for fetching employees list
   const {
     data: allemployeeData = [],
@@ -92,12 +139,14 @@ function EmployeeList() {
     isFetching,
     refetch,
   } = useQuery({
-    queryKey: ['employeeList', companyId, branchId, departmentId, roleName, refreshKey],
+    queryKey: ['employeeList', companyId, branchId, departmentIds, roleName, refreshKey],
     queryFn: async () => {
+      const targetDept = isAdmin ? (departmentIds ? String(departmentIds) : null) : null;
       const payload = {
         companyId: companyId,
         branchId: branchId,
-        departmentId: departmentId,
+        departmentId: targetDept,
+        departmentIds: targetDept,
         roleName: roleName,
       };
       const response = await getAllEmployeeListApi(payload);
@@ -107,11 +156,14 @@ function EmployeeList() {
       }
       return [];
     },
-    enabled: !!user,
+    enabled: isQueryEnabled,
   });
 
   // Helper to invalidate and refresh employees list
   const allEmployeesList = () => {
+    if (isAdmin && user?.EmployeeId) {
+      fetchAssignDepartmentApi(user.EmployeeId);
+    }
     queryClient.invalidateQueries({ queryKey: ['employeeList'] });
   };
 
@@ -386,7 +438,7 @@ function EmployeeList() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
         <div>
-          <h1 className="text-md font-bold text-gray-800 flex items-center gap-2">
+          <h1 className="text-md md:text-md font-bold text-gray-800 flex items-center gap-2">
             <FiUsers className="textColor" />
             Employee List
           </h1>
@@ -474,7 +526,7 @@ function EmployeeList() {
         </div>
       </div>
 
-      {isLoading ? (
+      {isLoading || (isAdmin && !assignedDeptsLoaded) ? (
         <GlobalLoader message="Loading employees..." />
       ) : currentItems.length === 0 ? (
         <div className="text-center py-16">
@@ -570,6 +622,18 @@ function EmployeeList() {
                                     className="text-[10px] text-yellow-500 flex items-center gap-2 after:content-['•'] after:text-yellow-500 last:after:hidden"
                                   >
                                     {vaccine?.VaccineName}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                            <div className="flex flex-row justify-between">
+                              <ul className="flex flex-row flex-wrap gap-2">
+                                {emp?.DepartmentList.map((dep, index) => (
+                                  <li
+                                    key={index}
+                                    className="text-[10px] text-green-500 flex items-center gap-2 after:content-['•'] after:text-green-700 last:after:hidden"
+                                  >
+                                    {dep?.DepartmentName}
                                   </li>
                                 ))}
                               </ul>
@@ -685,9 +749,19 @@ function EmployeeList() {
                               setSelectedEmployeeForRole(emp);
                             }}
                             className="addButton p-2"
-                          >
+                           >
                             <SettingsIcon size={16} />
                           </button>
+                          {/* {console.log(emp?.RoleName)} */}
+                          {emp?.RoleName==='Admin' && roleName==='Super Admin' &&<button
+                            onClick={() => {
+                              setAssignDepartmentModal(true);
+                              setSelectedEmployeeForRole(emp);
+                            }}
+                            className="addButton p-2"
+                           >
+                            <ListOrderedIcon size={16} />
+                          </button>}
                         </div>
                       </td>
                     </tr>
@@ -829,6 +903,21 @@ function EmployeeList() {
           employee={selectedEmployeeForRole}
           onClose={() => {
             (setSettingRoleModal(false), allEmployeesList());
+          }}
+          allemployeeData={allemployeeData}
+        />
+      </Modal>
+      <Modal
+        isOpen={assignDepartmentModal}
+        onClose={() => setAssignDepartmentModal(false)}
+        title="Assign Department"
+        maxWidth="max-w-4xl"
+        subtitle={`Emp Code: ${selectedEmployeeForRole?.EmployeeCode} • ${selectedEmployeeForRole?.EmployeeName}`}
+      >
+        <AssignDepartment
+          employee={selectedEmployeeForRole}
+          onClose={() => {
+            (setAssignDepartmentModal(false), allEmployeesList());
           }}
           allemployeeData={allemployeeData}
         />

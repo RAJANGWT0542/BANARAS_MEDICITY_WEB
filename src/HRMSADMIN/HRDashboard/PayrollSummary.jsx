@@ -10,7 +10,7 @@ const formatCurrency = (amount) => {
   return `₹ ${n.toLocaleString("en-IN")}`;
 };
 
-const PayrollSummary = () => {
+const PayrollSummary = ({departmentIds}) => {
   const { user } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;

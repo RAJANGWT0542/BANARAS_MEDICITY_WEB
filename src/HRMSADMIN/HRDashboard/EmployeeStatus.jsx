@@ -29,11 +29,11 @@ const STATUS_LABELS = {
   Inactive: "Inactive",
 };
 
-const EmployeeStatus = () => {
+const EmployeeStatus = ({departmentIds}) => {
   const { user } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
-  const departmentId = user?.DepartmentId;
+  const departmentId = departmentIds || user?.DepartmentId;
   const roleName = user?.RoleName;
 
   const today = getLocalDate();

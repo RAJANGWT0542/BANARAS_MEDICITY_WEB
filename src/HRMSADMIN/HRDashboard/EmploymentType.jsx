@@ -13,11 +13,11 @@ const TYPE_COLORS = {
 const getTypeColor = (type) =>
   TYPE_COLORS[type?.trim().toLowerCase()] || "#8B5CF6";
 
-const EmploymentType = () => {
+const EmploymentType = ({departmentIds}) => {
   const { user } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
-  const departmentId = user?.DepartmentId;
+  const departmentId = departmentIds;
   const roleName = user?.RoleName
 
   const {

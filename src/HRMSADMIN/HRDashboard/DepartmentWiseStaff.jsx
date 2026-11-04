@@ -1,23 +1,95 @@
-import React from "react";
+import React, { useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getTotalHeadCount } from "../../../Api/hrms";
 import { useAuth } from "../../../hook/AuthContext";
 
-const DepartmentWiseStaff = () => {
-  const { user } = useAuth();
+const DepartmentWiseStaff = ({
+  departmentIds: propDepartmentIds,
+  assignedDeptsLoaded: propAssignedDeptsLoaded,
+}) => {
+  const {
+    user,
+    refreshKey,
+    assignedDepartments,
+    allAssignedDepartmentData,
+    assignedDeptsLoaded: authAssignedDeptsLoaded,
+    fetchAssignDepartmentApi,
+  } = useAuth();
+
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
-  const departmentId = user?.DepartmentId;
   const roleName = user?.RoleName;
+  const isAdmin = String(roleName || "").trim().toLowerCase() === "admin";
+
+  const assignedDeptsLoaded =
+    propAssignedDeptsLoaded !== undefined
+      ? propAssignedDeptsLoaded
+      : authAssignedDeptsLoaded;
+
+  // Use passed prop or fallback to AuthContext assigned departments (null for Super Admin)
+  const departmentIds = useMemo(() => {
+    if (propDepartmentIds !== undefined) {
+      return propDepartmentIds;
+    }
+    if (!isAdmin) return null;
+
+    const list =
+      Array.isArray(assignedDepartments) && assignedDepartments.length > 0
+        ? assignedDepartments
+        : Array.isArray(allAssignedDepartmentData)
+        ? allAssignedDepartmentData.filter(
+            (item) =>
+              item.IsAssigned === true ||
+              item.IsAssigned === 1 ||
+              item.IsAssigned === "true" ||
+              item.IsAssigned === "1"
+          )
+        : [];
+
+    const ids = list
+      .map((item) => item.DepartmentId)
+      .filter(Boolean)
+      .join(",");
+
+    return ids || null;
+  }, [propDepartmentIds, isAdmin, assignedDepartments, allAssignedDepartmentData]);
+
+  // Ensure assigned departments are fetched for Admin if loaded directly
+  useEffect(() => {
+    if (user?.EmployeeId && isAdmin && !assignedDeptsLoaded && fetchAssignDepartmentApi) {
+      fetchAssignDepartmentApi(user.EmployeeId);
+    }
+  }, [user?.EmployeeId, isAdmin, assignedDeptsLoaded, fetchAssignDepartmentApi]);
+
+  const isQueryEnabled =
+    !!(companyId && branchId) && (!isAdmin || assignedDeptsLoaded);
 
   const {
     data: departments = [],
     isLoading: loading,
     error: queryError,
   } = useQuery({
-    queryKey: ['departmentWiseStaff', companyId, branchId],
+    queryKey: [
+      "departmentWiseStaff",
+      companyId,
+      branchId,
+      departmentIds,
+      roleName,
+      refreshKey,
+    ],
     queryFn: async () => {
-      const response = await getTotalHeadCount(companyId, branchId,departmentId,roleName);
+      const targetDeptIds = isAdmin
+        ? departmentIds
+          ? String(departmentIds)
+          : null
+        : null;
+
+      const response = await getTotalHeadCount(
+        companyId,
+        branchId,
+        targetDeptIds,
+        roleName || null
+      );
       console.log("api data:", response);
       if (response?.status === 1) {
         return (response?.data || []).map((dept) => ({
@@ -30,7 +102,7 @@ const DepartmentWiseStaff = () => {
       }
       return [];
     },
-    enabled: !!(companyId && branchId),
+    enabled: isQueryEnabled,
   });
 
   const error = queryError ? "Failed to load department data." : null;

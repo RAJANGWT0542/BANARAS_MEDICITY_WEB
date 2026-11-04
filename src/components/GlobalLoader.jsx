@@ -26,7 +26,7 @@ function GlobalLoader({
   return (
     <div
       className={`
-        ${fullScreen ? 'min-h-screen' : 'min-h-40'} 
+        ${fullScreen ? 'min-h-20' : 'min-h-40'} 
         flex items-center justify-center 
         ${className}
         bg-transparent
