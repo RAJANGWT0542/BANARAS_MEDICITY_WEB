@@ -123,16 +123,26 @@ function MainHome() {
     const targetDept = isAdmin ? (departmentIds ? String(departmentIds) : null) : null;
     const payload = {
       companyId: companyId,
+      branchId: branchId,
       branchIds: String(branchId),
       departmentId: targetDept,
       departmentIds: targetDept,
       roleName: roleName,
+      pageNumber: 1,
+      pageSize: 100,
     };
     try {
       const response = await getAllEmployeeListApi(payload);
       console.log('list employee:', response);
       if (response?.status === 1) {
-        setAllEmployees(response?.data);
+        const list = Array.isArray(response.data)
+          ? response.data
+          : Array.isArray(response.data?.employees)
+          ? response.data.employees
+          : Array.isArray(response.data?.list)
+          ? response.data.list
+          : [];
+        setAllEmployees(list);
       }
     } catch (error) {
       console.log('employees get error:', error);

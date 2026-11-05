@@ -151,6 +151,18 @@ export const getAllEmployeeListApi = async (payload) => {
 
     const cleanPayload = {
       ...payload,
+      branchId: payload?.branchId,
+      branchIds:
+        payload?.branchIds ??
+        (payload?.branchId != null ? String(payload.branchId) : null),
+      pageNumber:
+        payload?.pageNumber != null && Number(payload.pageNumber) > 0
+          ? Number(payload.pageNumber)
+          : 1,
+      pageSize:
+        payload?.pageSize != null && Number(payload.pageSize) > 0
+          ? Math.min(100, Number(payload.pageSize))
+          : 50,
       departmentId: isSuperAdmin
         ? null
         : payload?.departmentId != null

@@ -139,20 +139,110 @@ function EmployeeList() {
     isFetching,
     refetch,
   } = useQuery({
-    queryKey: ['employeeList', companyId, branchId, departmentIds, roleName, refreshKey],
-    queryFn: async () => {
-      const targetDept = isAdmin ? (departmentIds ? String(departmentIds) : null) : null;
+    queryKey: [
+      'employeeList',
+      companyId,
+      branchId,
+      departmentIds,
+      roleName,
+      itemsPerPage,
+      currentPage,
+      refreshKey,
+    ],
+    queryFn: async ({ queryKey }) => {
+      const [
+        _key,
+        _companyId,
+        _branchId,
+        _deptIds,
+        _role,
+        queryItemsPerPage,
+        queryCurrentPage,
+      ] = queryKey;
+
+      const targetDept = isAdmin ? (_deptIds ? String(_deptIds) : null) : null;
+      const currentPageNum = Math.max(1, Number(queryCurrentPage) || 1);
+      const pageSizeNum = Math.min(100, Math.max(1, Number(queryItemsPerPage) || 50));
+
       const payload = {
-        companyId: companyId,
-        branchId: branchId,
+        companyId: _companyId,
+        branchId: _branchId,
+        branchIds: _branchId != null ? String(_branchId) : null,
         departmentId: targetDept,
         departmentIds: targetDept,
-        roleName: roleName,
+        roleName: _role,
+        pageNumber: currentPageNum,
+        pageSize: pageSizeNum,
       };
+
       const response = await getAllEmployeeListApi(payload);
       console.log('Employee Response:', response);
       if (response?.status === 1 || response?.status === '1') {
-        return response?.data || [];
+        let list = [];
+        if (Array.isArray(response.data)) {
+          list = response.data;
+        } else if (Array.isArray(response.data?.employees)) {
+          list = response.data.employees;
+        } else if (Array.isArray(response.data?.list)) {
+          list = response.data.list;
+        } else if (Array.isArray(response.data?.data)) {
+          list = response.data.data;
+        } else if (Array.isArray(response.data?.records)) {
+          list = response.data.records;
+        } else if (Array.isArray(response)) {
+          list = response;
+        }
+
+        const paginationObj =
+          response?.pagination ??
+          response?.Pagination ??
+          response?.data?.pagination ??
+          response?.data?.Pagination ??
+          response?.paginationInfo ??
+          response?.PaginationInfo ??
+          (Array.isArray(response?.data) &&
+          response.data.length > 0 &&
+          response.data[0]?.TotalRecords != null
+            ? response.data[0]
+            : null);
+
+        const totalRecords =
+          paginationObj?.TotalRecords ??
+          paginationObj?.totalRecords ??
+          response?.TotalRecords ??
+          response?.totalRecords ??
+          response?.TotalCount ??
+          response?.totalCount ??
+          response?.data?.TotalRecords ??
+          response?.data?.totalRecords ??
+          response?.data?.TotalCount ??
+          response?.data?.totalCount ??
+          (Array.isArray(list) && list.length > 0
+            ? (list[0]?.TotalRecords ??
+               list[0]?.totalRecords ??
+               list[0]?.TotalCount ??
+               list[0]?.totalCount)
+            : undefined);
+
+        const totalPages =
+          paginationObj?.TotalPages ??
+          paginationObj?.totalPages ??
+          response?.TotalPages ??
+          response?.totalPages ??
+          response?.data?.TotalPages ??
+          response?.data?.totalPages ??
+          (totalRecords != null ? Math.ceil(Number(totalRecords) / pageSizeNum) : undefined);
+
+        if (totalRecords !== undefined && totalRecords !== null && !isNaN(Number(totalRecords))) {
+          list.totalRecords = Number(totalRecords);
+          list.totalCount = Number(totalRecords);
+        }
+
+        if (totalPages !== undefined && totalPages !== null && !isNaN(Number(totalPages))) {
+          list.totalPages = Number(totalPages);
+        }
+
+        return list;
       }
       return [];
     },
@@ -285,12 +375,53 @@ function EmployeeList() {
     setSelectedEmployee(emp);
   };
 
-  // Pagination calculations
-  const totalPages = Math.max(1, Math.ceil(filteredData.length / itemsPerPage));
+  // Extract server total count and pages from API response (SP section 7)
+  const totalServerRecords =
+    allemployeeData?.totalRecords ??
+    allemployeeData?.totalCount ??
+    (Array.isArray(allemployeeData) && allemployeeData[0]?.TotalRecords != null
+      ? Number(allemployeeData[0]?.TotalRecords)
+      : Array.isArray(allemployeeData) && allemployeeData[0]?.TotalCount != null
+      ? Number(allemployeeData[0]?.TotalCount)
+      : null);
+
+  const serverTotalPages =
+    allemployeeData?.totalPages ??
+    (totalServerRecords != null
+      ? Math.max(1, Math.ceil(totalServerRecords / itemsPerPage))
+      : null);
+
+  const hasActiveFilters = Boolean(
+    (globalSearch || searchTerm || '').trim() ||
+      selectedStatus !== 'All' ||
+      selectedDepartment !== 'All' ||
+      selectedRole !== 'All'
+  );
+
+  const totalItems =
+    hasActiveFilters || totalServerRecords == null || totalServerRecords <= 0
+      ? filteredData.length
+      : totalServerRecords;
+
+  // Pagination calculations (SP section 7)
+  const totalPages =
+    !hasActiveFilters && serverTotalPages && serverTotalPages > 0
+      ? serverTotalPages
+      : Math.max(1, Math.ceil(totalItems / itemsPerPage));
+
   const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
-  const indexOfLastItem = safeCurrentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
+
+  // If server already returned a paginated page (number of records <= itemsPerPage),
+  // use filteredData directly so we don't slice an already-sliced server page.
+  // Otherwise, perform client-side slicing.
+  const currentItems = useMemo(() => {
+    if (filteredData.length <= itemsPerPage) {
+      return filteredData;
+    }
+    const indexOfLastItem = safeCurrentPage * itemsPerPage;
+    const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+    return filteredData.slice(indexOfFirstItem, indexOfLastItem);
+  }, [filteredData, safeCurrentPage, itemsPerPage]);
 
   // Load profile completion for visible items on the current page
   useEffect(() => {
@@ -351,15 +482,22 @@ function EmployeeList() {
   }, [currentItems]);
 
   const paginate = (pageNumber) => {
-    if (pageNumber >= 1 && pageNumber <= totalPages) {
-      setCurrentPage(pageNumber);
+    const page = Number(pageNumber);
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page);
     }
   };
 
   const handlePageSizeChange = (newSize) => {
-    setItemsPerPage(newSize);
+    const size = Number(newSize) || 10;
+    setItemsPerPage(size);
     setCurrentPage(1);
   };
+
+  // Reset to page 1 whenever client filters or search terms change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, selectedStatus, selectedDepartment, selectedRole, globalSearch]);
 
   const clearFilters = () => {
     setSearchTerm('');
@@ -405,8 +543,8 @@ function EmployeeList() {
             }`
         );
 
-        // ✅ FIX #2 & #3: update React Query cache (filteredData recomputes via useMemo)
-        queryClient.setQueryData(['employeeList', companyId, branchId, refreshKey], (old = []) =>
+        // ✅ FIX #2 & #3: update React Query cache across any matching employeeList query
+        queryClient.setQueriesData({ queryKey: ['employeeList'] }, (old = []) =>
           Array.isArray(old)
             ? old.map((item) =>
                 item.EmployeeId === employeeId ? { ...item, AllowSelfie: newStatus } : item
@@ -775,11 +913,11 @@ function EmployeeList() {
           <Pagination
             currentPage={safeCurrentPage}
             totalPages={totalPages}
-            totalItems={filteredData.length}
+            totalItems={totalItems}
             itemsPerPage={itemsPerPage}
             onPageChange={paginate}
             onPageSizeChange={handlePageSizeChange}
-            pageSizeOptions={[10, 25, 50, 100, 250]}
+            pageSizeOptions={[10, 25, 50, 100]}
             itemLabel="employees"
           />
         </>
