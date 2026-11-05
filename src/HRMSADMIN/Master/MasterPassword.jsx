@@ -11,21 +11,14 @@ import Modal from '../../components/Modal';
 import { ShieldCheck, UsersRound } from 'lucide-react';
 
 /* ---------- Reusable password input with show/hide ---------- */
-
-const PasswordInput = ({
-  id,
-  value,
-  onChange,
-  placeholder,
-  maxLength = 20,
-}) => {
+const PasswordInput = ({ id, value, onChange, placeholder, maxLength = 20 }) => {
   const [visible, setVisible] = useState(false);
 
   return (
     <div className="relative w-full">
       <input
         id={id}
-        type={visible ? "text" : "password"}
+        type={visible ? 'text' : 'password'}
         placeholder={placeholder}
         className="
           w-full h-11
@@ -41,12 +34,11 @@ const PasswordInput = ({
           focus:border-[#042E41]
           focus:ring-2 focus:ring-[#042E41]/15
         "
-        value={value || ""}
+        value={value || ''}
         onChange={onChange}
         maxLength={maxLength}
         autoComplete="new-password"
       />
-
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
@@ -59,14 +51,22 @@ const PasswordInput = ({
           transition-colors duration-200
         "
         tabIndex={-1}
-        aria-label={visible ? "Hide password" : "Show password"}
+        aria-label={visible ? 'Hide password' : 'Show password'}
       >
-        {visible ? "🙈" : "👁️"}
+        {visible ? '🙈' : '👁️'}
       </button>
     </div>
   );
 };
 
+/* ---------- Safe array helper (defensive) ---------- */
+const toArray = (v) => {
+  if (Array.isArray(v)) return v;
+  if (v && Array.isArray(v.data)) return v.data;
+  if (v && Array.isArray(v.employees)) return v.employees;
+  if (v && Array.isArray(v.result)) return v.result;
+  return [];
+};
 
 /* ================================================================ */
 function MasterPassword() {
@@ -74,7 +74,6 @@ function MasterPassword() {
 
   const [password, setPassword] = useState('');
   const [confirmMasterPassword, setConfirmMasterPassword] = useState('');
-
   const [loading, setLoading] = useState(false);
 
   const [employeePassword, setEmployeePassword] = useState('');
@@ -98,18 +97,21 @@ function MasterPassword() {
     };
     try {
       const res = await getAllEmployeeListApi(payload);
-      setAllEmployeeList(res?.data || []);
+      // ✅ guarantees an array regardless of API shape
+      setAllEmployeeList(toArray(res?.data ?? res));
     } catch (error) {
       console.error('Error fetching employee list:', error);
+      setAllEmployeeList([]); // ✅ never leave it undefined
       toast.error('Failed to load employee list');
     }
   };
 
-  /* ---------- Filtered employees based on search ---------- */
+  /* ---------- Filtered employees — ALWAYS an array ---------- */
   const filteredEmployees = useMemo(() => {
+    const list = Array.isArray(allEmployeeList) ? allEmployeeList : []; // ✅ safety net
     const q = searchTerm.trim().toLowerCase();
-    if (!q) return allEmployeeList;
-    return allEmployeeList.filter((emp) => {
+    if (!q) return list;
+    return list.filter((emp) => {
       const name = String(emp?.EmployeeName || '').toLowerCase();
       const code = String(emp?.EmployeeCode || '').toLowerCase();
       return name.includes(q) || code.includes(q);
@@ -121,47 +123,37 @@ function MasterPassword() {
     filteredEmployees.length > 0 &&
     filteredEmployees.every((emp) => selectedEmployeeIds.includes(emp?.EmployeeId));
 
-const handleUpdatePasswordApi = async () => {
-  if (!password || !confirmMasterPassword) {
-    return toast.error('Please fill all the fields');
-  }
-
-  if (password.length < 6) {
-    return toast.error('Password must be at least 6 characters long');
-  }
-
-  if (password !== confirmMasterPassword) {
-    return toast.error('Password and Confirm Password do not match');
-  }
-
-  setLoading(true);
-
-  const payload = {
-    password,
-    createdBy: user?.UserId,
-  };
-
-  try {
-    const res = await saveUpadteMasterPasswordApi(payload);
-
-    console.log('Master password response:', res);
-
-    if (res?.Success) {
-      toast.success(res?.Message || 'Master Password Updated');
-      setPassword('');
-      setConfirmMasterPassword('');
-    } else {
-      toast.error(res?.Message || 'Master Password Not Updated');
+  /* ---------- Master password update ---------- */
+  const handleUpdatePasswordApi = async () => {
+    if (!password || !confirmMasterPassword) {
+      return toast.error('Please fill all the fields');
     }
-  } catch (error) {
-    console.error('Master password error:', error);
-    toast.error('Master Password Not Updated');
-  } finally {
-    setLoading(false);
-  }
-};
+    if (password.length < 6) {
+      return toast.error('Password must be at least 6 characters long');
+    }
+    if (password !== confirmMasterPassword) {
+      return toast.error('Password and Confirm Password do not match');
+    }
 
+    setLoading(true);
+    const payload = { password, createdBy: user?.UserId };
 
+    try {
+      const res = await saveUpadteMasterPasswordApi(payload);
+      if (res?.Success) {
+        toast.success(res?.Message || 'Master Password Updated');
+        setPassword('');
+        setConfirmMasterPassword('');
+      } else {
+        toast.error(res?.Message || 'Master Password Not Updated');
+      }
+    } catch (error) {
+      console.error('Master password error:', error);
+      toast.error('Master Password Not Updated');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   /* ---------- Employee checkbox toggle ---------- */
   const handleEmployeeCheckbox = (employeeId, checked) => {
@@ -173,14 +165,11 @@ const handleUpdatePasswordApi = async () => {
   /* ---------- Select All / Deselect All (respects filter) ---------- */
   const handleSelectAllToggle = () => {
     const filteredIds = filteredEmployees.map((e) => e?.EmployeeId);
-
     if (allFilteredSelected) {
-      // Deselect only the currently filtered ones
       setSelectedEmployeeIds((prev) =>
         prev.filter((id) => !filteredIds.includes(id))
       );
     } else {
-      // Select all filtered ones (merge without duplicates)
       setSelectedEmployeeIds((prev) => {
         const merged = new Set([...prev, ...filteredIds]);
         return Array.from(merged);
@@ -232,8 +221,6 @@ const handleUpdatePasswordApi = async () => {
 
     try {
       const res = await saveEmployeePasswordApi(payload);
-      console.log('Employee password response:', res);
-
       if (res?.Success) {
         toast.success(res?.Message || 'Employee Password Updated');
         setEmployeePassword('');
@@ -254,20 +241,23 @@ const handleUpdatePasswordApi = async () => {
 
   /* ================================================================ */
   return (
-    <div className="flex w-full items-center justify-center gap-40 flex-wrap">
+    <div className="flex w-full items-center justify-center gap-10 lg:gap-40 flex-wrap">
       {/* ---------- MASTER PASSWORD CARD ---------- */}
-     <div className="w-[450px] min-h-[350px] p-8 rounded-xl border border-black flex flex-col">
-      
-
-      <div className='flex flex-col items-center'>
-
-          <ShieldCheck
-            size={32}
-            strokeWidth={2}
-            className="text-[#042E41] mb-3"
-          />
-
-      </div>
+      <div
+        className="
+          w-[450px] max-w-full min-h-[350px] p-8
+          rounded-xl bg-white
+          border border-slate-200
+          shadow-[0_1px_2px_rgba(15,23,42,0.04)]
+          transition-all duration-200
+          hover:border-[#042E41]/30
+          hover:shadow-[0_6px_20px_-8px_rgba(4,46,65,0.25)]
+          flex flex-col
+        "
+      >
+        <div className="flex flex-col items-center">
+          <ShieldCheck size={32} strokeWidth={2} className="text-[#042E41] mb-3" />
+        </div>
 
         <h2 className="text-center text-2xl font-semibold mb-2 textColor">
           Master Access Required
@@ -287,16 +277,16 @@ const handleUpdatePasswordApi = async () => {
           />
         </div>
 
-              <div className="mb-4">
-        <label className="block mb-1">Confirm Password</label>
-        <PasswordInput
-          id="master-confirm-password"
-          value={confirmMasterPassword}
-          onChange={(e) => setConfirmMasterPassword(e.target.value)}
-          placeholder="Confirm Master Password"
-          maxLength={20}
-        />
-      </div>
+        <div className="mb-4">
+          <label className="block mb-1">Confirm Password</label>
+          <PasswordInput
+            id="master-confirm-password"
+            value={confirmMasterPassword}
+            onChange={(e) => setConfirmMasterPassword(e.target.value)}
+            placeholder="Confirm Master Password"
+            maxLength={20}
+          />
+        </div>
 
         <button
           disabled={loading}
@@ -309,16 +299,21 @@ const handleUpdatePasswordApi = async () => {
       </div>
 
       {/* ---------- EMPLOYEE PASSWORD CARD ---------- */}
-      <div className="w-[450px] min-h-[350px] p-8 rounded-xl border border-black flex flex-col">
-
-         <div className="flex flex-col items-center">
-              <UsersRound
-            size={32}
-            strokeWidth={2}
-            className="text-[#042E41] mb-3"
-          />
-          </div>
-
+      <div
+        className="
+          w-[450px] max-w-full min-h-[350px] p-8
+          rounded-xl bg-white
+          border border-slate-200
+          shadow-[0_1px_2px_rgba(15,23,42,0.04)]
+          transition-all duration-200
+          hover:border-[#042E41]/30
+          hover:shadow-[0_6px_20px_-8px_rgba(4,46,65,0.25)]
+          flex flex-col
+        "
+      >
+        <div className="flex flex-col items-center">
+          <UsersRound size={32} strokeWidth={2} className="text-[#042E41] mb-3" />
+        </div>
 
         <h2 className="text-center text-2xl font-semibold mb-2 textColor">
           Set password for All Employees
@@ -327,7 +322,12 @@ const handleUpdatePasswordApi = async () => {
           Set password for All Employees for download salary slip
         </p>
 
-        <form onSubmit={(e) => { e.preventDefault(); handleOpenEmployeeModal(); }}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleOpenEmployeeModal();
+          }}
+        >
           <div className="mb-4">
             <label className="block mb-1">Password</label>
             <PasswordInput
@@ -348,11 +348,7 @@ const handleUpdatePasswordApi = async () => {
             />
           </div>
 
-          <button
-            type="submit"
-            className="w-full addButton py-2"
-            disabled={loading}
-          >
+          <button type="submit" className="w-full addButton py-2" disabled={loading}>
             Next
           </button>
         </form>
@@ -401,34 +397,46 @@ const handleUpdatePasswordApi = async () => {
           </div>
 
           {/* ---------- EMPLOYEE LIST ---------- */}
-          <div className="max-h-[360px] overflow-y-auto border rounded-md">
+          <div className="max-h-[360px] overflow-y-auto rounded-lg border border-slate-200 bg-white">
             {filteredEmployees.length === 0 ? (
               <p className="text-center text-gray-500 py-6 text-sm">
                 No employees match your search.
               </p>
             ) : (
-              filteredEmployees.map((item) => (
-                <label
-                  key={item?.EmployeeId}
-                  className="flex items-center justify-between py-2 px-3 border-b cursor-pointer hover:bg-gray-50"
-                >
-                  <div className="flex flex-col">
-                    <span className="text-sm font-medium">{item?.EmployeeName}</span>
-                    {item?.EmployeeCode && (
-                      <span className="text-[10px] text-gray-400">
-                        Code: {item.EmployeeCode}
+              filteredEmployees.map((item, index) => {
+                const id = item?.EmployeeId ?? `emp-${index}`;
+                const checked = selectedEmployeeIds.includes(item?.EmployeeId);
+                return (
+                  <label
+                    key={id}
+                    className={[
+                      'flex items-center justify-between py-2.5 px-3 cursor-pointer',
+                      'border-b border-slate-100 last:border-b-0',
+                      'transition-colors duration-150',
+                      checked ? 'bg-[#042E41]/5' : 'hover:bg-slate-50',
+                    ].join(' ')}
+                  >
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-sm font-medium text-slate-800 truncate">
+                        {item?.EmployeeName || 'Unnamed'}
                       </span>
-                    )}
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={selectedEmployeeIds.includes(item?.EmployeeId)}
-                    onChange={(e) =>
-                      handleEmployeeCheckbox(item?.EmployeeId, e.target.checked)
-                    }
-                  />
-                </label>
-              ))
+                      {item?.EmployeeCode && (
+                        <span className="text-[10px] text-gray-400">
+                          Code: {item.EmployeeCode}
+                        </span>
+                      )}
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) =>
+                        handleEmployeeCheckbox(item?.EmployeeId, e.target.checked)
+                      }
+                      className="accent-[#042E41]"
+                    />
+                  </label>
+                );
+              })
             )}
           </div>
 
