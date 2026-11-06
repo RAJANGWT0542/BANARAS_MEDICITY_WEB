@@ -149,6 +149,7 @@ body::-webkit-scrollbar {
   border-radius: 10px;
   font-size: 14px;
   color: white;
+  transition: all 0.3s ease-in-out;
 }
 
 .cancelButton:hover {
@@ -158,6 +159,7 @@ body::-webkit-scrollbar {
   cursor: pointer;
   border-radius: 10px;
 }
+
 
 .empName {
   text-transform: capitalize;

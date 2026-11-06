@@ -6,6 +6,7 @@ import {
   getAllEmployeeListApi,
   getEmployeeDeatilsByEmployeeId,
   getAllRoles,
+  getDepartments,
 } from '../../../Api/hrms';
 import { calculateProfileCompletion } from '../../utils/employeeUtils';
 import CircularProfileProgress from './CircularProfileProgress';
@@ -24,6 +25,20 @@ import { toast } from 'react-toastify';
 import EmployeeSettingRoleModal from './EmployeeSettingRoleModal';
 import AssignDepartment from './AssignDepartment';
 
+// Helper to safely parse JSON array fields from SP (DepartmentList, Vaccinations)
+const parseJsonArray = (val) => {
+  if (Array.isArray(val)) return val;
+  if (typeof val === 'string' && val.trim()) {
+    try {
+      const parsed = JSON.parse(val);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+};
+
 function EmployeeList() {
   const queryClient = useQueryClient();
   const {
@@ -34,14 +49,16 @@ function EmployeeList() {
     assignedDepartments,
     assignedDeptsLoaded,
     fetchAssignDepartmentApi,
+    selectedDepartment: navSelectedDepartment,
+    setSelectedDepartment: setNavSelectedDepartment,
   } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
   const roleName = user?.RoleName;
   const isAdmin = String(roleName || '').trim().toLowerCase() === 'admin';
 
-  // Calculate assigned department IDs with useMemo (null for Super Admin)
-  const departmentIds = useMemo(() => {
+  // Calculate assigned department IDs for Admin
+  const assignedDepartmentIds = useMemo(() => {
     if (!isAdmin) return null;
 
     const list =
@@ -72,11 +89,22 @@ function EmployeeList() {
     }
   }, [user?.EmployeeId, isAdmin, assignedDeptsLoaded, fetchAssignDepartmentApi]);
 
-  console.log('departmentIds:', departmentIds);
+  // Active department filter:
+  // 1. If user selected a department via TopNav (or in-page synced to AuthContext), use its DepartmentId.
+  // 2. Otherwise, if Admin, use assigned department IDs.
+  // 3. Otherwise (Super Admin / default), null (fetch all).
+  const navDepartmentId = navSelectedDepartment?.DepartmentId
+    ? String(navSelectedDepartment.DepartmentId)
+    : null;
+
+  const departmentIds = navDepartmentId || assignedDepartmentIds || null;
+
+  console.log('departmentIds for SP_GetEmployeesBranchWise:', departmentIds);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [isPaginationEnabled, setIsPaginationEnabled] = useState(true);
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [selectedDepartment, setSelectedDepartment] = useState('All');
   const [selectedRole, setSelectedRole] = useState('All');
@@ -93,7 +121,17 @@ function EmployeeList() {
   const [selfieLoadingMap, setSelfieLoadingMap] = useState({});
   const [settingRoleModal, setSettingRoleModal] = useState(false);
   const [selectedEmployeeForRole, setSelectedEmployeeForRole] = useState(null);
-  const [assignDepartmentModal,setAssignDepartmentModal] = useState(false)
+  const [assignDepartmentModal, setAssignDepartmentModal] = useState(false);
+
+  // Sync navSelectedDepartment with local selectedDepartment state
+  useEffect(() => {
+    if (navSelectedDepartment?.DepartmentName) {
+      setSelectedDepartment(navSelectedDepartment.DepartmentName);
+    } else {
+      setSelectedDepartment('All');
+    }
+    setCurrentPage(1);
+  }, [navSelectedDepartment]);
 
   // Map of EmployeeId -> percentage value (0 - 100)
   const [completionMap, setCompletionMap] = useState({});
@@ -145,6 +183,7 @@ function EmployeeList() {
       branchId,
       departmentIds,
       roleName,
+      isPaginationEnabled,
       itemsPerPage,
       currentPage,
       refreshKey,
@@ -156,23 +195,28 @@ function EmployeeList() {
         _branchId,
         _deptIds,
         _role,
+        _paginationEnabled,
         queryItemsPerPage,
         queryCurrentPage,
       ] = queryKey;
 
-      const targetDept = isAdmin ? (_deptIds ? String(_deptIds) : null) : null;
-      const currentPageNum = Math.max(1, Number(queryCurrentPage) || 1);
-      const pageSizeNum = Math.min(100, Math.max(1, Number(queryItemsPerPage) || 50));
+      const currentPageNum = _paginationEnabled
+        ? Math.max(1, Number(queryCurrentPage) || 1)
+        : null;
+      const pageSizeNum = _paginationEnabled
+        ? Math.min(100, Math.max(1, Number(queryItemsPerPage) || 10))
+        : null;
 
       const payload = {
         companyId: _companyId,
         branchId: _branchId,
         branchIds: _branchId != null ? String(_branchId) : null,
-        departmentId: targetDept,
-        departmentIds: targetDept,
+        departmentId: _deptIds || null,
+        departmentIds: _deptIds || null,
         roleName: _role,
         pageNumber: currentPageNum,
         pageSize: pageSizeNum,
+        applyPagination: _paginationEnabled,
       };
 
       const response = await getAllEmployeeListApi(payload);
@@ -231,7 +275,9 @@ function EmployeeList() {
           response?.totalPages ??
           response?.data?.TotalPages ??
           response?.data?.totalPages ??
-          (totalRecords != null ? Math.ceil(Number(totalRecords) / pageSizeNum) : undefined);
+          (totalRecords != null && pageSizeNum != null
+            ? Math.ceil(Number(totalRecords) / pageSizeNum)
+            : 1);
 
         if (totalRecords !== undefined && totalRecords !== null && !isNaN(Number(totalRecords))) {
           list.totalRecords = Number(totalRecords);
@@ -266,6 +312,17 @@ function EmployeeList() {
     },
   });
 
+  // Fetch master departments list for filter dropdown
+  const { data: allDeptsList = [] } = useQuery({
+    queryKey: ['allDepartmentsForSelect', companyId, branchId],
+    queryFn: async () => {
+      if (!companyId || !branchId) return [];
+      const res = await getDepartments(companyId, branchId);
+      return Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+    },
+    enabled: !!companyId && !!branchId,
+  });
+
   const rolesList = useMemo(() => {
     const apiRoleNames = allRoles.map((r) => r.RoleName).filter(Boolean);
     const empRoleNames = Array.isArray(allemployeeData)
@@ -276,10 +333,13 @@ function EmployeeList() {
   }, [allRoles, allemployeeData]);
 
   const departments = useMemo(() => {
-    if (!Array.isArray(allemployeeData)) return ['All'];
-    const deptList = [...new Set(allemployeeData.map((emp) => emp.DepartmentName).filter(Boolean))];
-    return ['All', ...deptList];
-  }, [allemployeeData]);
+    const listFromApi = allDeptsList.map((d) => d.DepartmentName).filter(Boolean);
+    const listFromEmp = Array.isArray(allemployeeData)
+      ? allemployeeData.map((emp) => emp.DepartmentName).filter(Boolean)
+      : [];
+    const combined = [...new Set([...listFromApi, ...listFromEmp])].sort();
+    return ['All', ...combined];
+  }, [allDeptsList, allemployeeData]);
 
   const getRoleBadgeClasses = (role) => {
     const norm = String(role || '').trim().toLowerCase();
@@ -301,6 +361,7 @@ function EmployeeList() {
           emp.EmployeeName?.toLowerCase().includes(activeSearch) ||
           emp.EmployeeCode?.toLowerCase().includes(activeSearch) ||
           emp.Email?.toLowerCase().includes(activeSearch) ||
+          emp.UserEmail?.toLowerCase().includes(activeSearch) ||
           emp.MobileNo?.includes(activeSearch) ||
           emp.DepartmentName?.toLowerCase().includes(activeSearch) ||
           emp.DesignationName?.toLowerCase().includes(activeSearch)
@@ -309,12 +370,21 @@ function EmployeeList() {
 
     // Status filter
     if (selectedStatus !== 'All') {
-      filtered = filtered.filter((emp) => emp.EmploymentStatus === selectedStatus);
+      filtered = filtered.filter(
+        (emp) =>
+          emp.EmploymentStatus === selectedStatus ||
+          (selectedStatus === 'Active' && emp.IsActive === true) ||
+          (selectedStatus === 'Inactive' && emp.IsActive === false)
+      );
     }
 
-    // Department filter
+    // Department filter (match primary or multiple department list)
     if (selectedDepartment !== 'All') {
-      filtered = filtered.filter((emp) => emp.DepartmentName === selectedDepartment);
+      filtered = filtered.filter((emp) => {
+        if (emp.DepartmentName === selectedDepartment) return true;
+        const depts = parseJsonArray(emp.DepartmentList);
+        return depts.some((d) => d?.DepartmentName === selectedDepartment);
+      });
     }
 
     // Role filter
@@ -387,58 +457,64 @@ function EmployeeList() {
 
   const serverTotalPages =
     allemployeeData?.totalPages ??
-    (totalServerRecords != null
+    (totalServerRecords != null && itemsPerPage > 0
       ? Math.max(1, Math.ceil(totalServerRecords / itemsPerPage))
       : null);
 
   const hasActiveFilters = Boolean(
     (globalSearch || searchTerm || '').trim() ||
       selectedStatus !== 'All' ||
-      selectedDepartment !== 'All' ||
+      (selectedDepartment !== 'All' && !navDepartmentId) ||
       selectedRole !== 'All'
   );
 
   const totalItems =
-    hasActiveFilters || totalServerRecords == null || totalServerRecords <= 0
+    hasActiveFilters || !isPaginationEnabled || totalServerRecords == null || totalServerRecords <= 0
       ? filteredData.length
       : totalServerRecords;
 
   // Pagination calculations (SP section 7)
-  const totalPages =
-    !hasActiveFilters && serverTotalPages && serverTotalPages > 0
-      ? serverTotalPages
-      : Math.max(1, Math.ceil(totalItems / itemsPerPage));
+  const totalPages = !isPaginationEnabled
+    ? 1
+    : !hasActiveFilters && serverTotalPages && serverTotalPages > 0
+    ? serverTotalPages
+    : Math.max(1, Math.ceil(totalItems / itemsPerPage));
 
   const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
 
-  // If server already returned a paginated page (number of records <= itemsPerPage),
-  // use filteredData directly so we don't slice an already-sliced server page.
+  // If server returned a paginated page, use filteredData directly.
+  // If pagination is removed (isPaginationEnabled = false), display all filteredData.
   // Otherwise, perform client-side slicing.
   const currentItems = useMemo(() => {
+    if (!isPaginationEnabled) {
+      return filteredData;
+    }
     if (filteredData.length <= itemsPerPage) {
       return filteredData;
     }
     const indexOfLastItem = safeCurrentPage * itemsPerPage;
     const indexOfFirstItem = indexOfLastItem - itemsPerPage;
     return filteredData.slice(indexOfFirstItem, indexOfLastItem);
-  }, [filteredData, safeCurrentPage, itemsPerPage]);
+  }, [filteredData, safeCurrentPage, itemsPerPage, isPaginationEnabled]);
 
-  // Load profile completion for visible items on the current page
+  // Load profile completion for visible items on the current page (batch limit 25)
   useEffect(() => {
     if (!currentItems || currentItems.length === 0) return;
 
-    const missingEmployees = currentItems.filter((emp) => {
-      const id = emp?.EmployeeId;
-      if (!id) return false;
-      if (typeof emp.ProfileCompletion === 'number') return false;
-      if (typeof emp.ProfileCompletionPercentage === 'number') return false;
-      if (typeof emp.CompletionPercentage === 'number') return false;
-      if (typeof emp.ProfilePercentage === 'number') return false;
-      if (typeof emp.Percentage === 'number') return false;
-      if (completionMapRef.current[id] !== undefined) return false;
-      if (completionLoadingRef.current[id]) return false;
-      return true;
-    });
+    const missingEmployees = currentItems
+      .filter((emp) => {
+        const id = emp?.EmployeeId;
+        if (!id) return false;
+        if (typeof emp.ProfileCompletion === 'number') return false;
+        if (typeof emp.ProfileCompletionPercentage === 'number') return false;
+        if (typeof emp.CompletionPercentage === 'number') return false;
+        if (typeof emp.ProfilePercentage === 'number') return false;
+        if (typeof emp.Percentage === 'number') return false;
+        if (completionMapRef.current[id] !== undefined) return false;
+        if (completionLoadingRef.current[id]) return false;
+        return true;
+      })
+      .slice(0, 25);
 
     if (missingEmployees.length === 0) return;
 
@@ -504,7 +580,26 @@ function EmployeeList() {
     setSelectedStatus('All');
     setSelectedDepartment('All');
     setSelectedRole('All');
+    if (typeof setNavSelectedDepartment === 'function') {
+      setNavSelectedDepartment(null);
+    }
     setCurrentPage(1);
+  };
+
+  const handleDepartmentFilterChange = (e) => {
+    const val = e.target.value;
+    setSelectedDepartment(val);
+    setCurrentPage(1);
+    if (val === 'All') {
+      if (typeof setNavSelectedDepartment === 'function') {
+        setNavSelectedDepartment(null);
+      }
+    } else {
+      const found = allDeptsList.find((d) => d.DepartmentName === val);
+      if (typeof setNavSelectedDepartment === 'function') {
+        setNavSelectedDepartment(found || { DepartmentName: val });
+      }
+    }
   };
 
   const handleInjection = (emp) => {
@@ -580,14 +675,66 @@ function EmployeeList() {
             <FiUsers className="textColor" />
             Employee List
           </h1>
-          <p className="text-xs text-gray-500 mt-1">
-            Total Employees:{' '}
-            <span className="font-semibold text-gray-700 xs">{filteredData.length}</span>
-          </p>
+          <div className="flex flex-wrap items-center gap-2 mt-1">
+            <p className="text-xs text-gray-500">
+              Total Employees:{' '}
+              <span className="font-semibold text-gray-700">{totalItems}</span>
+            </p>
+            {navSelectedDepartment?.DepartmentName && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-100 text-[#042E41] border border-sky-200">
+                Dept: {navSelectedDepartment.DepartmentName}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof setNavSelectedDepartment === 'function') {
+                      setNavSelectedDepartment(null);
+                    }
+                    setSelectedDepartment('All');
+                    setCurrentPage(1);
+                  }}
+                  className="hover:text-red-600 transition cursor-pointer"
+                  title="Clear department filter"
+                >
+                  <FiX size={12} />
+                </button>
+              </span>
+            )}
+            {!isPaginationEnabled ? (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                Pagination Removed (All Records)
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
+                Paginated ({itemsPerPage}/page)
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-col md:flex-row gap-2">
           <div className="flex flex-wrap md:flex-row gap-3">
+            {/* Add / Remove Pagination Toggle Button */}
+            <button
+              type="button"
+              onClick={() => {
+                setIsPaginationEnabled((prev) => !prev);
+                setCurrentPage(1);
+              }}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border transition shadow-xs cursor-pointer ${
+                isPaginationEnabled
+                  ? 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                  : 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
+              }`}
+              title={
+                isPaginationEnabled
+                  ? 'Click to remove pagination and load all employees at once'
+                  : 'Click to add pagination'
+              }
+            >
+              <ListOrderedIcon size={14} />
+              <span>{isPaginationEnabled ? 'Remove Pagination' : 'Add Pagination'}</span>
+            </button>
+
             {/* Role Filter */}
             <select
               value={selectedRole}
@@ -607,13 +754,10 @@ function EmployeeList() {
                 ))}
             </select>
 
-            {/* Department Filter */}
+            {/* Department Filter (synchronized with TopNav) */}
             <select
               value={selectedDepartment}
-              onChange={(e) => {
-                setSelectedDepartment(e.target.value);
-                setCurrentPage(1);
-              }}
+              onChange={handleDepartmentFilterChange}
               className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm min-w-[150px]"
             >
               {departments.map((dept) => (
@@ -635,7 +779,6 @@ function EmployeeList() {
               <option value="All">All Status</option>
               <option value="Active">Active</option>
               <option value="Inactive">Inactive</option>
-              {/* ✅ FIX #9: typo "Prmanent" → "Permanent" */}
               <option value="Permanent">Permanent</option>
               <option value="Probation">Probation</option>
             </select>
@@ -644,10 +787,11 @@ function EmployeeList() {
             {(searchTerm ||
               selectedStatus !== 'All' ||
               selectedDepartment !== 'All' ||
-              selectedRole !== 'All') && (
+              selectedRole !== 'All' ||
+              navSelectedDepartment) && (
               <button
                 onClick={clearFilters}
-                className="flex items-center gap-2 px-4 py-2.5 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                className="flex items-center gap-2 px-4 py-2.5 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
               >
                 <FiX />
                 Clear Filters
@@ -656,7 +800,7 @@ function EmployeeList() {
           </div>
           <button
             onClick={() => refetch()}
-            className="flex items-center gap-2 px-4 py-2 addButton text-white"
+            className="flex items-center gap-2 px-4 py-2 addButton text-white cursor-pointer"
           >
             <FiRefreshCw className={`${isFetching ? 'animate-spin' : ''}`} />
             Refresh
@@ -754,7 +898,7 @@ function EmployeeList() {
                             </div>
                             <div className="flex flex-row justify-between">
                               <ul className="flex flex-row flex-wrap gap-2">
-                                {emp?.Vaccinations?.map((vaccine, index) => (
+                                {parseJsonArray(emp?.Vaccinations).map((vaccine, index) => (
                                   <li
                                     key={index}
                                     className="text-[10px] text-yellow-500 flex items-center gap-2 after:content-['•'] after:text-yellow-500 last:after:hidden"
@@ -766,7 +910,7 @@ function EmployeeList() {
                             </div>
                             <div className="flex flex-row justify-between">
                               <ul className="flex flex-row flex-wrap gap-2">
-                                {emp?.DepartmentList.map((dep, index) => (
+                                {parseJsonArray(emp?.DepartmentList).map((dep, index) => (
                                   <li
                                     key={index}
                                     className="text-[10px] text-green-500 flex items-center gap-2 after:content-['•'] after:text-green-700 last:after:hidden"
@@ -891,7 +1035,7 @@ function EmployeeList() {
                             <SettingsIcon size={16} />
                           </button>
                           {/* {console.log(emp?.RoleName)} */}
-                          {emp?.RoleName==='Admin' && roleName==='Super Admin' &&<button
+                          {emp?.RoleName==='Super Admin' &&<button
                             onClick={() => {
                               setAssignDepartmentModal(true);
                               setSelectedEmployeeForRole(emp);
@@ -910,16 +1054,38 @@ function EmployeeList() {
           </div>
 
           {/* Pagination */}
-          <Pagination
-            currentPage={safeCurrentPage}
-            totalPages={totalPages}
-            totalItems={totalItems}
-            itemsPerPage={itemsPerPage}
-            onPageChange={paginate}
-            onPageSizeChange={handlePageSizeChange}
-            pageSizeOptions={[10, 25, 50, 100]}
-            itemLabel="employees"
-          />
+          {isPaginationEnabled ? (
+            <Pagination
+              currentPage={safeCurrentPage}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              itemsPerPage={itemsPerPage}
+              onPageChange={paginate}
+              onPageSizeChange={handlePageSizeChange}
+              pageSizeOptions={[10, 25, 50, 100]}
+              itemLabel="employees"
+            />
+          ) : (
+            <div className="px-4 sm:px-6 py-3.5 bg-gray-50/90 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm">
+              <div className="flex items-center gap-2 text-gray-700">
+                <span className="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <p className="text-xs sm:text-sm text-gray-700">
+                  Showing <strong>all {totalItems}</strong> employees (Pagination removed)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsPaginationEnabled(true);
+                  setCurrentPage(1);
+                }}
+                className="px-3.5 py-1.5 text-xs font-semibold text-white addButton rounded-lg transition shadow-xs flex items-center gap-1.5 cursor-pointer"
+              >
+                <ListOrderedIcon size={14} />
+                <span>Add Pagination</span>
+              </button>
+            </div>
+          )}
         </>
       )}
 

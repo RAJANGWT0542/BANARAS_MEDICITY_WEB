@@ -2,12 +2,23 @@ import ShiftTiming from "./ShiftTiming";
 import DepartmentHeadcount from "./DepartmentHeadcount";
 import RosterNotes from "./RosterNotes";
 
-const RosterFooter = () => {
+const RosterFooter = ({
+  departmentId,
+  departmentIds,
+  companyId,
+  branchId,
+  employees,
+}) => {
   return (
     <footer className="mt-2 w-full overflow-hidden rounded-sm border border-slate-300 bg-white">
       <div className="grid grid-cols-1 lg:grid-cols-3">
-        <ShiftTiming />
-        <DepartmentHeadcount />
+        <ShiftTiming employees={employees} />
+        <DepartmentHeadcount
+          departmentId={departmentId || departmentIds}
+          companyId={companyId}
+          branchId={branchId}
+          employees={employees}
+        />
         <RosterNotes />
       </div>
 

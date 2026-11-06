@@ -26,12 +26,16 @@ import AllDepartment from './AllDepartment';
 import AdminCheckedIn from './AdminCheckedIn';
 import { FaPersonRunning } from 'react-icons/fa6';
 import { FiSearch, FiX } from 'react-icons/fi';
+import DateRangePicker from '../../utils/DateRangePicker';
+import DepartmentListByEmployee from './DepartmentListByEmployee';
 
 function TopNav({ isCollapsed, setIsCollapsed }) {
   const dispatch = useDispatch();
   const {
     fromDate,
     toDate,
+    dateRange,
+    setDateRange,
     refreshKey,
     refreshApp,
     profileData,
@@ -59,6 +63,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
   const location = useLocation();
   const isAttendanceReportPage = location?.pathname?.includes('attendance-report');
   const isDutyRoasterPage = location?.pathname?.includes('duty-roaster');
+  const isAllEmployeesPage = location?.pathname?.includes('all-employees');
   const showReportControls = isAttendanceReportPage || isDutyRoasterPage;
   const { data } = useSelector((state) => state.leaveApplications);
   const [departmentModal, setDepartMentModal] = useState(false);
@@ -241,37 +246,101 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
           </button>
         )}
 
+        {isAllEmployeesPage && (
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setDepartMentModal(true)}
+              className="addButton px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 rounded-md cursor-pointer transition shadow-sm hover:opacity-90"
+              title="Filter by Department"
+            >
+              <span className="max-w-[150px] truncate">
+                {selectedDepartment?.DepartmentName || 'All Departments'}
+              </span>
+              <FaChevronDown className="text-[10px]" />
+            </button>
+            {selectedDepartment && (
+              <button
+                type="button"
+                onClick={() => setSelectedDepartment(null)}
+                className="p-1.5 text-xs text-gray-500 hover:text-red-600 hover:bg-gray-100 rounded-md transition cursor-pointer"
+                title="Clear department filter"
+              >
+                <FiX size={14} />
+              </button>
+            )}
+          </div>
+        )}
+
         {showReportControls && (
           <div className="flex items-center gap-2">
-            <select
-              value={attendanceMonth || new Date().getMonth() + 1}
-              onChange={(e) => setAttendanceMonth(Number(e.target.value))}
-              className="px-2.5 py-1.5 border border-gray-300 rounded-md text-xs font-semibold text-gray-700 bg-white focus:outline-none focus:ring-1 focus:ring-[#063b67]"
-            >
-              {months.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
+            {isDutyRoasterPage ? (
+              <>
+                <DateRangePicker
+                  fromDate={fromDate || '2026-11-01'}
+                  toDate={toDate || '2026-11-05'}
+                  onDateChange={(start, end) => {
+                    if (typeof setDateRange === 'function') {
+                      setDateRange({ fromDate: start, toDate: end });
+                    }
+                    if (start) {
+                      const d = new Date(start);
+                      if (!isNaN(d.getTime())) {
+                        setAttendanceMonth(d.getMonth() + 1);
+                        setAttendanceYear(d.getFullYear());
+                      }
+                    }
+                  }}
+                />
 
-            <select
-              value={attendanceYear}
-              onChange={(e) => setAttendanceYear(Number(e.target.value))}
-              className="px-2.5 py-1.5 border border-gray-300 rounded-md text-xs font-semibold text-gray-700 bg-white focus:outline-none focus:ring-1 focus:ring-[#063b67]"
-            >
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-            {user?.RoleName === 'Super Admin' && <button
-              onClick={() => setDepartMentModal(true)}
-              className="addButton px-3 py-2 text-xs font-semibold flex items-center gap-1"
-             >
-              <span>{selectedDepartment?.DepartmentName || '-- Select Department--'}</span>
-            </button>}
+                <button
+                  type="button"
+                  onClick={() => setDepartMentModal(true)}
+                  className="addButton px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 rounded-md cursor-pointer transition shadow-sm hover:opacity-90"
+                  title="Select Department"
+                >
+                  <span className="max-w-[150px] truncate">
+                    {selectedDepartment?.DepartmentName || 'LABORATORY'}
+                  </span>
+                  <FaChevronDown className="text-[10px]" />
+                </button>
+              </>
+            ) : (
+              <>
+                <select
+                  value={attendanceMonth || new Date().getMonth() + 1}
+                  onChange={(e) => setAttendanceMonth(Number(e.target.value))}
+                  className="px-2.5 py-1.5 border border-gray-300 rounded-md text-xs font-semibold text-gray-700 bg-white focus:outline-none focus:ring-1 focus:ring-[#063b67]"
+                >
+                  {months.map((m) => (
+                    <option key={m.value} value={m.value}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={attendanceYear}
+                  onChange={(e) => setAttendanceYear(Number(e.target.value))}
+                  className="px-2.5 py-1.5 border border-gray-300 rounded-md text-xs font-semibold text-gray-700 bg-white focus:outline-none focus:ring-1 focus:ring-[#063b67]"
+                >
+                  {years.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+
+                {user?.RoleName === 'Super Admin' && (
+                  <button
+                    onClick={() => setDepartMentModal(true)}
+                    className="addButton px-3 py-2 text-xs font-semibold flex items-center gap-1"
+                  >
+                    <span>{selectedDepartment?.DepartmentName || '-- Select Department--'}</span>
+                  </button>
+                )}
+              </>
+            )}
 
             <div className="relative">
               <button
@@ -399,7 +468,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
         title="All Departments"
         maxWidth="max-w-4xl"
       >
-        <AllDepartment
+        <DepartmentListByEmployee
           selectedDepartment={selectedDepartment}
           onSelect={(dept) => {
             setSelectedDepartment(dept);

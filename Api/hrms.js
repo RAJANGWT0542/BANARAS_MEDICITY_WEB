@@ -149,30 +149,50 @@ export const getAllEmployeeListApi = async (payload) => {
     const isSuperAdmin =
       String(payload?.roleName || payload?.RoleName || '').trim().toLowerCase() === 'super admin';
 
+    const hasSpecificDept =
+      payload?.departmentIds != null &&
+      String(payload.departmentIds).trim() !== '' &&
+      String(payload.departmentIds).toLowerCase() !== 'null' &&
+      String(payload.departmentIds).toLowerCase() !== 'all';
+
+    const isPaginationDisabled =
+      payload?.pageNumber === null ||
+      payload?.pageSize === null ||
+      payload?.pageSize === 'All' ||
+      payload?.pageSize === 'all' ||
+      payload?.applyPagination === false ||
+      payload?.pagination === false;
+
     const cleanPayload = {
       ...payload,
-      branchId: payload?.branchId,
+      companyId: payload?.companyId ?? payload?.CompanyId,
+      branchId: payload?.branchId ?? payload?.BranchId,
       branchIds:
         payload?.branchIds ??
         (payload?.branchId != null ? String(payload.branchId) : null),
-      pageNumber:
-        payload?.pageNumber != null && Number(payload.pageNumber) > 0
-          ? Number(payload.pageNumber)
-          : 1,
-      pageSize:
-        payload?.pageSize != null && Number(payload.pageSize) > 0
-          ? Math.min(100, Number(payload.pageSize))
-          : 50,
-      departmentId: isSuperAdmin
+      pageNumber: isPaginationDisabled
         ? null
-        : payload?.departmentId != null
-        ? String(payload.departmentId)
-        : null,
-      departmentIds: isSuperAdmin
+        : payload?.pageNumber != null && Number(payload.pageNumber) > 0
+        ? Number(payload.pageNumber)
+        : 1,
+      pageSize: isPaginationDisabled
         ? null
-        : payload?.departmentIds != null
+        : payload?.pageSize != null && Number(payload.pageSize) > 0
+        ? Number(payload.pageSize)
+        : 50,
+      fromDate: payload?.fromDate ?? payload?.FromDate ?? null,
+      toDate: payload?.toDate ?? payload?.ToDate ?? null,
+      isActive: payload?.isActive ?? payload?.IsActive ?? null,
+      departmentId: hasSpecificDept
         ? String(payload.departmentIds)
-        : null,
+        : isSuperAdmin
+        ? null
+        : (payload?.departmentId != null ? String(payload.departmentId) : null),
+      departmentIds: hasSpecificDept
+        ? String(payload.departmentIds)
+        : isSuperAdmin
+        ? null
+        : (payload?.departmentIds != null ? String(payload.departmentIds) : null),
     };
 
     const response = await axiosInstance.post(
@@ -679,6 +699,45 @@ return response?.data; // full axios response with .data, .status, etc.
 
 }
 
+// get duty roaster by filters
+// duty-roster/GetDutyRosterByFilters?CompanyId=6&BranchIds=2&DepartmentIds=12&FromDate=2026-11-01&ToDate=2026-11-03
+export const getDutyRosterByFiltersApi = async (payload) => {
+  try {
+    const queryParams = {
+      CompanyId: payload?.CompanyId ?? payload?.companyId,
+      BranchIds:
+        payload?.BranchIds ??
+        payload?.branchIds ??
+        payload?.BranchId ??
+        payload?.branchId,
+      DepartmentIds:
+        payload?.DepartmentIds ??
+        payload?.departmentIds ??
+        payload?.DepartmentId ??
+        payload?.departmentId,
+      FromDate: payload?.FromDate ?? payload?.fromDate,
+      ToDate: payload?.ToDate ?? payload?.toDate,
+    };
+
+    Object.keys(queryParams).forEach(
+      (key) => queryParams[key] == null && delete queryParams[key]
+    );
+
+    const response = await axiosInstance.get('duty-roster/GetDutyRosterByFilters', {
+      params: queryParams,
+    });
+    return response?.data;
+  } catch (error) {
+    console.error(
+      "Get Duty Roster By Filters API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+export const getDutyRosterByFilters = getDutyRosterByFiltersApi;
+
 
 // get all company
 
@@ -713,10 +772,21 @@ export const getTotalHeadCount = async (companyId, branchId, departmentIds, role
   const isSuperAdmin =
     String(roleName || '').trim().toLowerCase() === 'super admin';
 
-  const effectiveDeptIds = isSuperAdmin ? null : (departmentIds ?? null);
+  const hasSpecificDept =
+    departmentIds != null &&
+    String(departmentIds).trim() !== '' &&
+    String(departmentIds) !== 'null';
+
+  const effectiveDeptIds = hasSpecificDept
+    ? departmentIds
+    : isSuperAdmin
+    ? null
+    : (departmentIds ?? null);
+
+  const effectiveRoleName = hasSpecificDept ? 'admin' : roleName;
 
   const response = await axiosInstance.get(
-    `duty-roster/department-employee-head-count?companyId=${companyId}&branchId=${branchId}&DepartmentIds=${effectiveDeptIds}&roleName=${roleName}`
+    `duty-roster/department-employee-head-count?companyId=${companyId}&branchId=${branchId}&DepartmentIds=${effectiveDeptIds || ''}&roleName=${effectiveRoleName}`
   );
   return response.data;
 };
@@ -1859,3 +1929,38 @@ export const assignDepartmentApi = async (payload) => {
   );
   return response?.data;
 };
+
+
+
+export const getDepartmentByEmployeeIdApi = async (employeeId) => {
+  try {
+    const response = await axiosInstance.get(
+      `duty-roster/GetDepartmentsByEmployeeId?EmployeeId=${employeeId}`
+    );
+    return response?.data;
+  } catch (error) {
+    console.error(
+      "GetDepartmentsByEmployeeId API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+// update duty roster shift
+export const updateDutyRosterShiftApi = async (payload) => {
+  try {
+    const response = await axiosInstance.post(
+      `duty-roster/UpdateDutyRosterShift`,
+      payload
+    );
+    return response?.data;
+  } catch (error) {
+    console.error(
+      "UpdateDutyRosterShift API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+

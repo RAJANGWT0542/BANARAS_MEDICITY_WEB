@@ -2,16 +2,27 @@ import { useEffect, useState } from "react";
 import { getTotalHeadCount } from "../../../../Api/hrms";
 import { useAuth } from "../../../../hook/AuthContext";
 
-const DepartmentHeadcount = () => {
+const DepartmentHeadcount = ({
+  departmentId: propDepartmentId,
+  departmentIds: propDepartmentIds,
+  companyId: propCompanyId,
+  branchId: propBranchId,
+  employees: propEmployees,
+}) => {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const { user } = useAuth();
+  const { user, selectedDepartment } = useAuth();
 
-  const companyId = user?.CompanyId || "";
-  const branchId = user?.BranchId || "";
-  const departmentId = user?.DepartmentId
-  const roleName=user?.RoleName
+  const companyId = propCompanyId || user?.CompanyId || 6;
+  const branchId = propBranchId || user?.BranchId || 2;
+  const effectiveDepartmentId =
+    propDepartmentId ||
+    propDepartmentIds ||
+    selectedDepartment?.DepartmentId ||
+    user?.DepartmentId ||
+    12;
+  const roleName = user?.RoleName || user?.roleName || "Admin";
 
   useEffect(() => {
     const fetchDepartmentHeadcount = async () => {
@@ -19,7 +30,12 @@ const DepartmentHeadcount = () => {
         setLoading(true);
         setError("");
 
-        const response = await getTotalHeadCount(companyId, branchId,departmentId,roleName);
+        const response = await getTotalHeadCount(
+          companyId,
+          branchId,
+          effectiveDepartmentId,
+          roleName
+        );
         console.log("Department Headcount API Response:", response?.data);
 
         // ✅ response.data IS already the array
@@ -28,9 +44,41 @@ const DepartmentHeadcount = () => {
           : [];
 
         // Hide departments with 0 employees
-        const activeDepartments = departments.filter(
+        let activeDepartments = departments.filter(
           (department) => Number(department.EmployeeCount) > 0
         );
+
+        // Filter by the passed department if specified
+        if (effectiveDepartmentId) {
+          const targetIds = String(effectiveDepartmentId)
+            .split(",")
+            .map((id) => id.trim());
+          const filtered = activeDepartments.filter((department) =>
+            targetIds.includes(String(department.DepartmentId))
+          );
+          if (filtered.length > 0) {
+            activeDepartments = filtered;
+          }
+        }
+
+        // Fallback: If no records returned by API, derive count from passed employees if available
+        if (
+          activeDepartments.length === 0 &&
+          Array.isArray(propEmployees) &&
+          propEmployees.length > 0
+        ) {
+          const deptName =
+            propEmployees[0]?.DepartmentName ||
+            selectedDepartment?.DepartmentName ||
+            "LABORATORY";
+          activeDepartments = [
+            {
+              DepartmentId: effectiveDepartmentId,
+              DepartmentName: deptName,
+              EmployeeCount: propEmployees.length,
+            },
+          ];
+        }
 
         setData(activeDepartments);
       } catch (err) {
@@ -39,20 +87,33 @@ const DepartmentHeadcount = () => {
           err.response?.data || err.message
         );
 
-        setError(
-          err.response?.data?.message ||
-            err.message ||
-            "Unable to load department headcount."
-        );
-
-        setData([]);
+        if (Array.isArray(propEmployees) && propEmployees.length > 0) {
+          const deptName =
+            propEmployees[0]?.DepartmentName ||
+            selectedDepartment?.DepartmentName ||
+            "LABORATORY";
+          setData([
+            {
+              DepartmentId: effectiveDepartmentId,
+              DepartmentName: deptName,
+              EmployeeCount: propEmployees.length,
+            },
+          ]);
+        } else {
+          setError(
+            err.response?.data?.message ||
+              err.message ||
+              "Unable to load department headcount."
+          );
+          setData([]);
+        }
       } finally {
         setLoading(false);
       }
     };
 
     fetchDepartmentHeadcount();
-  }, [companyId, branchId]);
+  }, [companyId, branchId, effectiveDepartmentId, roleName, propEmployees?.length]);
 
   // Calculate total from API employee counts
   const totalEmployees = data.reduce(

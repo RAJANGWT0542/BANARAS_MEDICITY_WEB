@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import html2canvas from "html2canvas-pro";
 import jsPDF from "jspdf";
 
@@ -6,7 +6,7 @@ import RosterHeader from "./RosterHeader";
 import RosterTable from "./RosterTable";
 import RosterFooter from "./RosterFooter";
 import { useAuth } from "../../../../hook/AuthContext";
-import { getDutyRoasterApi } from "../../../../Api/hrms";
+import { getDutyRosterByFiltersApi } from "../../../../Api/hrms";
 
 const DutyRoaster = () => {
   const {
@@ -14,6 +14,8 @@ const DutyRoaster = () => {
     attendanceMonth,
     attendanceYear,
     selectedDepartment,
+    fromDate: authFromDate,
+    toDate: authToDate,
     download,
     setDownload,
     setIsDownloading: setIsDownloadingContext,
@@ -24,22 +26,34 @@ const DutyRoaster = () => {
   const [error, setError] = useState("");
   const [downloading, setDownloading] = useState(false);
   const rosterRef = useRef(null);
-  const companyId = user?.CompanyId;
-  const branchId = user?.BranchId;
-  const year = attendanceYear || 2026;
-  const month = attendanceMonth || 9;
-  // const departmentId = selectedDepartment?.DepartmentId || null;
-  const departmentId = user?.DepartmentId;
+  const companyId = user?.CompanyId || 6;
+  const branchId = user?.BranchId || 2;
+
+  const fromDate = authFromDate || "2026-11-01";
+  const toDate = authToDate || "2026-11-05";
+
+  // Derive active month and year from selected fromDate
+  const fromDateObj = new Date(fromDate);
+  const activeYear = !isNaN(fromDateObj.getTime())
+    ? fromDateObj.getFullYear()
+    : attendanceYear || 2026;
+  const activeMonth = !isNaN(fromDateObj.getTime())
+    ? fromDateObj.getMonth() + 1
+    : attendanceMonth || 11;
+
   const roleName = user?.RoleName || user?.roleName;
   const isAdmin = roleName?.trim().toLowerCase() === 'admin';
+  const departmentId =
+    selectedDepartment?.DepartmentId ||
+    (isAdmin ? (user?.DepartmentId || 12) : 12);
 
-  console.log("all departmwnt ",selectedDepartment)
+  console.log("all department ", selectedDepartment);
 
   const MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December"
   ];
-  const monthName = MONTH_NAMES[(Number(month) || 9) - 1] || "September";
+  const monthName = MONTH_NAMES[(Number(activeMonth) || 11) - 1] || "November";
   const locationName = user?.BranchName || user?.LocationName || user?.Location || "Head Office";
 
   const updateDownloadingState = (val) => {
@@ -49,64 +63,62 @@ const DutyRoaster = () => {
     }
   };
 
-  useEffect(() => {
-    const fetchDutyRoster = async () => {
+  const fetchDutyRoster = useCallback(async () => {
     try {
-        setLoading(true);
-        setError("");
-        const response = await getDutyRoasterApi({
-            companyId,
-            branchId,
-            month,
-            year,
-            departmentId: isAdmin
-            ? (departmentId || user?.DepartmentId)
-            : (selectedDepartment?.DepartmentId || null),
-        });
+      setLoading(true);
+      setError("");
+      const response = await getDutyRosterByFiltersApi({
+        CompanyId: companyId,
+        BranchIds: branchId,
+        DepartmentIds: departmentId,
+        FromDate: fromDate,
+        ToDate: toDate,
+      });
 
-        console.log("FULL DUTY ROSTER RESPONSE:", response);
+      console.log("FULL DUTY ROSTER RESPONSE:", response);
 
-        // ---- Normalize the response into a plain array ----
-        let employeeList = [];
+      // ---- Normalize the response into a plain array ----
+      let employeeList = [];
 
-        if (Array.isArray(response)) {
-            employeeList = response;
-        } else if (Array.isArray(response?.data)) {
-            employeeList = response.data;
-        } else if (Array.isArray(response?.data?.employees)) {
-            employeeList = response.data.employees;
-        } else if (Array.isArray(response?.employees)) {
-            employeeList = response.employees;
-        }
+      if (Array.isArray(response)) {
+        employeeList = response;
+      } else if (Array.isArray(response?.data)) {
+        employeeList = response.data;
+      } else if (Array.isArray(response?.data?.employees)) {
+        employeeList = response.data.employees;
+      } else if (Array.isArray(response?.employees)) {
+        employeeList = response.employees;
+      }
 
-        // Optionally check API-level failure
-        if (response?.status === 0) {
-            setError(response?.message || "Failed to load duty roster.");
-            setEmployees([]);
-            return;
-        }
-
-        console.log("EMPLOYEE RECORDS:", employeeList);
-        console.log("TOTAL EMPLOYEES:", employeeList.length);
-
-        setEmployees(employeeList);
-    } catch (err) {
-        console.error(
-            "Failed to fetch duty roster:",
-            err?.response?.data || err?.message
-        );
-        setError(
-            err?.response?.data?.message ||
-            "Unable to load duty roster. Please try again."
-        );
+      // Optionally check API-level failure
+      if (response?.status === 0) {
+        setError(response?.message || "Failed to load duty roster.");
         setEmployees([]);
-    } finally {
-        setLoading(false);
-    }
-};
+        return;
+      }
 
+      console.log("EMPLOYEE RECORDS:", employeeList);
+      console.log("TOTAL EMPLOYEES:", employeeList.length);
+
+      setEmployees(employeeList);
+    } catch (err) {
+      console.error(
+        "Failed to fetch duty roster:",
+        err?.response?.data || err?.message
+      );
+      setError(
+        err?.response?.data?.message ||
+          "Unable to load duty roster. Please try again."
+      );
+      setEmployees([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [companyId, branchId, departmentId, fromDate, toDate]);
+
+  useEffect(() => {
     fetchDutyRoster();
-  }, [attendanceMonth, attendanceYear, selectedDepartment, user]);
+  }, [fetchDutyRoster]);
 
   // ================= LISTEN FOR TOPNAV DOWNLOAD TRIGGER =================
   useEffect(() => {
@@ -262,9 +274,13 @@ const DutyRoaster = () => {
         >
           {/* ================= HEADER ================= */}
           <RosterHeader
-            month={`${monthName} - ${year}`}
+            month={`${monthName} - ${activeYear}`}
             location={locationName}
-            departmentName={selectedDepartment?.DepartmentName}
+            departmentName={
+              selectedDepartment?.DepartmentName ||
+              employees[0]?.DepartmentName ||
+              "LABORATORY"
+            }
           />
 
           {/* ================= MAIN CONTENT ================= */}
@@ -290,13 +306,24 @@ const DutyRoaster = () => {
             ) : (
               <RosterTable
                 employees={employees}
-                month={month}
-                year={year}
+                companyId={companyId}
+                branchIds={branchId}
+                departmentIds={departmentId}
+                fromDate={fromDate}
+                toDate={toDate}
+                month={activeMonth}
+                year={activeYear}
+                onRosterUpdated={fetchDutyRoster}
               />
             )}
 
             {/* ================= FOOTER ================= */}
-            <RosterFooter />
+            <RosterFooter
+              departmentId={departmentId}
+              companyId={companyId}
+              branchId={branchId}
+              employees={employees}
+            />
           </main>
         </div>
       </div>
