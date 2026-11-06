@@ -35,6 +35,7 @@ import ExpenseMaster from '../../ExpenseMaster/ExpenseMaster.jsx';
 import TrainingMaster from '../../TrainingMaster/TrainingMaster.jsx';
 import TrainingCertificate from '../../TrainingMaster/TrainingCertificate/TrainingCertificate.jsx';
 import EmployeeSalarySlip from '../../Employee/salarySlip/EmployeeSalaryHome.jsx';
+import CreateDutyRoaster from '../../Employee/dutyroaster/CreateDutyRoaster.jsx';
 
 function Router() {
   return (
@@ -76,7 +77,8 @@ function Router() {
         <Route path='/expense-master' element={<ExpenseMaster/>}/>
         <Route path='/training-master' element={<TrainingMaster/>}/>
         <Route path='/training-certificate' element={<TrainingCertificate/>}/>
-        <Route path='//salary-slip' element={<EmployeeSalarySlip/>}/>
+        <Route path='/salary-slip' element={<EmployeeSalarySlip/>}/>
+        <Route path='/duty-roaster/create' element={<CreateDutyRoaster/>}/>
         
         
         {/* Redirect Kaizen paths and any unauthorized or undefined routes to HRMS new admin dashboard */}

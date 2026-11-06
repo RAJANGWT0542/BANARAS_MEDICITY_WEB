@@ -37,11 +37,12 @@ import { formatDateTime } from '../../utils/dateUtils.js';
 import Modal from '../../components/Modal';
 import CreateSideBarmenu from './CreateSideBarmenu';
 import AllowSidebarMenu from './AllowSidebarMenu';
+import { normalizeRole } from '../../utils/employeeUtils.js';
 
 function PageMenuMaster() {
   const { user, allEmployees, refreshApp } = useAuth();
   const departmentId = user?.DepartmentId;
-  const roleName= user?.RoleName;
+  const roleName = user?.RoleName;
 
   const [chosenAdminId, setChosenAdminId] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -57,8 +58,7 @@ function PageMenuMaster() {
   // Assigned users warning modal state with 15s auto-close
   const [assignedUsersModalData, setAssignedUsersModalData] = useState(null);
   const [countdownSeconds, setCountdownSeconds] = useState(15);
-  const ADMIN_ROLES = ['admin', 'super admin'];
-
+  const ADMIN_ROLES = ['admin', 'super admin', 'superadmin'];
 
   // Auto-close assigned users modal after 15 seconds
   useEffect(() => {
@@ -118,87 +118,124 @@ function PageMenuMaster() {
     refetch: refetchEmployees,
     isFetching: isEmployeesFetching,
   } = useQuery({
-    queryKey: ['allEmployeesForPageMenu', user?.CompanyId, user?.BranchId,departmentId,roleName],
+    queryKey: ['allEmployeesForPageMenu', user?.CompanyId, user?.BranchId],
     queryFn: async () => {
       const payload = {
         companyId: user?.CompanyId,
         branchId: user?.BranchId,
         branchIds: user?.BranchId ? String(user?.BranchId) : '',
-        departmentId: departmentId,
-        roleName: roleName,
+        departmentId: null,
+        departmentIds: null,
+        pageNumber: null,
+        pageSize: null,
+        applyPagination: false,
       };
       const response = await getAllEmployeeListApi(payload);
-      const rows = response?.data ?? response?.Data ?? response ?? [];
-      return Array.isArray(rows) ? rows : [];
+      let list = [];
+      if (Array.isArray(response?.data?.employees)) {
+        list = response.data.employees;
+      } else if (Array.isArray(response?.data)) {
+        list = response.data;
+      } else if (Array.isArray(response?.data?.list)) {
+        list = response.data.list;
+      } else if (Array.isArray(response?.data?.records)) {
+        list = response.data.records;
+      } else if (Array.isArray(response?.employees)) {
+        list = response.employees;
+      } else if (Array.isArray(response?.data?.data)) {
+        list = response.data.data;
+      } else if (Array.isArray(response)) {
+        list = response;
+      }
+      console.log('employeeApiList for PageMenuMaster:', list);
+      return list;
     },
     enabled: !!user,
     staleTime: 5 * 60 * 1000,
   });
 
-  // Filter where RoleName === "Admin"
+  // Filter where RoleName is "Admin" or "Super Admin" only
   const adminEmployees = useMemo(() => {
-  const sourceList =
-    Array.isArray(employeeApiList) && employeeApiList.length > 0
-      ? employeeApiList
-      : Array.isArray(allEmployees)
-      ? allEmployees
-      : [];
+    const sourceList =
+      Array.isArray(employeeApiList) && employeeApiList.length > 0
+        ? employeeApiList
+        : Array.isArray(allEmployees)
+          ? allEmployees
+          : [];
 
-  return sourceList.filter((emp) => {
-    const role = String(
-      emp?.RoleName ?? emp?.roleName ?? emp?.Role ?? emp?.role ?? ''
-    )
-      .trim()
-      .toLowerCase();
+    return sourceList.filter((emp) => {
+      const role = String(
+        emp?.RoleName ??
+        emp?.roleName ??
+        emp?.Role ??
+        emp?.role ??
+        emp?.UserRole ??
+        emp?.userRole ??
+        ''
+      )
+        .trim()
+        .toLowerCase();
 
-    return ADMIN_ROLES.includes(role);
-  });
-}, [employeeApiList, allEmployees]);
+      return ADMIN_ROLES.includes(role);
+    });
+  }, [employeeApiList, allEmployees]);
 
   // Active selected admin (falls back to current logged-in admin or first admin)
   const selectedAdmin = useMemo(() => {
     if (chosenAdminId) {
       return (
         adminEmployees.find((emp) => {
-          const id = String(
-            emp?.UserId ?? emp?.userId ?? emp?.EmployeeId ?? emp?.employeeId ?? ''
-          );
+          const id = String(emp?.UserId ?? emp?.userId ?? emp?.EmployeeId ?? emp?.employeeId ?? '');
           return id === String(chosenAdminId);
         }) || null
       );
     }
     if (adminEmployees.length > 0) {
       const currentLoggedInAdmin = adminEmployees.find(
-        (emp) =>
-          String(emp?.UserId ?? emp?.userId ?? emp?.EmployeeId) ===
-          String(user?.UserId)
+        (emp) => String(emp?.UserId ?? emp?.userId ?? emp?.EmployeeId) === String(user?.UserId)
       );
       return currentLoggedInAdmin || adminEmployees[0];
     }
     return null;
   }, [adminEmployees, chosenAdminId, user?.UserId]);
 
-  // Admin options for react-select
+  // Admin options for react-select (showing Admin and Super Admin only)
   const adminOptions = useMemo(() => {
-    return adminEmployees.map((emp) => {
-      const id = String(
-        emp?.UserId ?? emp?.userId ?? emp?.EmployeeId ?? emp?.employeeId ?? ''
-      );
+    const list = Array.isArray(adminEmployees) ? adminEmployees : [];
+
+    return list.map((emp) => {
+      const id = String(emp?.UserId ?? emp?.userId ?? emp?.EmployeeId ?? emp?.employeeId ?? '');
       const code = emp?.EmployeeCode ?? emp?.employeeCode ?? '';
       const fullName = `${emp?.firstName || ''} ${emp?.lastName || ''}`.trim();
       const name = emp?.EmployeeName || emp?.employeeName || fullName || 'Admin Employee';
-      const department =
-        emp?.DepartmentName ?? emp?.departmentName ?? 'Administration';
-      const designation =
-        emp?.DesignationName ?? emp?.designationName ?? emp?.RoleName ?? 'Admin';
+      const department = emp?.DepartmentName ?? emp?.departmentName ?? 'Administration';
+      const designation = emp?.DesignationName ?? emp?.designationName ?? emp?.RoleName ?? 'Admin';
+
+      // 👇 Resolve role — checks every common field name your API might return
+      const rawRole =
+        emp?.RoleName ??
+        emp?.roleName ??
+        emp?.Role ??
+        emp?.role ??
+        emp?.UserRole ??
+        emp?.userRole ??
+        emp?.DesignationName ??
+        emp?.designationName ??
+        '';
+
+      const isSuperAdmin = String(rawRole).trim().toLowerCase().includes('super');
+      const role = isSuperAdmin ? 'Super Admin' : 'Admin';
 
       return {
         value: id,
-        label: code ? `${code} - ${name}` : name,
+        label: code ? `${code} - ${name} (${role})` : `${name} (${role})`,
         name,
         code,
         department,
         designation,
+        role,
+        isSuperAdmin,
+        isAdmin: !isSuperAdmin,
         raw: emp,
       };
     });
@@ -321,9 +358,7 @@ function PageMenuMaster() {
       ) {
         toast.success(
           response?.message ||
-            `"${menu?.MenuName || 'Menu'}" set to ${
-              newAllowed ? 'Allowed' : 'Not Allowed'
-            }`
+            `"${menu?.MenuName || 'Menu'}" set to ${newAllowed ? 'Allowed' : 'Not Allowed'}`
         );
         await refetchMenus();
         if (refreshApp) {
@@ -378,20 +413,14 @@ function PageMenuMaster() {
         toast.success(
           response?.message ||
             response?.Message ||
-            `"${menu?.MenuName || 'Menu'}" marked as ${
-              newActive ? 'Active' : 'Inactive'
-            }!`
+            `"${menu?.MenuName || 'Menu'}" marked as ${newActive ? 'Active' : 'Inactive'}!`
         );
         await refetchMenus();
         if (refreshApp) {
           refreshApp();
         }
       } else {
-        toast.error(
-          response?.message ||
-            response?.Message ||
-            'Failed to update menu status'
-        );
+        toast.error(response?.message || response?.Message || 'Failed to update menu status');
       }
     } catch (error) {
       const msg =
@@ -434,15 +463,9 @@ function PageMenuMaster() {
     try {
       const response = await deleteMenuMasterApi(menuId);
 
-      if (
-        response?.status === 1 ||
-        response?.Status === 1 ||
-        response?.success === true
-      ) {
+      if (response?.status === 1 || response?.Status === 1 || response?.success === true) {
         toast.success(
-          response?.message ||
-            response?.Message ||
-            `Menu "${menuName}" deleted successfully!`
+          response?.message || response?.Message || `Menu "${menuName}" deleted successfully!`
         );
         await refetchMenus();
         if (refreshApp) {
@@ -468,11 +491,7 @@ function PageMenuMaster() {
             assignedUsers,
           });
         } else {
-          toast.error(
-            response?.message ||
-              response?.Message ||
-              'Failed to delete menu'
-          );
+          toast.error(response?.message || response?.Message || 'Failed to delete menu');
         }
       }
     } catch (error) {
@@ -527,8 +546,7 @@ function PageMenuMaster() {
     menu: (base) => ({
       ...base,
       borderRadius: '0.75rem',
-      boxShadow:
-        '0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.05)',
+      boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.05)',
       border: '1px solid #e2e8f0',
       zIndex: 99999,
       overflow: 'hidden',
@@ -536,11 +554,7 @@ function PageMenuMaster() {
     option: (base, state) => ({
       ...base,
       fontSize: '0.875rem',
-      backgroundColor: state.isSelected
-        ? '#042e41'
-        : state.isFocused
-        ? '#f0f9ff'
-        : 'transparent',
+      backgroundColor: state.isSelected ? '#042e41' : state.isFocused ? '#f0f9ff' : 'transparent',
       color: state.isSelected ? '#ffffff' : '#1e293b',
       cursor: 'pointer',
       padding: '10px 14px',
@@ -577,7 +591,7 @@ function PageMenuMaster() {
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
               Select Admin Employee <span className="text-rose-500">*</span>
               <span className="ml-2 text-[10px] font-normal normal-case text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                {adminEmployees.length} Admin{adminEmployees.length === 1 ? '' : 's'} available
+                {adminEmployees.length} Admin & Super Admin available
               </span>
             </label>
 
@@ -589,31 +603,63 @@ function PageMenuMaster() {
               isClearable={false}
               isSearchable
               placeholder={
-                isEmployeesLoading ? 'Loading admin employees...' : 'Search admin employee...'
+                isEmployeesLoading ? 'Loading admin employees...' : 'Search admin / super admin...'
               }
               styles={selectStyles}
-              noOptionsMessage={() => 'No employees with Role "Admin" found'}
-              formatOptionLabel={(opt) => (
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold text-[#042e41] shrink-0">
-                      {opt.name?.charAt(0)?.toUpperCase() || 'A'}
+              noOptionsMessage={() => 'No employees with Role "Admin" or "Super Admin" found'}
+              formatOptionLabel={(opt, { context, selectValue }) => {
+                const isSelected =
+                  (Array.isArray(selectValue) &&
+                    selectValue.some((v) => String(v?.value) === String(opt?.value))) ||
+                  String(selectedOption?.value) === String(opt?.value);
+                const isSelectedInMenu = context === 'menu' && isSelected;
+
+                return (
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                          isSelectedInMenu
+                            ? 'bg-white/20 !text-white border border-white/40'
+                            : opt.isSuperAdmin
+                            ? 'bg-purple-100 text-purple-900 border border-purple-200'
+                            : 'bg-emerald-100 text-emerald-900 border border-emerald-200'
+                        }`}
+                      >
+                        {opt.name?.charAt(0)?.toUpperCase() || 'A'}
+                      </div>
+                      <div className="truncate">
+                        <p
+                          className={`font-medium text-xs truncate ${
+                            isSelectedInMenu ? '!text-white font-semibold' : 'text-slate-800'
+                          }`}
+                        >
+                          {opt.name}
+                        </p>
+                        <p
+                          className={`text-[10px] ${
+                            isSelectedInMenu ? '!text-slate-200' : 'text-slate-400'
+                          }`}
+                        >
+                          {opt.code ? `${opt.code} • ` : ''}
+                          {opt.department}
+                        </p>
+                      </div>
                     </div>
-                    <div className="truncate">
-                      <p className="font-medium text-slate-800 text-xs truncate">
-                        {opt.name}
-                      </p>
-                      <p className="text-[10px] text-slate-400">
-                        {opt.code ? `${opt.code} • ` : ''}
-                        {opt.department}
-                      </p>
-                    </div>
+                    <span
+                      className={`px-2 py-0.5 text-[9px] font-bold uppercase rounded-full shrink-0 border ${
+                        isSelectedInMenu
+                          ? 'bg-white/20 !text-white border-white/30'
+                          : opt.isSuperAdmin
+                          ? 'bg-purple-50 text-purple-700 border-purple-200'
+                          : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      }`}
+                    >
+                      {opt.isSuperAdmin ? 'Super Admin' : 'Admin'}
+                    </span>
                   </div>
-                  <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-[#042e41]/10 text-[#042e41] shrink-0">
-                    Admin
-                  </span>
-                </div>
-              )}
+                );
+              }}
             />
           </div>
         </div>
@@ -622,7 +668,13 @@ function PageMenuMaster() {
         {selectedAdmin && (
           <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#073950] to-[#022231] flex items-center justify-center text-white font-bold text-sm shadow-sm shrink-0">
+              <div
+                className={`w-11 h-11 rounded-xl flex items-center justify-center !text-white font-bold text-sm shadow-sm shrink-0 ${
+                  String(selectedAdmin?.RoleName || '').toLowerCase().includes('super')
+                    ? 'bg-gradient-to-br from-purple-800 to-indigo-950'
+                    : 'bg-gradient-to-br from-[#073950] to-[#022231]'
+                }`}
+              >
                 {selectedAdmin?.EmployeeName?.charAt(0)?.toUpperCase() ||
                   selectedAdmin?.firstName?.charAt(0)?.toUpperCase() ||
                   'A'}
@@ -634,7 +686,13 @@ function PageMenuMaster() {
                       `${selectedAdmin?.firstName || ''} ${selectedAdmin?.lastName || ''}`.trim() ||
                       'Admin Employee'}
                   </h3>
-                  <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                      String(selectedAdmin?.RoleName || '').toLowerCase().includes('super')
+                        ? 'bg-purple-100 text-purple-800 border-purple-200'
+                        : 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                    }`}
+                  >
                     {selectedAdmin?.RoleName || 'Admin'}
                   </span>
                 </div>
@@ -646,7 +704,8 @@ function PageMenuMaster() {
                   )}
                   {selectedAdmin?.DepartmentName && (
                     <span>
-                      Dept: <strong className="text-slate-700">{selectedAdmin.DepartmentName}</strong>
+                      Dept:{' '}
+                      <strong className="text-slate-700">{selectedAdmin.DepartmentName}</strong>
                     </span>
                   )}
                   {selectedUserId && (
@@ -830,7 +889,8 @@ function PageMenuMaster() {
             <User className="w-10 h-10 text-slate-300 mx-auto mb-3" />
             <h4 className="text-sm font-bold text-slate-800">No Admin Employee Selected</h4>
             <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-              Please choose an employee from the dropdown above whose Role is &quot;Admin&quot; to inspect their menu permissions.
+              Please choose an employee from the dropdown above whose Role is &quot;Admin&quot; to
+              inspect their menu permissions.
             </p>
           </div>
         ) : filteredMenus.length === 0 ? (
@@ -914,7 +974,6 @@ function PageMenuMaster() {
                             <p className="font-bold text-slate-900 text-xs whitespace-nowrap sm:text-sm">
                               {menu?.MenuName || '—'}
                             </p>
-                            
                           </div>
                         </div>
                       </td>
@@ -977,9 +1036,7 @@ function PageMenuMaster() {
                             <span>{isAllowed ? 'Allowed' : 'Not Allowed'}</span>
                             <ChevronDown
                               className={`w-3 h-3 transition-transform duration-200 ${
-                                openPermissionMenuId === menu?.MenuId
-                                  ? 'rotate-180'
-                                  : ''
+                                openPermissionMenuId === menu?.MenuId ? 'rotate-180' : ''
                               }`}
                             />
                           </button>
@@ -994,9 +1051,7 @@ function PageMenuMaster() {
                               {/* Option: Allowed */}
                               <button
                                 type="button"
-                                onClick={() =>
-                                  handleUpdatePermissionStatus(menu, true)
-                                }
+                                onClick={() => handleUpdatePermissionStatus(menu, true)}
                                 className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                                   isAllowed
                                     ? 'bg-emerald-50 text-emerald-800'
@@ -1007,17 +1062,13 @@ function PageMenuMaster() {
                                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                                   <span>Allowed</span>
                                 </span>
-                                {isAllowed && (
-                                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                                )}
+                                {isAllowed && <Check className="w-3.5 h-3.5 text-emerald-600" />}
                               </button>
 
                               {/* Option: Not Allowed */}
                               <button
                                 type="button"
-                                onClick={() =>
-                                  handleUpdatePermissionStatus(menu, false)
-                                }
+                                onClick={() => handleUpdatePermissionStatus(menu, false)}
                                 className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                                   !isAllowed
                                     ? 'bg-rose-50 text-rose-800'
@@ -1028,9 +1079,7 @@ function PageMenuMaster() {
                                   <XCircle className="w-3.5 h-3.5 text-rose-600" />
                                   <span>Not Allowed</span>
                                 </span>
-                                {!isAllowed && (
-                                  <Check className="w-3.5 h-3.5 text-rose-600" />
-                                )}
+                                {!isAllowed && <Check className="w-3.5 h-3.5 text-rose-600" />}
                               </button>
                             </div>
                           )}
@@ -1132,7 +1181,8 @@ function PageMenuMaster() {
             </span>
             {selectedUserId && (
               <span className="font-mono text-[11px] text-slate-400">
-                Data loaded via: <code className="text-[#042e41]">getSideBarMenuApi({selectedUserId})</code>
+                Data loaded via:{' '}
+                <code className="text-[#042e41]">getSideBarMenuApi({selectedUserId})</code>
               </span>
             )}
           </div>
@@ -1197,10 +1247,7 @@ function PageMenuMaster() {
         isOpen={Boolean(assignedUsersModalData)}
         onClose={() => setAssignedUsersModalData(null)}
         title="Cannot Delete Menu"
-        subtitle={
-          assignedUsersModalData?.message ||
-          'This menu is currently assigned to users.'
-        }
+        subtitle={assignedUsersModalData?.message || 'This menu is currently assigned to users.'}
         maxWidth="max-w-3xl"
       >
         <div className="space-y-4">
@@ -1212,7 +1259,8 @@ function PageMenuMaster() {
               </div>
               <div>
                 <h4 className="text-sm font-bold text-amber-900">
-                  Menu: &quot;{assignedUsersModalData?.menuName}&quot; (ID: #{assignedUsersModalData?.menuId})
+                  Menu: &quot;{assignedUsersModalData?.menuName}&quot; (ID: #
+                  {assignedUsersModalData?.menuId})
                 </h4>
                 <p className="text-xs text-amber-800 mt-0.5">
                   {assignedUsersModalData?.message ||
@@ -1228,9 +1276,7 @@ function PageMenuMaster() {
                 <span className="text-[10px] uppercase font-bold text-slate-400 block leading-tight">
                   Auto-close in
                 </span>
-                <span className="text-xs font-bold text-amber-700">
-                  {countdownSeconds}s
-                </span>
+                <span className="text-xs font-bold text-amber-700">{countdownSeconds}s</span>
               </div>
             </div>
           </div>
@@ -1267,10 +1313,7 @@ function PageMenuMaster() {
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-700">
                   {assignedUsersModalData?.assignedUsers?.map((u, idx) => (
-                    <tr
-                      key={u.PermissionId || u.UserId || idx}
-                      className="hover:bg-slate-50/80"
-                    >
+                    <tr key={u.PermissionId || u.UserId || idx} className="hover:bg-slate-50/80">
                       <td className="py-2.5 px-3 text-slate-400 font-mono text-[11px]">
                         {idx + 1}
                       </td>
@@ -1321,7 +1364,8 @@ function PageMenuMaster() {
           {/* Modal Footer Controls */}
           <div className="flex items-center justify-between pt-3 border-t border-slate-100">
             <span className="text-xs text-slate-400">
-              Window will auto-close in <strong className="text-slate-700">{countdownSeconds}s</strong>
+              Window will auto-close in{' '}
+              <strong className="text-slate-700">{countdownSeconds}s</strong>
             </span>
             <button
               type="button"

@@ -81,3 +81,61 @@ export function calculateProfileCompletion(employeeData) {
     sections,
   };
 }
+
+
+
+
+/**
+ * Normalize a raw role value into one of:
+ *   'Super Admin' | 'Admin' | 'Other'
+ *
+ * Handles:
+ *  - casing / spacing: "SUPER_ADMIN", "super-admin", " Super  Admin "
+ *  - prefixes/suffixes: "ROLE_SUPER_ADMIN", "superadmin", "admin_user"
+ *  - numeric role IDs: 1 => Super Admin, 2 => Admin (configurable below)
+ *  - nested objects: { name: 'Super Admin' }, { roleName: 'Admin' }
+ *  - null / undefined / empty
+ */
+export function normalizeRole(value) {
+  // 1) Unwrap objects: { name }, { roleName }, { role }, { label }
+  let raw = value;
+  if (raw && typeof raw === 'object') {
+    raw =
+      raw.name ??
+      raw.roleName ??
+      raw.RoleName ??
+      raw.role ??
+      raw.Role ??
+      raw.label ??
+      '';
+  }
+
+  // 2) Numeric IDs (tweak the map to match your backend)
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    const idMap = {
+      1: 'Super Admin',
+      2: 'Admin',
+    };
+    return idMap[raw] ?? 'Other';
+  }
+
+  // 3) String cleanup: uppercase, collapse separators to single space
+  const s = String(raw ?? '')
+    .trim()
+    .replace(/[\s_\-./\\]+/g, ' ') // "super_admin" -> "super admin"
+    .toUpperCase();
+
+  if (!s) return 'Other';
+
+  // 4) Super Admin first (checked before Admin, since "SUPER ADMIN" contains "ADMIN")
+  if (/(^|\b)SUPER ?ADMIN(\b|$)/.test(s) || /\bSUPERADMIN\b/.test(s)) {
+    return 'Super Admin';
+  }
+
+  // 5) Plain Admin
+  if (/(^|\b)ADMIN(\b|$)/.test(s) || /\bADMINISTRATOR\b/.test(s) || /\bADMINUSER\b/.test(s)) {
+    return 'Admin';
+  }
+
+  return 'Other';
+}

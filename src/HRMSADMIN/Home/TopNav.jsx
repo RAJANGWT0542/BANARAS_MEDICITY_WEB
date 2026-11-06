@@ -62,7 +62,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
   const [wfhRead, setWfhRead] = useState(null);
   const location = useLocation();
   const isAttendanceReportPage = location?.pathname?.includes('attendance-report');
-  const isDutyRoasterPage = location?.pathname?.includes('duty-roaster');
+  const isDutyRoasterPage = location?.pathname === '/duty-roaster';
   const isAllEmployeesPage = location?.pathname?.includes('all-employees');
   const showReportControls = isAttendanceReportPage || isDutyRoasterPage;
   const { data } = useSelector((state) => state.leaveApplications);

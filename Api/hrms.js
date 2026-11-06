@@ -1964,3 +1964,23 @@ export const updateDutyRosterShiftApi = async (payload) => {
   }
 };
 
+// create duty roster
+export const createDutyRosterApi = async (payload) => {
+  try {
+    const response = await axiosInstance.post(
+      `duty-roster/AssignDutyRoster`,
+      payload
+    );
+    return response?.data;
+  } catch (error) {
+    console.error(
+      "CreateDutyRoster API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+export const createDutyRoster = createDutyRosterApi;
+
+

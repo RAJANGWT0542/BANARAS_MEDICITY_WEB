@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
+import { Link } from "react-router-dom";
+import { Plus } from "lucide-react";
 import html2canvas from "html2canvas-pro";
 import jsPDF from "jspdf";
 
@@ -7,6 +9,7 @@ import RosterTable from "./RosterTable";
 import RosterFooter from "./RosterFooter";
 import { useAuth } from "../../../../hook/AuthContext";
 import { getDutyRosterByFiltersApi } from "../../../../Api/hrms";
+import { downloadDutyRosterExcel } from "./rosterExcel";
 
 const DutyRoaster = () => {
   const {
@@ -18,7 +21,10 @@ const DutyRoaster = () => {
     toDate: authToDate,
     download,
     setDownload,
+    downloadExcel,
+    setDownloadExcel,
     setIsDownloading: setIsDownloadingContext,
+    hospitalName,
   } = useAuth();
 
   const [employees, setEmployees] = useState([]);
@@ -130,6 +136,46 @@ const DutyRoaster = () => {
     }
   }, [download, employees.length, downloading]);
 
+  // ================= LISTEN FOR TOPNAV EXCEL DOWNLOAD TRIGGER =================
+  useEffect(() => {
+    if (downloadExcel) {
+      setDownloadExcel(false);
+      if (employees.length > 0 && !downloading) {
+        handleDownloadExcel();
+      }
+    }
+  }, [downloadExcel, employees.length, downloading]);
+
+  // ================= DOWNLOAD EXCEL =================
+  const handleDownloadExcel = () => {
+    if (loading || employees.length === 0) {
+      alert("No duty roster records available to export.");
+      return;
+    }
+
+    try {
+      updateDownloadingState(true);
+      downloadDutyRosterExcel({
+        employees,
+        month: activeMonth,
+        year: activeYear,
+        fromDate,
+        toDate,
+        departmentName:
+          selectedDepartment?.DepartmentName ||
+          employees[0]?.DepartmentName ||
+          "LABORATORY",
+        hospitalName: hospitalName || "Sudha Medical college And Hospital",
+        locationName,
+      });
+    } catch (err) {
+      console.error("Excel download failed:", err);
+      alert("Unable to download Excel sheet. Please try again.");
+    } finally {
+      updateDownloadingState(false);
+    }
+  };
+
   // ================= DOWNLOAD PDF =================
   const handleDownloadPDF = async () => {
     if (!rosterRef.current || loading || employees.length === 0) {
@@ -159,6 +205,23 @@ const DutyRoaster = () => {
 
       const contentWidth = element.scrollWidth;
       const contentHeight = element.scrollHeight;
+
+      // Collect live DOM row and section bottom coordinates as fallback
+      const elementRect = element.getBoundingClientRect();
+      const liveBreaks = [];
+      Array.from(element.querySelectorAll("tr")).forEach((tr) => {
+        const r = tr.getBoundingClientRect();
+        const bottomRel = r.bottom - elementRect.top;
+        if (bottomRel > 0) liveBreaks.push(bottomRel);
+      });
+      Array.from(element.querySelectorAll("header, [data-roster-footer] > *, footer")).forEach((el) => {
+        const r = el.getBoundingClientRect();
+        const bottomRel = r.bottom - elementRect.top;
+        if (bottomRel > 0) liveBreaks.push(bottomRel);
+      });
+
+      let clonedBreaks = [];
+      let clonedScrollHeight = 0;
 
       // Capture complete roster content.
       const canvas = await html2canvas(element, {
@@ -190,13 +253,30 @@ const DutyRoaster = () => {
             clonedElement.style.maxWidth = "none";
             clonedElement.style.height = "auto";
             clonedElement.style.overflow = "visible";
+
+            const cRect = clonedElement.getBoundingClientRect();
+            clonedScrollHeight = clonedElement.scrollHeight || cRect.height;
+
+            // Collect exact row bottoms from the cloned document
+            Array.from(clonedElement.querySelectorAll("tr")).forEach((tr) => {
+              const r = tr.getBoundingClientRect();
+              const bottomRel = r.bottom - cRect.top;
+              if (bottomRel > 0) clonedBreaks.push(bottomRel);
+            });
+
+            // Collect header and footer section bottoms
+            Array.from(
+              clonedElement.querySelectorAll("header, [data-roster-footer] > *, footer")
+            ).forEach((el) => {
+              const r = el.getBoundingClientRect();
+              const bottomRel = r.bottom - cRect.top;
+              if (bottomRel > 0) clonedBreaks.push(bottomRel);
+            });
           }
         },
       });
 
-      const imageData = canvas.toDataURL("image/png");
-
-      // Create a single landscape A4 PDF page.
+      // Create landscape A4 PDF document
       const pdf = new jsPDF({
         orientation: "landscape",
         unit: "mm",
@@ -204,36 +284,147 @@ const DutyRoaster = () => {
         compress: true,
       });
 
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
+      const pageWidth = pdf.internal.pageSize.getWidth(); // 297 mm
+      const pageHeight = pdf.internal.pageSize.getHeight(); // 210 mm
 
-      // Calculate scale to fit the complete roster on ONE page.
-      const scale = Math.min(
-        pageWidth / canvas.width,
-        pageHeight / canvas.height
-      );
+      // Margins in mm (adjusted from top with generous width)
+      const marginX = 6;
+      const marginTop = 6;
+      const marginBottom = 8;
+      const printableWidth = pageWidth - 2 * marginX; // 285 mm
+      const printableHeight = pageHeight - marginTop - marginBottom; // 196 mm
 
-      const imageWidth = canvas.width * scale;
-      const imageHeight = canvas.height * scale;
+      // Scale factor: scale width to fit the full printable page width
+      const mmPerPx = printableWidth / canvas.width;
+      const totalImgHeightMm = canvas.height * mmPerPx;
 
-      // Center the roster horizontally and vertically.
-      const x = (pageWidth - imageWidth) / 2;
-      const y = (pageHeight - imageHeight) / 2;
+      if (totalImgHeightMm <= printableHeight) {
+        // Fits nicely on a single page
+        const imgData = canvas.toDataURL("image/jpeg", 0.98);
+        pdf.addImage(
+          imgData,
+          "JPEG",
+          marginX,
+          marginTop,
+          printableWidth,
+          totalImgHeightMm,
+          undefined,
+          "FAST"
+        );
+      } else {
+        // Multi-page auto pagination with ROW-AWARE slicing (never cut across a row!)
+        const maxSliceHeightPx = Math.floor(printableHeight / mmPerPx);
 
-      pdf.addImage(
-        imageData,
-        "PNG",
-        x,
-        y,
-        imageWidth,
-        imageHeight,
-        undefined,
-        "FAST"
-      );
+        const referenceHeight =
+          clonedScrollHeight || element.scrollHeight || contentHeight;
+        const scaleCanvasY = canvas.height / referenceHeight;
 
-      // Download single-page PDF.
-      const fileName = `Employee_Duty_Roster_${monthName}_${year}.pdf`;
+        const rawBreaks = clonedBreaks.length > 0 ? clonedBreaks : liveBreaks;
+        const sortedBreaksPx = Array.from(new Set(rawBreaks))
+          .map((b) => Math.round(b * scaleCanvasY))
+          .filter((b) => b > 0 && b < canvas.height)
+          .sort((a, b) => a - b);
 
+        // Pre-calculate clean page slices that break strictly at row boundaries
+        const pageSlices = [];
+        let currentYPx = 0;
+
+        while (currentYPx < canvas.height) {
+          const remainingPx = canvas.height - currentYPx;
+
+          if (remainingPx <= maxSliceHeightPx) {
+            // Last chunk fits on this page
+            pageSlices.push({
+              start: currentYPx,
+              height: remainingPx,
+            });
+            break;
+          }
+
+          const targetMaxY = currentYPx + maxSliceHeightPx;
+
+          // Find the largest row boundary that fits within targetMaxY
+          let bestBreakPx = -1;
+          for (let i = sortedBreaksPx.length - 1; i >= 0; i--) {
+            const bp = sortedBreaksPx[i];
+            if (bp <= targetMaxY && bp > currentYPx) {
+              bestBreakPx = bp;
+              break;
+            }
+          }
+
+          // If a row boundary is found, cut precisely at the bottom of that row!
+          // Otherwise fallback to maxSliceHeightPx
+          let sliceHeight = 0;
+          if (bestBreakPx > currentYPx) {
+            sliceHeight = bestBreakPx - currentYPx;
+          } else {
+            sliceHeight = maxSliceHeightPx;
+          }
+
+          pageSlices.push({
+            start: currentYPx,
+            height: sliceHeight,
+          });
+
+          currentYPx += sliceHeight;
+        }
+
+        const totalPages = pageSlices.length;
+
+        // Render each row-aware slice onto the PDF
+        pageSlices.forEach((slice, idx) => {
+          if (idx > 0) {
+            pdf.addPage("a4", "landscape");
+          }
+
+          const pageCanvas = document.createElement("canvas");
+          pageCanvas.width = canvas.width;
+          pageCanvas.height = slice.height;
+
+          const pageCtx = pageCanvas.getContext("2d");
+          pageCtx.fillStyle = "#ffffff";
+          pageCtx.fillRect(0, 0, canvas.width, slice.height);
+
+          pageCtx.drawImage(
+            canvas,
+            0,
+            slice.start,
+            canvas.width,
+            slice.height,
+            0,
+            0,
+            canvas.width,
+            slice.height
+          );
+
+          const currentSliceHeightMm = slice.height * mmPerPx;
+
+          pdf.addImage(
+            pageCanvas.toDataURL("image/jpeg", 0.98),
+            "JPEG",
+            marginX,
+            marginTop,
+            printableWidth,
+            currentSliceHeightMm,
+            undefined,
+            "FAST"
+          );
+
+          // Page numbering at bottom
+          pdf.setFontSize(8);
+          pdf.setTextColor(148, 163, 184); // slate-400
+          pdf.text(
+            `Page ${idx + 1} of ${totalPages}`,
+            pageWidth / 2,
+            pageHeight - 3,
+            { align: "center" }
+          );
+        });
+      }
+
+      // Download PDF
+      const fileName = `Employee_Duty_Roster_${monthName}_${activeYear}.pdf`;
       pdf.save(fileName);
 
     } catch (err) {
@@ -250,20 +441,19 @@ const DutyRoaster = () => {
     <div className="min-h-screen bg-[#f1f5f9]">
       <div className="mx-auto w-full max-w-[1800px]">
 
-        {/* ================= DOWNLOAD BUTTON ================= */}
-        <div className="flex justify-end px-2 pt-3 sm:px-3 lg:px-4">
-          <button
-            type="button"
-            onClick={handleDownloadPDF}
-            disabled={
-              loading ||
-              employees.length === 0 ||
-              downloading
-            }
-            className=""
+        {/* ================= TOP ACTION BAR ================= */}
+        <div className="flex items-center justify-between px-2 py-3 sm:px-3 lg:px-4">
+          <div>
+            <h2 className="text-base font-bold text-slate-800">Duty Roster Overview</h2>
+            <p className="text-xs text-slate-500">View, download, and manage employee duty schedules</p>
+          </div>
+          <Link
+            to="/duty-roaster/create"
+            className="addButton px-3.5 py-2 text-xs font-semibold text-white rounded-lg flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
           >
-            
-          </button>
+            <Plus className="w-3.5 h-3.5" />
+            <span>Create Duty Roster</span>
+          </Link>
         </div>
 
         {/* ================= ROSTER CONTENT ================= */}
