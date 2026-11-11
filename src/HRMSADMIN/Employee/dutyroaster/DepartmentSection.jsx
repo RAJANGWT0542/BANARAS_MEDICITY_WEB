@@ -6,6 +6,9 @@ const DepartmentSection = ({
   days,
   totalColumns,
   onCellDoubleClick,
+  bulkMode = false,
+  selectedKeySet,
+  onToggleEmployee,
 }) => {
   const headcount = department?.employees?.length ?? 0;
 
@@ -27,15 +30,23 @@ const DepartmentSection = ({
         </td>
       </tr>
 
-      {department.employees.map((employee, index) => (
-        <EmployeeRow
-          key={employee.EmployeeId ?? employee.EmployeeCode ?? index}
-          employee={employee}
-          rowNumber={index + 1}
-          days={days}
-          onCellDoubleClick={onCellDoubleClick}
-        />
-      ))}
+      {department.employees.map((employee, index) => {
+        const empKey = String(
+          employee?.EmployeeId ?? employee?.EmployeeCode ?? ""
+        ).trim();
+        return (
+          <EmployeeRow
+            key={employee.EmployeeId ?? employee.EmployeeCode ?? index}
+            employee={employee}
+            rowNumber={index + 1}
+            days={days}
+            onCellDoubleClick={onCellDoubleClick}
+            bulkMode={bulkMode}
+            isSelected={Boolean(empKey && selectedKeySet?.has(empKey))}
+            onToggleSelect={onToggleEmployee}
+          />
+        );
+      })}
     </>
   );
 };

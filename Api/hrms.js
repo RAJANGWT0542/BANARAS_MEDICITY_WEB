@@ -736,7 +736,7 @@ return response?.data; // full axios response with .data, .status, etc.
 }
 
 // get duty roaster by filters
-// duty-roster/GetDutyRosterByFilters?CompanyId=6&BranchIds=2&DepartmentIds=12&FromDate=2026-11-01&ToDate=2026-11-03
+// duty-roster/GetDutyRosterByFilters?CompanyId=6&BranchIds=2&DepartmentIds=12&FromDate=2026-11-01&ToDate=2026-11-03&ShiftId=1
 export const getDutyRosterByFiltersApi = async (payload) => {
   try {
     const queryParams = {
@@ -753,10 +753,13 @@ export const getDutyRosterByFiltersApi = async (payload) => {
         payload?.departmentId,
       FromDate: payload?.FromDate ?? payload?.fromDate,
       ToDate: payload?.ToDate ?? payload?.toDate,
+      ShiftId: payload?.ShiftId ?? payload?.shiftId,
     };
 
     Object.keys(queryParams).forEach(
-      (key) => queryParams[key] == null && delete queryParams[key]
+      (key) =>
+        (queryParams[key] == null || String(queryParams[key]).trim() === '') &&
+        delete queryParams[key]
     );
 
     const response = await axiosInstance.get('duty-roster/GetDutyRosterByFilters', {
@@ -2086,9 +2089,48 @@ export const getDepartmentByEmployeeIdApi = async (employeeId) => {
 // update duty roster shift
 export const updateDutyRosterShiftApi = async (payload) => {
   try {
+    const rawDetailIds =
+      payload?.dutyRosterDetailIds ??
+      payload?.DutyRosterDetailIds ??
+      payload?.dutyRosterDetailId ??
+      payload?.DutyRosterDetailId;
+
+    const rawAttendanceDates =
+      payload?.attendanceDates ??
+      payload?.AttendanceDates ??
+      payload?.attendanceDate ??
+      payload?.AttendanceDate;
+
+    const cleanDetailIds = (
+      Array.isArray(rawDetailIds)
+        ? rawDetailIds.map((v) => String(v ?? '').trim())
+        : String(rawDetailIds ?? '')
+            .split(',')
+            .map((v) => v.trim())
+    )
+      .filter(Boolean)
+      .join(',');
+
+    const cleanAttendanceDates = (
+      Array.isArray(rawAttendanceDates)
+        ? rawAttendanceDates.map((d) => String(d ?? '').split('T')[0].trim())
+        : String(rawAttendanceDates ?? '')
+            .split(',')
+            .map((d) => d.split('T')[0].trim())
+    )
+      .filter(Boolean)
+      .join(',');
+
+    const cleanPayload = {
+      dutyRosterDetailIds: cleanDetailIds,
+      attendanceDates: cleanAttendanceDates,
+      shiftId: Number(payload?.shiftId ?? payload?.ShiftId),
+      modifiedBy: Number(payload?.modifiedBy ?? payload?.ModifiedBy),
+    };
+
     const response = await axiosInstance.post(
       `duty-roster/UpdateDutyRosterShift`,
-      payload
+      cleanPayload
     );
     return response?.data;
   } catch (error) {

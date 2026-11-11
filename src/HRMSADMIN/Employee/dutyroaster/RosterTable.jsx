@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import DepartmentSection from "./DepartmentSection";
 import { getDutyRosterByFiltersApi, getDesignations } from "../../../../Api/hrms";
 import { useAuth } from "../../../../hook/AuthContext";
@@ -177,6 +177,10 @@ const RosterTable = ({
   year: propYear,
   onDataLoaded,
   onRosterUpdated,
+  bulkMode = false,
+  selectedEmployeeKeys = [],
+  onToggleEmployee,
+  onToggleSelectAllVisible,
 }) => {
   const {
     user,
@@ -195,6 +199,7 @@ const RosterTable = ({
   const [pendingCellData, setPendingCellData] = useState(null);
   const [shiftModalOpen, setShiftModalOpen] = useState(false);
   const [selectedCellData, setSelectedCellData] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Resolve filters with user auth fallbacks and defaults
   const effectiveCompanyId = propCompanyId ?? user?.CompanyId ?? 6;
@@ -250,61 +255,78 @@ const RosterTable = ({
     };
   }, [effectiveDepartmentId]);
 
-  // Fetch duty roster data using GetDutyRosterByFilters API
-  const fetchDutyRoster = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError("");
+  // Trigger reload when internal fetch is needed
+  const fetchDutyRoster = useCallback(() => {
+    setReloadKey((prev) => prev + 1);
+  }, []);
 
-      const response = await getDutyRosterByFiltersApi({
-        CompanyId: effectiveCompanyId,
-        BranchIds: effectiveBranchId,
-        DepartmentIds: effectiveDepartmentId,
-        FromDate: effectiveFromDate,
-        ToDate: effectiveToDate,
-      });
-
-      console.log("RosterTable GetDutyRosterByFilters response:", response);
-
-      let list = [];
-      if (Array.isArray(response?.data)) {
-        list = response.data;
-      } else if (Array.isArray(response)) {
-        list = response;
-      }
-
-      setFetchedEmployees(list);
-      if (typeof onDataLoaded === "function") {
-        onDataLoaded({
-          rawData: list,
-          departmentId: effectiveDepartmentId,
-        });
-      }
-    } catch (err) {
-      console.error("RosterTable API fetch error:", err);
-      setError(
-        err.response?.data?.message ||
-          err.message ||
-          "Unable to load duty roster."
-      );
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (propEmployees && propEmployees.length > 0) {
+      return;
     }
+
+    let isMounted = true;
+
+    const loadDutyRoster = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await getDutyRosterByFiltersApi({
+          CompanyId: effectiveCompanyId,
+          BranchIds: effectiveBranchId,
+          DepartmentIds: effectiveDepartmentId,
+          FromDate: effectiveFromDate,
+          ToDate: effectiveToDate,
+        });
+
+        if (!isMounted) return;
+
+        console.log("RosterTable GetDutyRosterByFilters response:", response);
+
+        let list = [];
+        if (Array.isArray(response?.data)) {
+          list = response.data;
+        } else if (Array.isArray(response)) {
+          list = response;
+        }
+
+        setFetchedEmployees(list);
+        if (typeof onDataLoaded === "function") {
+          onDataLoaded({
+            rawData: list,
+            departmentId: effectiveDepartmentId,
+          });
+        }
+      } catch (err) {
+        if (!isMounted) return;
+        console.error("RosterTable API fetch error:", err);
+        setError(
+          err.response?.data?.message ||
+            err.message ||
+            "Unable to load duty roster."
+        );
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadDutyRoster();
+    return () => {
+      isMounted = false;
+    };
   }, [
+    propEmployees,
     effectiveCompanyId,
     effectiveBranchId,
     effectiveDepartmentId,
     effectiveFromDate,
     effectiveToDate,
     onDataLoaded,
+    reloadKey,
   ]);
-
-  useEffect(() => {
-    if (propEmployees && propEmployees.length > 0) {
-      return;
-    }
-    fetchDutyRoster();
-  }, [propEmployees, fetchDutyRoster]);
 
   // Handle double-click on a day duty cell - First verify master password!
   const handleCellDoubleClick = (employee, day, record) => {
@@ -385,7 +407,24 @@ const RosterTable = ({
     return Array.from(departmentMap.values());
   }, [employees]);
 
-  const totalColumns = 4 + days.length + 1;
+  const selectedKeySet = useMemo(
+    () => new Set(selectedEmployeeKeys),
+    [selectedEmployeeKeys]
+  );
+
+  const visibleEmployeeKeys = useMemo(
+    () =>
+      employees
+        .map((emp) => String(emp?.EmployeeId ?? emp?.EmployeeCode ?? "").trim())
+        .filter(Boolean),
+    [employees]
+  );
+
+  const allVisibleSelected =
+    visibleEmployeeKeys.length > 0 &&
+    visibleEmployeeKeys.every((key) => selectedKeySet.has(key));
+
+  const totalColumns = (bulkMode ? 5 : 4) + days.length + 1;
 
   if (loading) {
     return (
@@ -423,6 +462,31 @@ const RosterTable = ({
       <table className="w-full min-w-[1100px] table-fixed border-collapse">
         <thead>
           <tr className="bg-[#063b67] text-white">
+            {bulkMode && (
+              <th
+                rowSpan={2}
+                className="w-[34px] border border-[#9db3c4] px-1 py-2 text-center"
+              >
+                <input
+                  type="checkbox"
+                  checked={allVisibleSelected}
+                  onChange={() =>
+                    onToggleSelectAllVisible?.(
+                      visibleEmployeeKeys,
+                      !allVisibleSelected
+                    )
+                  }
+                  title={
+                    allVisibleSelected
+                      ? "Deselect visible employees"
+                      : "Select all visible employees"
+                  }
+                  aria-label="Select all visible employees"
+                  className="h-3.5 w-3.5 accent-white cursor-pointer align-middle"
+                />
+              </th>
+            )}
+
             <th
               rowSpan={2}
               className="w-[40px] border border-[#9db3c4] px-1 py-2 text-center text-[9px]"
@@ -488,6 +552,9 @@ const RosterTable = ({
               days={days}
               totalColumns={totalColumns}
               onCellDoubleClick={handleCellDoubleClick}
+              bulkMode={bulkMode}
+              selectedKeySet={selectedKeySet}
+              onToggleEmployee={onToggleEmployee}
             />
           ))}
         </tbody>
