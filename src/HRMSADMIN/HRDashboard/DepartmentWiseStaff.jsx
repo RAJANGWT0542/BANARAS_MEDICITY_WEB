@@ -1,7 +1,7 @@
-import React, { useMemo, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { getTotalHeadCount } from "../../../Api/hrms";
-import { useAuth } from "../../../hook/AuthContext";
+import { useMemo, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { getTotalHeadCount } from '../../../Api/hrms';
+import { useAuth } from '../../../hook/AuthContext';
 
 const DepartmentWiseStaff = ({
   departmentIds: propDepartmentIds,
@@ -14,20 +14,25 @@ const DepartmentWiseStaff = ({
     allAssignedDepartmentData,
     assignedDeptsLoaded: authAssignedDeptsLoaded,
     fetchAssignDepartmentApi,
+    selectedDepartmentIds,
   } = useAuth();
 
   const companyId = user?.CompanyId;
-  const branchId = user?.BranchId;
+  const branchIds = user?.BranchId;
   const roleName = user?.RoleName;
-  const isAdmin = String(roleName || "").trim().toLowerCase() === "admin";
+  const isAdmin =
+    String(roleName || '')
+      .trim()
+      .toLowerCase() === 'admin';
 
   const assignedDeptsLoaded =
-    propAssignedDeptsLoaded !== undefined
-      ? propAssignedDeptsLoaded
-      : authAssignedDeptsLoaded;
+    propAssignedDeptsLoaded !== undefined ? propAssignedDeptsLoaded : authAssignedDeptsLoaded;
 
-  // Use passed prop or fallback to AuthContext assigned departments (null for Super Admin)
+  // Use TopNav selected departmentIds if set, otherwise passed prop or Admin assigned departments (null for Super Admin)
   const departmentIds = useMemo(() => {
+    if (selectedDepartmentIds) {
+      return selectedDepartmentIds;
+    }
     if (propDepartmentIds !== undefined) {
       return propDepartmentIds;
     }
@@ -37,22 +42,28 @@ const DepartmentWiseStaff = ({
       Array.isArray(assignedDepartments) && assignedDepartments.length > 0
         ? assignedDepartments
         : Array.isArray(allAssignedDepartmentData)
-        ? allAssignedDepartmentData.filter(
-            (item) =>
-              item.IsAssigned === true ||
-              item.IsAssigned === 1 ||
-              item.IsAssigned === "true" ||
-              item.IsAssigned === "1"
-          )
-        : [];
+          ? allAssignedDepartmentData.filter(
+              (item) =>
+                item.IsAssigned === true ||
+                item.IsAssigned === 1 ||
+                item.IsAssigned === 'true' ||
+                item.IsAssigned === '1'
+            )
+          : [];
 
     const ids = list
       .map((item) => item.DepartmentId)
       .filter(Boolean)
-      .join(",");
+      .join(',');
 
     return ids || null;
-  }, [propDepartmentIds, isAdmin, assignedDepartments, allAssignedDepartmentData]);
+  }, [
+    selectedDepartmentIds,
+    propDepartmentIds,
+    isAdmin,
+    assignedDepartments,
+    allAssignedDepartmentData,
+  ]);
 
   // Ensure assigned departments are fetched for Admin if loaded directly
   useEffect(() => {
@@ -61,78 +72,66 @@ const DepartmentWiseStaff = ({
     }
   }, [user?.EmployeeId, isAdmin, assignedDeptsLoaded, fetchAssignDepartmentApi]);
 
-  const isQueryEnabled =
-    !!(companyId && branchId) && (!isAdmin || assignedDeptsLoaded);
+  const isQueryEnabled = !!(companyId && branchIds) && (!isAdmin || assignedDeptsLoaded);
 
   const {
     data: departments = [],
     isLoading: loading,
     error: queryError,
   } = useQuery({
-    queryKey: [
-      "departmentWiseStaff",
-      companyId,
-      branchId,
-      departmentIds,
-      roleName,
-      refreshKey,
-    ],
+    queryKey: ['departmentWiseStaff', companyId, branchIds, departmentIds, roleName, refreshKey],
+
     queryFn: async () => {
-      const targetDeptIds = isAdmin
-        ? departmentIds
-          ? String(departmentIds)
-          : null
-        : null;
+      const targetDeptIds = departmentIds ? String(departmentIds) : null;
 
       const response = await getTotalHeadCount(
         companyId,
-        branchId,
-        targetDeptIds,
-        roleName || null
+        branchIds ? String(branchIds) : null,
+        targetDeptIds
       );
-      console.log("api data:", response);
+
+      console.log('Department head count API:', response);
+
       if (response?.status === 1) {
         return (response?.data || []).map((dept) => ({
           id: dept.DepartmentId,
           name: dept.DepartmentName,
           shortName: dept.DepartmentShortName,
           code: dept.DepartmentCode,
+          branchId: dept.BranchId,
           employees: Number(dept.EmployeeCount) || 0,
         }));
       }
+
       return [];
     },
+
     enabled: isQueryEnabled,
   });
-
-  const error = queryError ? "Failed to load department data." : null;
+  const error = queryError ? 'Failed to load department data.' : null;
 
   // Max employees from API data
-  const maxEmployees = Math.max(
-    ...departments.map((d) => d.employees),
-    1
-  );
+  const maxEmployees = Math.max(...departments.map((d) => d.employees), 1);
 
   // Dynamic axis max — adapts to data size
   const roundTo = maxEmployees <= 20 ? 5 : maxEmployees <= 100 ? 10 : 50;
   const axisMax = Math.max(roundTo, Math.ceil(maxEmployees / roundTo) * roundTo);
   const axisSteps = 5;
-  const axisLabels = Array.from(
-    { length: axisSteps + 1 },
-    (_, i) => Math.round((axisMax / axisSteps) * i)
+  const axisLabels = Array.from({ length: axisSteps + 1 }, (_, i) =>
+    Math.round((axisMax / axisSteps) * i)
   );
 
   const barColors = [
-    "bg-sky-500",
-    "bg-emerald-500",
-    "bg-amber-500",
-    "bg-violet-500",
-    "bg-cyan-500",
-    "bg-rose-400",
-    "bg-orange-400",
-    "bg-indigo-400",
-    "bg-teal-500",
-    "bg-blue-400",
+    'bg-sky-500',
+    'bg-emerald-500',
+    'bg-amber-500',
+    'bg-violet-500',
+    'bg-cyan-500',
+    'bg-rose-400',
+    'bg-orange-400',
+    'bg-indigo-400',
+    'bg-teal-500',
+    'bg-blue-400',
   ];
 
   // Bar container fixed width (in px) — change 180 to whatever you prefer
@@ -144,9 +143,7 @@ const DepartmentWiseStaff = ({
       className="min-w-0 rounded-lg border border-slate-200 bg-white p-3 shadow-sm"
     >
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-bold text-slate-800">
-          Department-wise Staff
-        </h3>
+        <h3 className="text-sm font-bold text-slate-800">Department-wise Staff</h3>
         <button
           type="button"
           className="shrink-0 text-xs font-medium text-sky-600 hover:text-sky-800"
@@ -164,15 +161,11 @@ const DepartmentWiseStaff = ({
       )}
 
       {/* Error */}
-      {!loading && error && (
-        <div className="py-6 text-center text-xs text-red-600">{error}</div>
-      )}
+      {!loading && error && <div className="py-6 text-center text-xs text-red-600">{error}</div>}
 
       {/* Empty */}
       {!loading && !error && departments.length === 0 && (
-        <div className="py-6 text-center text-xs text-slate-400">
-          No department data found.
-        </div>
+        <div className="py-6 text-center text-xs text-slate-400">No department data found.</div>
       )}
 
       {/* Data */}
@@ -181,7 +174,7 @@ const DepartmentWiseStaff = ({
           <div className="space-y-2">
             {departments.map((department, index) => (
               <div
-                key={department.id}
+                key={`${department.id}-${department.branchId ?? index}`}
                 className="grid grid-cols-[90px_minmax(0,1fr)_30px] items-center gap-2"
               >
                 <span
@@ -217,10 +210,7 @@ const DepartmentWiseStaff = ({
 
           {/* Axis labels — aligned under the fixed-width bar area */}
           <div className="mt-3 flex border-t border-slate-100 pt-2 pl-[98px] text-[9px] text-slate-400">
-            <div
-              className="flex justify-between"
-              style={{ width: `${BAR_WIDTH}px` }}
-            >
+            <div className="flex justify-between" style={{ width: `${BAR_WIDTH}px` }}>
               {axisLabels.map((number) => (
                 <span key={number}>{number}</span>
               ))}

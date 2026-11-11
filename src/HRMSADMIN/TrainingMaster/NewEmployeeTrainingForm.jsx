@@ -57,13 +57,16 @@ function NewEmployeeTrainingForm({ employeeType = 'new', employees = [], onClose
   const [modules, setModules] = useState([]);
   const [employeeList, setEmployeeList] = useState(employees);
   const [Contentmodules, setContentModules] = useState([]);
-  const { user } = useAuth();
+  const { user, selectedDepartmentIds, assignedDepartmentIds } = useAuth();
   const dispatch = useDispatch();
   const { data: trainingTitles } = useSelector((state) => state.trainingTitle);
 
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
   const userId = user?.UserId;
+  const isAdmin = String(user?.RoleName || '').trim().toLowerCase() === 'admin';
+  const effectiveDepartmentIds =
+    selectedDepartmentIds || (isAdmin ? assignedDepartmentIds : null) || null;
 
   useEffect(() => {
     if (companyId && branchId) {
@@ -107,6 +110,8 @@ function NewEmployeeTrainingForm({ employeeType = 'new', employees = [], onClose
         const response = await getAllEmployeeListApi({
           companyId,
           branchId,
+          departmentIds: effectiveDepartmentIds,
+          roleName: user?.RoleName || null,
         });
 
         const employeeData = Array.isArray(response?.data)
@@ -133,7 +138,7 @@ function NewEmployeeTrainingForm({ employeeType = 'new', employees = [], onClose
     return () => {
       cancelled = true;
     };
-  }, [companyId, branchId]);
+  }, [companyId, branchId, effectiveDepartmentIds]);
 
   useEffect(() => {
     const selectedTrainer = employeeList.find(

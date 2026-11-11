@@ -14,7 +14,7 @@ import { getProfileImage } from '../../utils/imgeUtils';
 import { toast } from 'react-toastify';
 
 function SelectEmployeeOnClientSide({onClose}) {
-  const { user, allEmployees, setAllEmployees,refreshApp } = useAuth();
+  const { user, allEmployees, setAllEmployees,refreshApp, selectedDepartmentIds, assignedDepartmentIds } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -32,15 +32,20 @@ function SelectEmployeeOnClientSide({onClose}) {
 
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
+  const isAdmin = String(user?.RoleName || '').trim().toLowerCase() === 'admin';
+  const effectiveDepartmentIds =
+    selectedDepartmentIds || (isAdmin ? assignedDepartmentIds : null) || null;
 
   useEffect(() => {
     getAllEmployeeBranchWise();
-  }, []);
+  }, [companyId, branchId, effectiveDepartmentIds]);
 
   const getAllEmployeeBranchWise = async () => {
     const payload = {
       companyId: companyId,
       branchIds: String(branchId),
+      departmentIds: effectiveDepartmentIds,
+      roleName: user?.RoleName || null,
     };
     try {
       const response = await getAllEmployeeListApi(payload);

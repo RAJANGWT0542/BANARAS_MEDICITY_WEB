@@ -51,6 +51,10 @@ function EmployeeList() {
     fetchAssignDepartmentApi,
     selectedDepartment: navSelectedDepartment,
     setSelectedDepartment: setNavSelectedDepartment,
+    selectedDepartments: navSelectedDepartments,
+    setSelectedDepartments: setNavSelectedDepartments,
+    selectedDepartmentIds: navSelectedDepartmentIds,
+    assignedDepartmentIds: authAssignedDepartmentIds,
   } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
@@ -90,14 +94,17 @@ function EmployeeList() {
   }, [user?.EmployeeId, isAdmin, assignedDeptsLoaded, fetchAssignDepartmentApi]);
 
   // Active department filter:
-  // 1. If user selected a department via TopNav (or in-page synced to AuthContext), use its DepartmentId.
+  // 1. If user selected department(s) via TopNav (or in-page synced to AuthContext), use selectedDepartmentIds (comma-separated if multiple).
   // 2. Otherwise, if Admin, use assigned department IDs.
   // 3. Otherwise (Super Admin / default), null (fetch all).
-  const navDepartmentId = navSelectedDepartment?.DepartmentId
-    ? String(navSelectedDepartment.DepartmentId)
-    : null;
+  const navDepartmentId =
+    navSelectedDepartmentIds ||
+    (navSelectedDepartment?.DepartmentId
+      ? String(navSelectedDepartment.DepartmentId)
+      : null);
 
-  const departmentIds = navDepartmentId || assignedDepartmentIds || null;
+  const departmentIds =
+    navDepartmentId || authAssignedDepartmentIds || assignedDepartmentIds || null;
 
   console.log('departmentIds for SP_GetEmployeesBranchWise:', departmentIds);
 
@@ -123,15 +130,17 @@ function EmployeeList() {
   const [selectedEmployeeForRole, setSelectedEmployeeForRole] = useState(null);
   const [assignDepartmentModal, setAssignDepartmentModal] = useState(false);
 
-  // Sync navSelectedDepartment with local selectedDepartment state
+  // Sync navSelectedDepartments / navSelectedDepartment with local selectedDepartment state
   useEffect(() => {
-    if (navSelectedDepartment?.DepartmentName) {
+    if (Array.isArray(navSelectedDepartments) && navSelectedDepartments.length > 1) {
+      setSelectedDepartment('Multi');
+    } else if (navSelectedDepartment?.DepartmentName) {
       setSelectedDepartment(navSelectedDepartment.DepartmentName);
     } else {
       setSelectedDepartment('All');
     }
     setCurrentPage(1);
-  }, [navSelectedDepartment]);
+  }, [navSelectedDepartment, navSelectedDepartments]);
 
   // Map of EmployeeId -> percentage value (0 - 100)
   const [completionMap, setCompletionMap] = useState({});
@@ -211,7 +220,6 @@ function EmployeeList() {
         companyId: _companyId,
         branchId: _branchId,
         branchIds: _branchId != null ? String(_branchId) : null,
-        departmentId: _deptIds || null,
         departmentIds: _deptIds || null,
         roleName: _role,
         pageNumber: currentPageNum,
@@ -378,8 +386,39 @@ function EmployeeList() {
       );
     }
 
-    // Department filter (match primary or multiple department list)
-    if (selectedDepartment !== 'All') {
+    // Department filter (supports single & multiple TopNav departments, primary or DepartmentList)
+    if (Array.isArray(navSelectedDepartments) && navSelectedDepartments.length > 0) {
+      const selectedDeptIdsSet = new Set(
+        navSelectedDepartments
+          .map((d) => d?.DepartmentId ?? d?.departmentId)
+          .filter((id) => id != null)
+          .map((id) => String(id))
+      );
+      const selectedDeptNamesSet = new Set(
+        navSelectedDepartments
+          .map((d) => String(d?.DepartmentName || '').trim().toLowerCase())
+          .filter(Boolean)
+      );
+
+      filtered = filtered.filter((emp) => {
+        if (emp?.DepartmentId != null && selectedDeptIdsSet.has(String(emp.DepartmentId))) {
+          return true;
+        }
+        if (
+          emp?.DepartmentName &&
+          selectedDeptNamesSet.has(String(emp.DepartmentName).trim().toLowerCase())
+        ) {
+          return true;
+        }
+        const depts = parseJsonArray(emp.DepartmentList);
+        return depts.some(
+          (d) =>
+            (d?.DepartmentId != null && selectedDeptIdsSet.has(String(d.DepartmentId))) ||
+            (d?.DepartmentName &&
+              selectedDeptNamesSet.has(String(d.DepartmentName).trim().toLowerCase()))
+        );
+      });
+    } else if (selectedDepartment !== 'All' && selectedDepartment !== 'Multi') {
       filtered = filtered.filter((emp) => {
         if (emp.DepartmentName === selectedDepartment) return true;
         const depts = parseJsonArray(emp.DepartmentList);
@@ -398,7 +437,15 @@ function EmployeeList() {
     }
 
     return filtered;
-  }, [allemployeeData, globalSearch, searchTerm, selectedStatus, selectedDepartment, selectedRole]);
+  }, [
+    allemployeeData,
+    globalSearch,
+    searchTerm,
+    selectedStatus,
+    selectedDepartment,
+    navSelectedDepartments,
+    selectedRole,
+  ]);
 
   const handleEditEmployee = (emp) => {
     setEditModal(true);
@@ -464,7 +511,7 @@ function EmployeeList() {
   const hasActiveFilters = Boolean(
     (globalSearch || searchTerm || '').trim() ||
       selectedStatus !== 'All' ||
-      (selectedDepartment !== 'All' && !navDepartmentId) ||
+      (selectedDepartment !== 'All' && selectedDepartment !== 'Multi' && !navDepartmentId) ||
       selectedRole !== 'All'
   );
 
@@ -580,7 +627,9 @@ function EmployeeList() {
     setSelectedStatus('All');
     setSelectedDepartment('All');
     setSelectedRole('All');
-    if (typeof setNavSelectedDepartment === 'function') {
+    if (typeof setNavSelectedDepartments === 'function') {
+      setNavSelectedDepartments([]);
+    } else if (typeof setNavSelectedDepartment === 'function') {
       setNavSelectedDepartment(null);
     }
     setCurrentPage(1);
@@ -680,25 +729,36 @@ function EmployeeList() {
               Total Employees:{' '}
               <span className="font-semibold text-gray-700">{totalItems}</span>
             </p>
-            {navSelectedDepartment?.DepartmentName && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-100 text-[#042E41] border border-sky-200">
-                Dept: {navSelectedDepartment.DepartmentName}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (typeof setNavSelectedDepartment === 'function') {
-                      setNavSelectedDepartment(null);
-                    }
-                    setSelectedDepartment('All');
-                    setCurrentPage(1);
-                  }}
-                  className="hover:text-red-600 transition cursor-pointer"
-                  title="Clear department filter"
+            {Array.isArray(navSelectedDepartments) &&
+              navSelectedDepartments.map((dept) => (
+                <span
+                  key={dept.DepartmentId || dept.DepartmentName}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-100 text-[#042E41] border border-sky-200"
                 >
-                  <FiX size={12} />
-                </button>
-              </span>
-            )}
+                  Dept: {dept.DepartmentName}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const remaining = navSelectedDepartments.filter(
+                        (d) => String(d.DepartmentId) !== String(dept.DepartmentId)
+                      );
+                      if (typeof setNavSelectedDepartments === 'function') {
+                        setNavSelectedDepartments(remaining);
+                      } else if (typeof setNavSelectedDepartment === 'function') {
+                        setNavSelectedDepartment(remaining.length > 0 ? remaining : null);
+                      }
+                      if (remaining.length === 0) {
+                        setSelectedDepartment('All');
+                      }
+                      setCurrentPage(1);
+                    }}
+                    className="hover:text-red-600 transition cursor-pointer"
+                    title={`Remove ${dept.DepartmentName} filter`}
+                  >
+                    <FiX size={12} />
+                  </button>
+                </span>
+              ))}
             {!isPaginationEnabled ? (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">
                 Pagination Removed (All Records)
@@ -760,6 +820,11 @@ function EmployeeList() {
               onChange={handleDepartmentFilterChange}
               className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm min-w-[150px]"
             >
+              {Array.isArray(navSelectedDepartments) && navSelectedDepartments.length > 1 && (
+                <option value="Multi" disabled>
+                  {navSelectedDepartments.length} Depts Selected
+                </option>
+              )}
               {departments.map((dept) => (
                 <option key={dept} value={dept}>
                   {dept}
@@ -1035,7 +1100,8 @@ function EmployeeList() {
                             <SettingsIcon size={16} />
                           </button>
                           {/* {console.log(emp?.RoleName)} */}
-                          {emp?.RoleName==='Super Admin' &&<button
+                          {/* {emp?.RoleName==='Super Admin' && */}
+                          <button
                             onClick={() => {
                               setAssignDepartmentModal(true);
                               setSelectedEmployeeForRole(emp);
@@ -1043,7 +1109,8 @@ function EmployeeList() {
                             className="addButton p-2"
                            >
                             <ListOrderedIcon size={16} />
-                          </button>}
+                          </button>
+                          {/* } */}
                         </div>
                       </td>
                     </tr>

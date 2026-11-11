@@ -1,4 +1,4 @@
-import React from "react";
+import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Wallet } from "lucide-react";
 import { useAuth } from "../../../hook/AuthContext";
@@ -10,34 +10,89 @@ const formatCurrency = (amount) => {
   return `₹ ${n.toLocaleString("en-IN")}`;
 };
 
-const PayrollSummary = ({departmentIds}) => {
-  const { user } = useAuth();
+const PayrollSummary = ({
+  departmentId,
+  departmentIds: propDepartmentIds,
+  branchIds: propBranchIds,
+  assignedDeptsLoaded: propAssignedDeptsLoaded,
+}) => {
+  const {
+    user,
+    refreshKey,
+    assignedDepartmentIds,
+    assignedDeptsLoaded: authAssignedDeptsLoaded,
+    fetchAssignDepartmentApi,
+    selectedDepartmentIds,
+    selectedBranchIds,
+    branchesLoaded,
+  } = useAuth();
+
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
   const userId = user?.UserId;
-  const departmentId = user?.DepartmentId;
   const roleName = user?.RoleName;
+  const isAdmin = String(roleName || "").trim().toLowerCase() === "admin";
+
+  const assignedDeptsLoaded =
+    propAssignedDeptsLoaded !== undefined ? propAssignedDeptsLoaded : authAssignedDeptsLoaded;
+
+  const departmentIds = useMemo(() => {
+    if (selectedDepartmentIds) {
+      return selectedDepartmentIds;
+    }
+    if (propDepartmentIds !== undefined) {
+      return propDepartmentIds;
+    }
+    if (departmentId !== undefined) {
+      return departmentId;
+    }
+    return isAdmin ? assignedDepartmentIds : null;
+  }, [selectedDepartmentIds, propDepartmentIds, departmentId, isAdmin, assignedDepartmentIds]);
+
+  const effectiveBranchIds =
+    (propBranchIds !== undefined ? propBranchIds : selectedBranchIds) ||
+    (branchId != null ? String(branchId) : null);
+
+  useEffect(() => {
+    if (user?.EmployeeId && isAdmin && !assignedDeptsLoaded && fetchAssignDepartmentApi) {
+      fetchAssignDepartmentApi(user.EmployeeId);
+    }
+  }, [user?.EmployeeId, isAdmin, assignedDeptsLoaded, fetchAssignDepartmentApi]);
 
   const now = new Date();
   const salaryMonth = now.getMonth() + 1;
   const salaryYear = now.getFullYear();
+
+  const isQueryEnabled =
+    Boolean(companyId && effectiveBranchIds) &&
+    branchesLoaded &&
+    (!isAdmin || assignedDeptsLoaded);
 
   const {
     data: payroll = null,
     isLoading: loading,
     error: queryError,
   } = useQuery({
-    queryKey: ['monthlySalaryDistribution', companyId, branchId, salaryMonth, salaryYear, userId, departmentId, roleName],
+    queryKey: [
+      "monthlySalaryDistribution",
+      companyId,
+      effectiveBranchIds,
+      salaryMonth,
+      salaryYear,
+      userId,
+      departmentIds,
+      roleName,
+      refreshKey,
+    ],
     queryFn: async () => {
       const payload = {
         companyId,
-        branchId,
+        branchIds: String(effectiveBranchIds),
         salaryMonth,
         salaryYear,
         employeeId: null,
         createdBy: userId,
-        departmentId,
-        roleName,
+        departmentIds: departmentIds ? String(departmentIds) : null,
       };
 
       const response = await getMonthlySalaryDistributionApi(payload);
@@ -49,7 +104,7 @@ const PayrollSummary = ({departmentIds}) => {
       }
       return null;
     },
-    enabled: !!(companyId && branchId),
+    enabled: isQueryEnabled,
   });
 
   const error = queryError ? "Failed to load salary distribution." : null;

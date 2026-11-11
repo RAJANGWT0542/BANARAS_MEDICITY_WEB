@@ -290,7 +290,7 @@ const mapApiDeductions = (salary, currentItems) => {
 
 
 const SalaryStructure = () => {
-  const { user } = useAuth();
+  const { user, selectedDepartmentIds } = useAuth();
   const CREATED_BY_ID = user?.UserId;
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
@@ -826,7 +826,7 @@ const response = await getEmployeeSalaryStructureBranchWise(
         const empRes = await getAllEmployeeListApi({
           companyId,
           branchId,
-          departmentId: activeDepartmentId || null,
+          departmentIds: selectedDepartmentIds || (activeDepartmentId ? String(activeDepartmentId) : null),
           roleName: roleName || null,
         });
         if (empRes?.status === 1 || empRes?.status === true) {

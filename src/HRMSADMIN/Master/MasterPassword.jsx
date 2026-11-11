@@ -70,7 +70,7 @@ const toArray = (v) => {
 
 /* ================================================================ */
 function MasterPassword() {
-  const { user } = useAuth();
+  const { user, selectedDepartmentIds } = useAuth();
 
   const [password, setPassword] = useState('');
   const [confirmMasterPassword, setConfirmMasterPassword] = useState('');
@@ -84,16 +84,18 @@ function MasterPassword() {
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
 
-  /* ---------- Fetch employees on mount ---------- */
+  /* ---------- Fetch employees on mount / TopNav dept change ---------- */
   useEffect(() => {
     fetchAllEmployeesList();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [selectedDepartmentIds]);
 
   const fetchAllEmployeesList = async () => {
     const payload = {
       companyId: user?.CompanyId,
       branchIds: String(user?.BranchId),
+      departmentIds: selectedDepartmentIds || null,
+      roleName: user?.RoleName || null,
     };
     try {
       const res = await getAllEmployeeListApi(payload);

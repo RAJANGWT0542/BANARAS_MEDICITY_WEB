@@ -29,6 +29,8 @@ const Dashboard = () => {
     allAssignedDepartmentData,
     assignedDeptsLoaded,
     fetchAssignDepartmentApi,
+    selectedDepartmentIds,
+    selectedBranchIds,
   } = useAuth();
 
   const roleName = user?.RoleName;
@@ -73,6 +75,9 @@ const Dashboard = () => {
     return ids || null;
   }, [isAdmin, assignedDepartments, allAssignedDepartmentData]);
 
+  // StatCards & DepartmentWiseStaff use TopNav departmentIds when selected, falling back to default
+  const activeDepartmentIds = selectedDepartmentIds || departmentIds;
+
   const handleQuickAction = (action) => {
     // Connect these actions to the appropriate routes or modals.
     console.log('Selected quick action:', action);
@@ -83,26 +88,48 @@ const Dashboard = () => {
       {/* Main Dashboard Content */}
       <main className="mx-auto w-full max-w-[1920px] space-y-3 ">
         {/* Statistics */}
-        <StatCards departmentIds={departmentIds} assignedDeptsLoaded={assignedDeptsLoaded} />
+        <StatCards
+          departmentIds={activeDepartmentIds}
+          branchIds={selectedBranchIds}
+          assignedDeptsLoaded={assignedDeptsLoaded}
+        />
         {/* <AdminDashboard/> */}
         {/* Department and Employee Analytics */}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
           <DepartmentWiseStaff
-            departmentIds={departmentIds}
+            departmentIds={activeDepartmentIds}
             assignedDeptsLoaded={assignedDeptsLoaded}
           />
-          <GenderRatio departmentIds={departmentIds} />
-          <EmploymentType departmentIds={departmentIds} />
-          <EmployeeStatus departmentIds={departmentIds} />
+          <GenderRatio
+            departmentIds={activeDepartmentIds}
+            assignedDeptsLoaded={assignedDeptsLoaded}
+          />
+          <EmploymentType
+            departmentIds={activeDepartmentIds}
+            assignedDeptsLoaded={assignedDeptsLoaded}
+          />
+          <EmployeeStatus
+            departmentIds={activeDepartmentIds}
+            branchIds={selectedBranchIds}
+            assignedDeptsLoaded={assignedDeptsLoaded}
+          />
         </div>
 
         {/* Payroll, Salary and Birthdays */}
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-12 ">
           <div className="xl:col-span-4">
-            <PayrollSummary departmentIds={departmentIds} />
+            <PayrollSummary
+              departmentIds={activeDepartmentIds}
+              branchIds={selectedBranchIds}
+              assignedDeptsLoaded={assignedDeptsLoaded}
+            />
           </div>
           <div className="xl:col-span-5">
-            <SalaryDistribution departmentIds={departmentIds} />
+            <SalaryDistribution
+              departmentIds={activeDepartmentIds}
+              branchIds={selectedBranchIds}
+              assignedDeptsLoaded={assignedDeptsLoaded}
+            />
           </div>
 
           <div className="xl:col-span-3">
@@ -113,11 +140,19 @@ const Dashboard = () => {
         {/* Joinings, Resignations and Announcements */}
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-12 ">
           <div className="min-w-0 xl:col-span-4">
-            <RecentJoinings departmentIds={departmentIds} />
+            <RecentJoinings
+              departmentIds={activeDepartmentIds}
+              branchIds={selectedBranchIds}
+              assignedDeptsLoaded={assignedDeptsLoaded}
+            />
           </div>
 
           <div className="min-w-0 xl:col-span-4">
-            <RecentResignations departmentIds={departmentIds} />
+            <RecentResignations
+              departmentIds={activeDepartmentIds}
+              branchIds={selectedBranchIds}
+              assignedDeptsLoaded={assignedDeptsLoaded}
+            />
           </div>
 
           <div className="min-w-0 xl:col-span-4">

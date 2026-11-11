@@ -17,9 +17,13 @@ function EmployeResignationApplication({ data: propData }) {
   const location = useLocation();
   const navStateData = location.state?.data || propData;
 
-  const { user, refreshApp } = useAuth();
+  const { user, refreshApp,selectedDepartment } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
+  const departmentId = user?.DepartmentId || selectedDepartment?.DepartmentId;
+  const roleName= user?.RoleName;
+  const fromDate = formatDate(new Date(new Date().setDate(new Date().getDate() - 30)));
+  const toDate = formatDate(new Date());  
 
   // Track unread items from location state
   const [unreadList, setUnreadList] = useState(() => {
@@ -28,6 +32,8 @@ function EmployeResignationApplication({ data: propData }) {
     }
     return [];
   });
+
+
 
   const [activeTab, setActiveTab] = useState(() => {
     return unreadList.length > 0 ? 'unread' : 'all';
@@ -47,7 +53,7 @@ function EmployeResignationApplication({ data: propData }) {
       setLoading(true);
       setError(null);
 
-      const response = await getResinationLast30daysApi(companyId, branchId);
+      const response = await getResinationLast30daysApi(companyId, branchId,fromDate,toDate,departmentId,roleName);
       console.log("getResinationLast30daysApi response:", response);
 
       if (response?.status === 1 && Array.isArray(response?.data)) {
@@ -73,7 +79,7 @@ function EmployeResignationApplication({ data: propData }) {
     } else {
       fetchResignations();
     }
-  }, [activeTab, companyId, branchId]);
+  }, [activeTab, companyId, branchId,selectedDepartment?.DepartmentId]);
 
   const handleTabClick = (tab) => {
     setActiveTab(tab);

@@ -1,6 +1,6 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-import { getAssignedDepartmentListApi, loginApi, logoutApi } from '../Api/hrms';
+import { allBranches, getAssignedDepartmentListApi, loginApi, logoutApi } from '../Api/hrms';
 import { getDeviceInfo } from '../src/utils/deviceInfo';
 import Swal from 'sweetalert2';
 
@@ -51,17 +51,137 @@ export const AuthProvider = ({ children }) => {
   const [isDownloading, setIsDownloading] = useState(false);
   const [attendanceMonth, setAttendanceMonth] = useState(new Date().getMonth() + 1);
   const [attendanceYear, setAttendanceYear] = useState(new Date().getFullYear());
-  const [selectedDepartment, setSelectedDepartment] = useState(null);
+  const [selectedDepartments, setSelectedDepartments] = useState([]);
+  const [isMultiDepartmentMode, setIsMultiDepartmentMode] = useState(false);
+
+  const selectedDepartmentIds = useMemo(() => {
+    if (!Array.isArray(selectedDepartments) || selectedDepartments.length === 0) {
+      return null;
+    }
+    const ids = selectedDepartments
+      .map((d) => d?.DepartmentId ?? d?.departmentId)
+      .filter((id) => id != null && String(id).trim() !== '')
+      .map((id) => String(id));
+    return ids.length > 0 ? ids.join(',') : null;
+  }, [selectedDepartments]);
+
+  const selectedDepartment = useMemo(() => {
+    if (!Array.isArray(selectedDepartments) || selectedDepartments.length === 0) {
+      return null;
+    }
+    if (selectedDepartments.length === 1) {
+      return selectedDepartments[0];
+    }
+    return {
+      DepartmentId: selectedDepartments
+        .map((d) => d?.DepartmentId ?? d?.departmentId)
+        .filter((id) => id != null)
+        .join(','),
+      DepartmentName: selectedDepartments
+        .map((d) => d?.DepartmentName ?? d?.departmentName)
+        .filter(Boolean)
+        .join(', '),
+      DepartmentShortName: `${selectedDepartments.length} Depts`,
+      isMulti: true,
+      departments: selectedDepartments,
+    };
+  }, [selectedDepartments]);
+
+  const setSelectedDepartment = useCallback((val) => {
+    if (!val) {
+      setSelectedDepartments([]);
+    } else if (Array.isArray(val)) {
+      setSelectedDepartments(val.filter(Boolean));
+    } else if (val?.isMulti && Array.isArray(val.departments)) {
+      setSelectedDepartments(val.departments);
+    } else {
+      setSelectedDepartments([val]);
+    }
+  }, []);
   const [globalSearch, setGlobalSearch] = useState(null);
   // const [hospitalName,setHospitalName] = useState("R.D Memorial Hospital")
   const [hospitalName, setHospitalName] = useState('Sudha Medical college And Hospital');
   const [withoutTime, setWithoutTime] = useState(false);
+
+  // Branch Selection states (All branches selected by default when navigating dashboard)
+  const [allBranchesList, setAllBranchesList] = useState([]);
+  const [selectedBranches, setSelectedBranches] = useState([]);
+  const [loadingBranches, setLoadingBranches] = useState(false);
+  const [branchesLoaded, setBranchesLoaded] = useState(false);
+
+  const selectedBranchIds = useMemo(() => {
+    if (!Array.isArray(selectedBranches) || selectedBranches.length === 0) {
+      return null;
+    }
+    const ids = selectedBranches
+      .map((b) => b?.BranchId ?? b?.branchId)
+      .filter((id) => id != null && String(id).trim() !== '')
+      .map((id) => String(id));
+    return ids.length > 0 ? ids.join(',') : null;
+  }, [selectedBranches]);
+
+  const fetchCompanyBranches = useCallback(
+    async (companyId = user?.CompanyId) => {
+      const compId = companyId || user?.CompanyId;
+      if (!compId) {
+        setAllBranchesList([]);
+        setSelectedBranches([]);
+        setBranchesLoaded(false);
+        return [];
+      }
+
+      setLoadingBranches(true);
+      try {
+        const res = await allBranches({ companyId: Number(compId) });
+        const raw = res?.data ?? res?.Data ?? (Array.isArray(res) ? res : []);
+        const list = Array.isArray(raw) ? raw : [];
+        setAllBranchesList(list);
+        setSelectedBranches((prev) => (Array.isArray(prev) && prev.length > 0 ? prev : list));
+        setBranchesLoaded(true);
+        return list;
+      } catch (error) {
+        console.error('Error fetching company branches:', error);
+        setAllBranchesList([]);
+        setBranchesLoaded(true);
+        return [];
+      } finally {
+        setLoadingBranches(false);
+      }
+    },
+    [user?.CompanyId]
+  );
 
   // Assigned Department states
   const [assignedDepartments, setAssignedDepartments] = useState([]);
   const [allAssignedDepartmentData, setAllAssignedDepartmentData] = useState([]);
   const [loadingAssignedDepts, setLoadingAssignedDepts] = useState(false);
   const [assignedDeptsLoaded, setAssignedDeptsLoaded] = useState(false);
+
+  const assignedDepartmentIds = useMemo(() => {
+    const role = user?.RoleName ?? user?.roleName ?? '';
+    const isAdmin = String(role).trim().toLowerCase() === 'admin';
+    if (!isAdmin) return null;
+
+    const list =
+      Array.isArray(assignedDepartments) && assignedDepartments.length > 0
+        ? assignedDepartments
+        : Array.isArray(allAssignedDepartmentData)
+        ? allAssignedDepartmentData.filter(
+            (item) =>
+              item.IsAssigned === true ||
+              item.IsAssigned === 1 ||
+              item.IsAssigned === 'true' ||
+              item.IsAssigned === '1'
+          )
+        : [];
+
+    const ids = list
+      .map((item) => item.DepartmentId ?? item.departmentId)
+      .filter((id) => id != null && String(id).trim() !== '')
+      .map((id) => String(id));
+
+    return ids.length > 0 ? ids.join(',') : null;
+  }, [user?.RoleName, user?.roleName, assignedDepartments, allAssignedDepartmentData]);
 
   const refreshApp = () => {
     setRefreshKey((prev) => prev + 1);
@@ -142,6 +262,17 @@ export const AuthProvider = ({ children }) => {
       }
     }
   }, [user?.EmployeeId, user?.RoleName, user?.roleName]);
+
+  // Fetch Company Branches when user.CompanyId is available
+  useEffect(() => {
+    if (user?.CompanyId) {
+      fetchCompanyBranches(user.CompanyId);
+    } else {
+      setAllBranchesList([]);
+      setSelectedBranches([]);
+      setBranchesLoaded(false);
+    }
+  }, [user?.CompanyId, fetchCompanyBranches]);
 
   // console.log("login user:", user)
   const getdeviceInfoData = async () => {
@@ -276,6 +407,11 @@ export const AuthProvider = ({ children }) => {
           setAssignedDepartments([]);
           setAllAssignedDepartmentData([]);
           setAssignedDeptsLoaded(false);
+          setSelectedDepartments([]);
+          setIsMultiDepartmentMode(false);
+          setAllBranchesList([]);
+          setSelectedBranches([]);
+          setBranchesLoaded(false);
         }
 
         return response;
@@ -337,6 +473,11 @@ export const AuthProvider = ({ children }) => {
         setAttendanceYear,
         selectedDepartment,
         setSelectedDepartment,
+        selectedDepartments,
+        setSelectedDepartments,
+        selectedDepartmentIds,
+        isMultiDepartmentMode,
+        setIsMultiDepartmentMode,
         globalSearch,
         setGlobalSearch,
         hospitalName,
@@ -348,9 +489,19 @@ export const AuthProvider = ({ children }) => {
         setAssignedDepartments,
         allAssignedDepartmentData,
         setAllAssignedDepartmentData,
+        assignedDepartmentIds,
         loadingAssignedDepts,
         assignedDeptsLoaded,
         fetchAssignDepartmentApi,
+
+        // Branch Data & Actions
+        allBranchesList,
+        selectedBranches,
+        setSelectedBranches,
+        selectedBranchIds,
+        loadingBranches,
+        branchesLoaded,
+        fetchCompanyBranches,
       }}
     >
       {children}

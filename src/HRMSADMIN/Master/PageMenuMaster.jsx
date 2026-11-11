@@ -40,7 +40,7 @@ import AllowSidebarMenu from './AllowSidebarMenu';
 import { normalizeRole } from '../../utils/employeeUtils.js';
 
 function PageMenuMaster() {
-  const { user, allEmployees, refreshApp } = useAuth();
+  const { user, allEmployees, refreshApp, selectedDepartmentIds } = useAuth();
   const departmentId = user?.DepartmentId;
   const roleName = user?.RoleName;
 
@@ -118,14 +118,14 @@ function PageMenuMaster() {
     refetch: refetchEmployees,
     isFetching: isEmployeesFetching,
   } = useQuery({
-    queryKey: ['allEmployeesForPageMenu', user?.CompanyId, user?.BranchId],
+    queryKey: ['allEmployeesForPageMenu', user?.CompanyId, user?.BranchId, selectedDepartmentIds],
     queryFn: async () => {
       const payload = {
         companyId: user?.CompanyId,
         branchId: user?.BranchId,
         branchIds: user?.BranchId ? String(user?.BranchId) : '',
-        departmentId: null,
-        departmentIds: null,
+        departmentIds: selectedDepartmentIds || null,
+        roleName: user?.RoleName || null,
         pageNumber: null,
         pageSize: null,
         applyPagination: false,

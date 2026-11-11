@@ -15,6 +15,9 @@ const AttedanceReportWithTimeMain = () => {
     attendanceMonth,
     attendanceYear,
     selectedDepartment,
+    selectedDepartmentIds,
+    assignedDepartments,
+    assignedDeptsLoaded,
     user,
     setDownloadExcel,
     downloadExcel,
@@ -25,9 +28,17 @@ const AttedanceReportWithTimeMain = () => {
   const [summary, setSummary] = useState(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const [loading, setLoading] = useState(false);
-  const departmentId = user?.DepartmentId;
   const roleName = user?.RoleName || user?.roleName;
   const isAdmin = roleName?.trim().toLowerCase() === 'admin';
+  const defaultSingleDepartmentId = user?.DepartmentId
+    ? String(user.DepartmentId)
+    : assignedDepartments?.[0]?.DepartmentId
+    ? String(assignedDepartments[0].DepartmentId)
+    : '12';
+  const effectiveDepartmentIds =
+    selectedDepartmentIds ||
+    (selectedDepartment?.DepartmentId ? String(selectedDepartment.DepartmentId) : null) ||
+    defaultSingleDepartmentId;
   const attendanceSheetRef = useRef(null);
 
   const updateDownloadingState = (val) => {
@@ -448,18 +459,19 @@ const AttedanceReportWithTimeMain = () => {
   };
 
   useEffect(() => {
+    if (!user?.CompanyId || !user?.BranchId) return;
+    if (isAdmin && !user?.DepartmentId && !selectedDepartmentIds && !assignedDeptsLoaded) return;
+
     let isMounted = true;
     const fetchData = async () => {
       try {
         setLoading(true);
         const payload = {
           companyId: user?.CompanyId,
-          branchId: user?.BranchId,
+          branchIds: String(user?.BranchId),
           month: attendanceMonth,
           year: attendanceYear,
-          departmentId: isAdmin
-            ? (departmentId || user?.DepartmentId)
-            : (selectedDepartment?.DepartmentId || null),
+          departmentIds: effectiveDepartmentIds,
         };
 
         console.log('ATTENDANCE API PAYLOAD with time:', payload);
@@ -493,10 +505,12 @@ const AttedanceReportWithTimeMain = () => {
   }, [
     attendanceMonth,
     attendanceYear,
-    selectedDepartment,
+    effectiveDepartmentIds,
+    selectedDepartmentIds,
+    assignedDeptsLoaded,
     user?.CompanyId,
     user?.BranchId,
-    departmentId,
+    user?.DepartmentId,
     isAdmin,
   ]);
 

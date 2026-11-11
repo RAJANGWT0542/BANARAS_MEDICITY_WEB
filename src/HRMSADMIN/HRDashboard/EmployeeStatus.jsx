@@ -1,19 +1,8 @@
-import React from "react";
+import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { getEmployeeStatsApi } from "../../../Api/hrms";
 import { useAuth } from "../../../hook/AuthContext";
-
-
-
-const getLocalDate = () => {
-  const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-};
 
 const STATUS_COLORS = {
   Active: "#10B981",
@@ -29,14 +18,91 @@ const STATUS_LABELS = {
   Inactive: "Inactive",
 };
 
-const EmployeeStatus = ({departmentIds}) => {
-  const { user } = useAuth();
+const EmployeeStatus = ({
+  EmployeeStatusData,
+  departmentId,
+  departmentIds: propDepartmentIds,
+  branchIds: propBranchIds,
+  assignedDeptsLoaded: propAssignedDeptsLoaded,
+}) => {
+  const {
+    user,
+    refreshKey,
+    assignedDepartments,
+    allAssignedDepartmentData,
+    assignedDeptsLoaded: authAssignedDeptsLoaded,
+    fetchAssignDepartmentApi,
+    selectedDepartmentIds,
+    selectedBranchIds,
+    branchesLoaded,
+  } = useAuth();
+
+
+  console.log("ggggggg",EmployeeStatusData)
+
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
-  const departmentId = departmentIds || user?.DepartmentId;
   const roleName = user?.RoleName;
+  const isAdmin = String(roleName || "").trim().toLowerCase() === "admin";
 
-  const today = getLocalDate();
+  const assignedDeptsLoaded =
+    propAssignedDeptsLoaded !== undefined ? propAssignedDeptsLoaded : authAssignedDeptsLoaded;
+
+  const departmentIds = useMemo(() => {
+    if (selectedDepartmentIds) {
+      return selectedDepartmentIds;
+    }
+    if (propDepartmentIds !== undefined) {
+      return propDepartmentIds;
+    }
+    if (departmentId !== undefined) {
+      return departmentId;
+    }
+    if (!isAdmin) return null;
+
+    const list =
+      Array.isArray(assignedDepartments) && assignedDepartments.length > 0
+        ? assignedDepartments
+        : Array.isArray(allAssignedDepartmentData)
+          ? allAssignedDepartmentData.filter(
+              (item) =>
+                item.IsAssigned === true ||
+                item.IsAssigned === 1 ||
+                item.IsAssigned === "true" ||
+                item.IsAssigned === "1"
+            )
+          : [];
+
+    const ids = list
+      .map((item) => item.DepartmentId)
+      .filter(Boolean)
+      .join(",");
+
+    return ids || null;
+  }, [
+    selectedDepartmentIds,
+    propDepartmentIds,
+    departmentId,
+    isAdmin,
+    assignedDepartments,
+    allAssignedDepartmentData,
+  ]);
+
+  const effectiveBranchIds =
+    (propBranchIds !== undefined ? propBranchIds : selectedBranchIds) ||
+    (branchId != null ? String(branchId) : null);
+
+  // Ensure assigned departments are fetched for Admin if loaded directly
+  useEffect(() => {
+    if (user?.EmployeeId && isAdmin && !assignedDeptsLoaded && fetchAssignDepartmentApi) {
+      fetchAssignDepartmentApi(user.EmployeeId);
+    }
+  }, [user?.EmployeeId, isAdmin, assignedDeptsLoaded, fetchAssignDepartmentApi]);
+
+  const isQueryEnabled =
+    Boolean(companyId && effectiveBranchIds) &&
+    branchesLoaded &&
+    (!isAdmin || assignedDeptsLoaded);
 
   const {
     data,
@@ -44,15 +110,20 @@ const EmployeeStatus = ({departmentIds}) => {
     error: queryError,
     refetch,
   } = useQuery({
-    queryKey: ['employeeStatus', companyId, branchId, today, departmentId, roleName],
+    queryKey: ["employeeStatus", companyId, effectiveBranchIds, departmentIds, roleName, refreshKey],
     queryFn: async () => {
-      const response = await getEmployeeStatsApi(companyId, branchId, today, today,departmentId,roleName);
+      const targetDeptIds = departmentIds ? String(departmentIds) : null;
+      const response = await getEmployeeStatsApi(
+        companyId,
+        String(effectiveBranchIds),
+        targetDeptIds
+      );
       if (!(response?.status === 1 || response?.status === true) || !response?.data) {
         throw new Error(response?.message || "Unable to fetch employee status summary.");
       }
       return response.data;
     },
-    enabled: !!(companyId && branchId),
+    enabled: isQueryEnabled,
   });
 
   const employeeTotal = Number(data?.Total) || 0;

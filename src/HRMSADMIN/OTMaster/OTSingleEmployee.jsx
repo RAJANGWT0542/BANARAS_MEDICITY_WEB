@@ -12,7 +12,7 @@ import OTCalculationTable from "./OTCalculationTable";
 import { formatDate, formatTime } from "../../utils/dateUtils";
 
 const OTSingleEmployee = () => {
-  const { user, refreshKey } = useAuth();
+  const { user, refreshKey, selectedDepartmentIds, assignedDepartmentIds, assignedDeptsLoaded } = useAuth();
 
   // Helper to format Date as YYYY-MM-DD
   const getTodayDate = () => {
@@ -32,14 +32,22 @@ const OTSingleEmployee = () => {
   const [loadingEmployees, setLoadingEmployees] = useState(false);
   const [loadingOt, setLoadingOt] = useState(false);
 
+  const isAdmin = String(user?.RoleName || '').trim().toLowerCase() === 'admin';
+  const effectiveDepartmentIds =
+    selectedDepartmentIds || (isAdmin ? assignedDepartmentIds : null) || null;
+
   const payload = {
     companyId: user?.CompanyId,
     branchIds: String(user?.BranchId),
+    departmentIds: effectiveDepartmentIds,
+    roleName: user?.RoleName || null,
   };
 
   useEffect(() => {
+    if (!user?.CompanyId || !user?.BranchId) return;
+    if (isAdmin && !assignedDeptsLoaded) return;
     getAllEmployeeList();
-  }, [user?.CompanyId, user?.BranchId]);
+  }, [user?.CompanyId, user?.BranchId, effectiveDepartmentIds, isAdmin, assignedDeptsLoaded]);
 
   useEffect(() => {
     if (employeeId) {

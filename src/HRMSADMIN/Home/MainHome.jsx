@@ -19,21 +19,24 @@ function MainHome() {
     setAllEmployees,
     assignedDepartments,
     allAssignedDepartmentData,
+    assignedDepartmentIds,
     assignedDeptsLoaded,
     fetchAssignDepartmentApi,
+    selectedDepartmentIds,
   } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
-  const departmentId = user?.DepartmentId;
   const roleName = user?.RoleName;
   const isAdmin = String(roleName || '').trim().toLowerCase() === 'admin';
 
   const dispatch = useDispatch();
   const selectedDepartmentId = useSelector((state) => state.adminHr.selectedDepartmentId);
 
-  // For Admin: extract multiple comma-separated department IDs; for Super Admin / others: pass null
+  // Active departmentIds: TopNav selection takes precedence; otherwise Admin's assigned departmentIds; otherwise null
   const departmentIds = useMemo(() => {
+    if (selectedDepartmentIds) return selectedDepartmentIds;
     if (!isAdmin) return null;
+    if (assignedDepartmentIds) return assignedDepartmentIds;
 
     const list =
       Array.isArray(assignedDepartments) && assignedDepartments.length > 0
@@ -54,7 +57,7 @@ function MainHome() {
       .join(',');
 
     return ids || null;
-  }, [isAdmin, assignedDepartments, allAssignedDepartmentData]);
+  }, [selectedDepartmentIds, isAdmin, assignedDepartmentIds, assignedDepartments, allAssignedDepartmentData]);
 
   // Ensure assigned departments are fetched for Admin if not yet loaded
   useEffect(() => {
@@ -73,7 +76,7 @@ function MainHome() {
       dispatch(
         getEmployeesByBranchIds({
           branchIds: branchId,
-          departmentIds: isAdmin ? departmentIds : null,
+          departmentIds: departmentIds || null,
           roleName: roleName || null,
         })
       );
@@ -120,12 +123,11 @@ function MainHome() {
 
   const getAllEmployeeBranchWise = async () => {
     if (!branchId) return;
-    const targetDept = isAdmin ? (departmentIds ? String(departmentIds) : null) : null;
+    const targetDept = departmentIds ? String(departmentIds) : null;
     const payload = {
       companyId: companyId,
       branchId: branchId,
       branchIds: String(branchId),
-      departmentId: targetDept,
       departmentIds: targetDept,
       roleName: roleName,
       pageNumber: 1,

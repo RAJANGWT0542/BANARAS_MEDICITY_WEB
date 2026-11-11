@@ -4,7 +4,7 @@ import jsPDF from 'jspdf';
 import AttendanceHeader from './AttendanceHeader';
 import AttendanceTable from './AttendanceTable';
 import AttendanceFooter from './AttendanceFooter';
-import { getMonthlyAttendanceReportApi } from '../../../../Api/hrms';
+import { getDutyRosterByFiltersApi, getMonthlyAttendanceReportApi } from '../../../../Api/hrms';
 import { useAuth } from '../../../../hook/AuthContext';
 import { downloadAttendanceExcel } from './xlsx';
 import AttedanceReportWithTimeMain from './attendanceReportWithTime/AttedanceReportWithTimeMain';
@@ -16,6 +16,9 @@ const AttendanceReportWithoutTime = () => {
     attendanceMonth,
     attendanceYear,
     selectedDepartment,
+    selectedDepartmentIds,
+    assignedDepartments,
+    assignedDeptsLoaded,
     user,
     setDownloadExcel,
     downloadExcel,
@@ -25,7 +28,17 @@ const AttendanceReportWithoutTime = () => {
   const [attendance, setAttendance] = useState([]);
   const [summary, setSummary] = useState(null);
   const [isDownloading, setIsDownloading] = useState(false);
-  const departmentId = user?.DepartmentId
+  const roleName = user?.RoleName || user?.roleName;
+  const isAdmin = roleName?.trim().toLowerCase() === 'admin';
+  const defaultSingleDepartmentId = user?.DepartmentId
+    ? String(user.DepartmentId)
+    : assignedDepartments?.[0]?.DepartmentId
+    ? String(assignedDepartments[0].DepartmentId)
+    : '12';
+  const effectiveDepartmentIds =
+    selectedDepartmentIds ||
+    (selectedDepartment?.DepartmentId ? String(selectedDepartment.DepartmentId) : null) ||
+    defaultSingleDepartmentId;
 
   const attendanceSheetRef = useRef(null);
 
@@ -38,17 +51,21 @@ const AttendanceReportWithoutTime = () => {
   };
 
   const handleData = async () => {
+    if (!user?.CompanyId || !user?.BranchId) return;
+    if (isAdmin && !user?.DepartmentId && !selectedDepartmentIds && !assignedDeptsLoaded) return;
+
     try {
       const payload = {
         companyId: user?.CompanyId,
-        branchId: user?.BranchId,
+        branchIds: String(user?.BranchId),
         month: attendanceMonth,
         year: attendanceYear,
-        departmentId: selectedDepartment?.DepartmentId || departmentId,
+        departmentIds: effectiveDepartmentIds,
       };
 
       console.log('ATTENDANCE API PAYLOAD without time:', payload);
       const response = await getMonthlyAttendanceReportApi(payload);
+      // const response = await getDutyRosterByFiltersApi(payload);
       const employees = response?.data?.employees ?? [];
       const apiSummary = response?.data?.summary ?? null;
       setAttendance(employees);
@@ -246,7 +263,17 @@ const AttendanceReportWithoutTime = () => {
 
   useEffect(() => {
     handleData();
-  }, [attendanceMonth, attendanceYear, selectedDepartment]);
+  }, [
+    attendanceMonth,
+    attendanceYear,
+    effectiveDepartmentIds,
+    selectedDepartmentIds,
+    assignedDeptsLoaded,
+    user?.CompanyId,
+    user?.BranchId,
+    user?.DepartmentId,
+    isAdmin,
+  ]);
 
   useEffect(() => {
     if (download) {

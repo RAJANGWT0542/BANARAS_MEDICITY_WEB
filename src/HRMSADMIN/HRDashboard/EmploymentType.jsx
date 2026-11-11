@@ -1,8 +1,8 @@
-import React from "react";
+import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { useAuth } from "../../../hook/AuthContext";
-import { getGenderEmployeeTypeApi } from "../../../Api/hrms";
+import { getEmployementTypeApi } from "../../../Api/hrms";
 
 const TYPE_COLORS = {
   permanent: "#3B82F6",
@@ -13,12 +13,48 @@ const TYPE_COLORS = {
 const getTypeColor = (type) =>
   TYPE_COLORS[type?.trim().toLowerCase()] || "#8B5CF6";
 
-const EmploymentType = ({departmentIds}) => {
-  const { user } = useAuth();
+const EmploymentType = ({
+  departmentId,
+  departmentIds: propDepartmentIds,
+  assignedDeptsLoaded: propAssignedDeptsLoaded,
+}) => {
+  const {
+    user,
+    refreshKey,
+    assignedDepartmentIds,
+    assignedDeptsLoaded: authAssignedDeptsLoaded,
+    fetchAssignDepartmentApi,
+    selectedDepartmentIds,
+  } = useAuth();
+
   const companyId = user?.CompanyId;
-  const branchId = user?.BranchId;
-  const departmentId = departmentIds;
-  const roleName = user?.RoleName
+  const branchIds = user?.BranchId ? String(user.BranchId) : null;
+  const roleName = user?.RoleName;
+  const isAdmin = String(roleName || "").trim().toLowerCase() === "admin";
+
+  const assignedDeptsLoaded =
+    propAssignedDeptsLoaded !== undefined ? propAssignedDeptsLoaded : authAssignedDeptsLoaded;
+
+  const departmentIds = useMemo(() => {
+    if (selectedDepartmentIds) {
+      return selectedDepartmentIds;
+    }
+    if (propDepartmentIds !== undefined) {
+      return propDepartmentIds;
+    }
+    if (departmentId !== undefined) {
+      return departmentId;
+    }
+    return isAdmin ? assignedDepartmentIds : null;
+  }, [selectedDepartmentIds, propDepartmentIds, departmentId, isAdmin, assignedDepartmentIds]);
+
+  useEffect(() => {
+    if (user?.EmployeeId && isAdmin && !assignedDeptsLoaded && fetchAssignDepartmentApi) {
+      fetchAssignDepartmentApi(user.EmployeeId);
+    }
+  }, [user?.EmployeeId, isAdmin, assignedDeptsLoaded, fetchAssignDepartmentApi]);
+
+  const isQueryEnabled = !!(companyId && branchIds) && (!isAdmin || assignedDeptsLoaded);
 
   const {
     data,
@@ -26,22 +62,39 @@ const EmploymentType = ({departmentIds}) => {
     error: queryError,
     refetch,
   } = useQuery({
-    queryKey: ['genderEmploymentSummary', companyId, branchId, departmentId, roleName],
+    queryKey: ["employmentTypeCount", companyId, branchIds, departmentIds, roleName, refreshKey],
     queryFn: async () => {
-      const response = await getGenderEmployeeTypeApi(companyId, branchId,departmentId,roleName);
-      if (!(response?.status === 1 || response?.status === true) || !response?.data) {
-        throw new Error(response?.message || "Unable to fetch employment summary.");
+      const targetDeptIds = departmentIds ? String(departmentIds) : null;
+      const response = await getEmployementTypeApi(
+        companyId,
+        branchIds,
+        targetDeptIds
+      );
+      console.log("employemnt res:", response);
+      if (
+        !(response?.status === 1 || response?.status === true) ||
+        !response?.data
+      ) {
+        throw new Error(
+          response?.message || "Unable to fetch employment summary."
+        );
       }
       return response.data;
     },
-    enabled: !!(companyId && branchId),
+    enabled: isQueryEnabled,
   });
 
-  const summary = data?.employmentTypeSummary || [];
-  const genderTotal = Number(data?.genderSummary?.Total) || 0;
+  // API returns a flat array: [{ EmployeeType, EmployeeCount }, ...]
+  const summary = Array.isArray(data) ? data : [];
+
+  const employmentTotal = summary.reduce(
+    (sum, item) => sum + (Number(item.EmployeeCount) || 0),
+    0
+  );
+  const total = employmentTotal;
 
   const categories = summary.map((item, index) => {
-    const count = Number(item.Total) || 0;
+    const count = Number(item.EmployeeCount) || 0;
     const name = item.EmployeeType || "Other";
 
     return {
@@ -49,18 +102,15 @@ const EmploymentType = ({departmentIds}) => {
       name,
       count,
       percentage:
-        genderTotal > 0
-          ? Number(((count / genderTotal) * 100).toFixed(1))
-          : 0,
+        total > 0 ? Number(((count / total) * 100).toFixed(1)) : 0,
       color: getTypeColor(name),
     };
   });
 
-  const employmentTotal = categories.reduce((sum, item) => sum + item.count, 0);
-  const total = genderTotal || employmentTotal;
-
   const error = queryError
-    ? (queryError.response?.data?.message || queryError.message || "Something went wrong while loading employment data.")
+    ? queryError.response?.data?.message ||
+      queryError.message ||
+      "Something went wrong while loading employment data."
     : "";
 
   const fetchEmploymentSummary = () => {
@@ -88,9 +138,7 @@ const EmploymentType = ({departmentIds}) => {
   return (
     <section className="min-w-0 rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-bold text-slate-800">
-          Employment Type
-        </h3>
+        <h3 className="text-sm font-bold text-slate-800">Employment Type</h3>
 
         <button
           type="button"
@@ -99,10 +147,7 @@ const EmploymentType = ({departmentIds}) => {
           aria-label="Refresh employment type data"
           className="rounded-md p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <RefreshCw
-            size={15}
-            className={loading ? "animate-spin" : ""}
-          />
+          <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
         </button>
       </div>
 
@@ -137,9 +182,7 @@ const EmploymentType = ({departmentIds}) => {
             aria-label="Employment type distribution"
           >
             <div className="flex h-[76px] w-[76px] flex-col items-center justify-center rounded-full bg-white">
-              <span className="text-xl font-bold text-slate-800">
-                {total}
-              </span>
+              <span className="text-xl font-bold text-slate-800">{total}</span>
               <span className="text-[10px] text-slate-500">Total</span>
             </div>
           </div>

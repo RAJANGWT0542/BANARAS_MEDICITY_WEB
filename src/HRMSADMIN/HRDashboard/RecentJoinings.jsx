@@ -1,15 +1,57 @@
-import React from "react";
+import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Users, RefreshCw } from "lucide-react";
 import { getRecetJionlast30DaysApi } from "../../../Api/hrms";
 import { useAuth } from "../../../hook/AuthContext";
 
-const RecentJoinings = () => {
-  const { user } = useAuth();
+const RecentJoinings = ({
+  departmentIds: propDepartmentIds,
+  branchIds: propBranchIds,
+  assignedDeptsLoaded: propAssignedDeptsLoaded,
+}) => {
+  const {
+    user,
+    refreshKey,
+    assignedDepartmentIds,
+    assignedDeptsLoaded: authAssignedDeptsLoaded,
+    fetchAssignDepartmentApi,
+    selectedDepartmentIds,
+    selectedBranchIds,
+    branchesLoaded,
+  } = useAuth();
+
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
-  const departmentId= user?.DepartmentId
-  const roleName = user?.RoleName
+  const roleName = user?.RoleName;
+  const isAdmin = String(roleName || "").trim().toLowerCase() === "admin";
+
+  const assignedDeptsLoaded =
+    propAssignedDeptsLoaded !== undefined ? propAssignedDeptsLoaded : authAssignedDeptsLoaded;
+
+  const departmentIds = useMemo(() => {
+    if (selectedDepartmentIds) {
+      return selectedDepartmentIds;
+    }
+    if (propDepartmentIds !== undefined) {
+      return propDepartmentIds;
+    }
+    return isAdmin ? assignedDepartmentIds : null;
+  }, [selectedDepartmentIds, propDepartmentIds, isAdmin, assignedDepartmentIds]);
+
+  const effectiveBranchIds =
+    (propBranchIds !== undefined ? propBranchIds : selectedBranchIds) ||
+    (branchId != null ? String(branchId) : null);
+
+  useEffect(() => {
+    if (user?.EmployeeId && isAdmin && !assignedDeptsLoaded && fetchAssignDepartmentApi) {
+      fetchAssignDepartmentApi(user.EmployeeId);
+    }
+  }, [user?.EmployeeId, isAdmin, assignedDeptsLoaded, fetchAssignDepartmentApi]);
+
+  const isQueryEnabled =
+    Boolean(companyId && effectiveBranchIds) &&
+    branchesLoaded &&
+    (!isAdmin || assignedDeptsLoaded);
 
   const {
     data: employees = [],
@@ -17,15 +59,27 @@ const RecentJoinings = () => {
     error: queryError,
     refetch,
   } = useQuery({
-    queryKey: ['recentJoiningsLast30Days', companyId, branchId,departmentId,roleName],
+    queryKey: [
+      "recentJoiningsLast30Days",
+      companyId,
+      effectiveBranchIds,
+      departmentIds,
+      roleName,
+      refreshKey,
+    ],
     queryFn: async () => {
-      const response = await getRecetJionlast30DaysApi(companyId, branchId,departmentId,roleName);
+      const targetDeptIds = departmentIds ? String(departmentIds) : null;
+      const response = await getRecetJionlast30DaysApi(
+        companyId,
+        String(effectiveBranchIds),
+        targetDeptIds
+      );
       if ((response?.status === 1 || response?.status === true) && Array.isArray(response.data)) {
         return response.data;
       }
       return [];
     },
-    enabled: !!(companyId && branchId),
+    enabled: isQueryEnabled,
   });
 
   const error = queryError

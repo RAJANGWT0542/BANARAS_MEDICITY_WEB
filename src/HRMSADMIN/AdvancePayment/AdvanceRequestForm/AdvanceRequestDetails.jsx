@@ -106,9 +106,12 @@ const AdvanceRequestDetails = ({
   selectedEmployee,
   eligbiltyData,
 }) => {
-  const { user } = useAuth();
+  const { user, selectedDepartmentIds, assignedDepartmentIds } = useAuth();
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
+  const isAdmin = String(user?.RoleName || '').trim().toLowerCase() === 'admin';
+  const effectiveDepartmentIds =
+    selectedDepartmentIds || (isAdmin ? assignedDepartmentIds : null) || null;
 
   const [employees, setEmployees] = useState([]);
 
@@ -150,6 +153,8 @@ const AdvanceRequestDetails = ({
         const response = await getAllEmployeeListApi({
           companyId,
           branchId,
+          departmentIds: effectiveDepartmentIds,
+          roleName: user?.RoleName || null,
         });
         if (!cancelled && response?.status === 1 && Array.isArray(response?.data)) {
           setEmployees(response.data);
@@ -163,7 +168,7 @@ const AdvanceRequestDetails = ({
     return () => {
       cancelled = true;
     };
-  }, [companyId, branchId]);
+  }, [companyId, branchId, effectiveDepartmentIds]);
 
   /* ---------- Sync max eligible amount when data arrives ---------- */
   useEffect(() => {

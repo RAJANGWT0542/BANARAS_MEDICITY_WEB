@@ -13,7 +13,11 @@ const getTodayDate = () => {
   return `${year}-${month}-${day}`;
 };
 
-function StatCards({ departmentIds: propDepartmentIds, assignedDeptsLoaded: propAssignedDeptsLoaded }) {
+function StatCards({
+  departmentIds: propDepartmentIds,
+  branchIds: propBranchIds,
+  assignedDeptsLoaded: propAssignedDeptsLoaded,
+}) {
   const {
     user,
     refreshKey,
@@ -21,7 +25,12 @@ function StatCards({ departmentIds: propDepartmentIds, assignedDeptsLoaded: prop
     allAssignedDepartmentData,
     assignedDeptsLoaded: authAssignedDeptsLoaded,
     fetchAssignDepartmentApi,
+    selectedDepartmentIds,
+    selectedBranchIds,
+    branchesLoaded,
   } = useAuth();
+
+  console.log("dashboardData", propDepartmentIds);
 
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
@@ -33,8 +42,11 @@ function StatCards({ departmentIds: propDepartmentIds, assignedDeptsLoaded: prop
       ? propAssignedDeptsLoaded
       : authAssignedDeptsLoaded;
 
-  // Use passed prop or fallback to AuthContext assigned departments (null for Super Admin)
+  // Use TopNav selected departmentIds if set, otherwise passed prop or Admin assigned departments (null for Super Admin)
   const departmentIds = useMemo(() => {
+    if (selectedDepartmentIds) {
+      return selectedDepartmentIds;
+    }
     if (propDepartmentIds !== undefined) {
       return propDepartmentIds;
     }
@@ -59,7 +71,17 @@ function StatCards({ departmentIds: propDepartmentIds, assignedDeptsLoaded: prop
       .join(",");
 
     return ids || null;
-  }, [propDepartmentIds, isAdmin, assignedDepartments, allAssignedDepartmentData]);
+  }, [
+    selectedDepartmentIds,
+    propDepartmentIds,
+    isAdmin,
+    assignedDepartments,
+    allAssignedDepartmentData,
+  ]);
+
+  const effectiveBranchIds =
+    (propBranchIds !== undefined ? propBranchIds : selectedBranchIds) ||
+    (branchId != null ? String(branchId) : null);
 
   // Ensure assigned departments are fetched for Admin if loaded directly
   useEffect(() => {
@@ -69,27 +91,25 @@ function StatCards({ departmentIds: propDepartmentIds, assignedDeptsLoaded: prop
   }, [user?.EmployeeId, isAdmin, assignedDeptsLoaded, fetchAssignDepartmentApi]);
 
   const isQueryEnabled =
-    !!(companyId && branchId) && (!isAdmin || assignedDeptsLoaded);
+    Boolean(companyId && effectiveBranchIds) &&
+    branchesLoaded &&
+    (!isAdmin || assignedDeptsLoaded);
 
   const { data: dashboardData, isLoading: loading } = useQuery({
     queryKey: [
       "todayEmployeeDetails",
       companyId,
-      branchId,
+      effectiveBranchIds,
       departmentIds,
       roleName,
       refreshKey,
     ],
     queryFn: async () => {
-      const targetDeptIds = isAdmin
-        ? departmentIds
-          ? String(departmentIds)
-          : null
-        : null;
+      const targetDeptIds = departmentIds ? String(departmentIds) : null;
 
       const payload = {
         companyId: Number(companyId),
-        branchIds: String(branchId),
+        branchIds: String(effectiveBranchIds),
         attendanceDate: getTodayDate(),
         departmentIds: targetDeptIds,
         roleName: roleName || null,
@@ -101,7 +121,7 @@ function StatCards({ departmentIds: propDepartmentIds, assignedDeptsLoaded: prop
     enabled: isQueryEnabled,
   });
 
-  if ((loading && !dashboardData) || (isAdmin && !assignedDeptsLoaded)) {
+  if ((loading && !dashboardData) || !branchesLoaded || (isAdmin && !assignedDeptsLoaded)) {
     return <GlobalLoader fullScreen message="Loading dashboard..." />;
   }
 

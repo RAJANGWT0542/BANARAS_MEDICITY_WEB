@@ -1,15 +1,13 @@
-import React, { useEffect, useState } from 'react';
-import { Menu, Bell, User, Leaf } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Menu, Bell, User, Leaf, Building2 } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getEmployeeLeaveApplications } from '../../app/features/LeaveRequest/leaveApplicationsSlice';
 import { useAuth } from '../../../hook/AuthContext';
 import { Link, useLocation } from 'react-router-dom';
 import { FcLeave } from 'react-icons/fc';
 import {
-  FaLaptop,
   FaCheckCircle,
   FaSignOutAlt,
-  FaSearch,
   FaFilePdf,
   FaFileExcel,
   FaChevronDown,
@@ -28,6 +26,7 @@ import { FaPersonRunning } from 'react-icons/fa6';
 import { FiSearch, FiX } from 'react-icons/fi';
 import DateRangePicker from '../../utils/DateRangePicker';
 import DepartmentListByEmployee from './DepartmentListByEmployee';
+import BranchListByCompany from './BranchListByCompany';
 
 function TopNav({ isCollapsed, setIsCollapsed }) {
   const dispatch = useDispatch();
@@ -50,6 +49,14 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
     setAttendanceYear,
     selectedDepartment,
     setSelectedDepartment,
+    selectedDepartments,
+    setSelectedDepartments,
+    isMultiDepartmentMode,
+    setIsMultiDepartmentMode,
+    allBranchesList,
+    selectedBranches,
+    setSelectedBranches,
+    branchesLoaded,
     globalSearch,
     setGlobalSearch,
     withoutTime,
@@ -63,15 +70,36 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
   const location = useLocation();
   const isAttendanceReportPage = location?.pathname?.includes('attendance-report');
   const isDutyRoasterPage = location?.pathname === '/duty-roaster';
+  const isNewAdminDashboardPage =
+    location?.pathname === '/new-admin-dashboard' || location?.pathname === '/';
   const isAllEmployeesPage = location?.pathname?.includes('all-employees');
   const showReportControls = isAttendanceReportPage || isDutyRoasterPage;
   const { data } = useSelector((state) => state.leaveApplications);
   const [departmentModal, setDepartMentModal] = useState(false);
+  const [branchModal, setBranchModal] = useState(false);
+  const hasAutoSelectedBranchesRef = useRef(false);
   const [unreadResignApplication, setUnreadResignApplication] = useState(null);
   const [checkInModalOpen, setCheckInModalOpen] = useState(false);
   const [hasCheckedIn, setHasCheckedIn] = useState(false);
   const [hasCheckedOut, setHasCheckedOut] = useState(false);
   const [downloadDropdownOpen, setDownloadDropdownOpen] = useState(false);
+
+  // Auto-select all branches by default when navigating to /new-admin-dashboard, allowing manual change afterward
+  useEffect(() => {
+    if (!isNewAdminDashboardPage) {
+      hasAutoSelectedBranchesRef.current = false;
+      return;
+    }
+    if (
+      !hasAutoSelectedBranchesRef.current &&
+      branchesLoaded &&
+      Array.isArray(allBranchesList) &&
+      allBranchesList.length > 0
+    ) {
+      setSelectedBranches(allBranchesList);
+      hasAutoSelectedBranchesRef.current = true;
+    }
+  }, [isNewAdminDashboardPage, branchesLoaded, allBranchesList, setSelectedBranches]);
 
   // Reset search text when navigating to another page
   useEffect(() => {
@@ -228,7 +256,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
           <button
             type="button"
             onClick={() => setCheckInModalOpen(true)}
-            className="px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 rounded-md transition shadow-sm flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-3 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 rounded-md transition shadow-sm flex items-center gap-1.5 cursor-pointer"
           >
             <FaCheckCircle className="text-white text-xs" />
             <span>Check In</span>
@@ -239,30 +267,71 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
           <button
             type="button"
             onClick={() => setCheckInModalOpen(true)}
-            className="px-3.5 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-800 rounded-md transition shadow-sm flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-3 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-800 rounded-md transition shadow-sm flex items-center gap-1.5 cursor-pointer"
           >
             <FaSignOutAlt className="text-white text-xs" />
             <span>Check Out</span>
           </button>
         )}
 
-        {isAllEmployeesPage && (
+        {isNewAdminDashboardPage && (
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setBranchModal(true)}
+              className="addButton px-3 py-3 text-xs font-semibold flex items-center gap-1.5 rounded-md cursor-pointer transition shadow-sm hover:opacity-90"
+              title={
+                selectedBranches?.length > 0
+                  ? selectedBranches.map((b) => b.BranchName || b.branchName).join(', ')
+                  : 'Filter by Branch'
+              }
+            >
+              <Building2 className="w-3.5 h-3.5 shrink-0" />
+              <span className="max-w-[150px] truncate">
+                {allBranchesList?.length > 0 &&
+                selectedBranches?.length === allBranchesList.length
+                  ? `All Branches (${selectedBranches.length})`
+                  : selectedBranches?.length === 1
+                  ? selectedBranches[0]?.BranchName || selectedBranches[0]?.branchName
+                  : selectedBranches?.length > 1
+                  ? `${selectedBranches.length} Branches`
+                  : 'Select Branch'}
+              </span>
+              <FaChevronDown className="text-[10px]" />
+            </button>
+            {allBranchesList?.length > 0 &&
+              selectedBranches?.length < allBranchesList.length && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedBranches(allBranchesList)}
+                  className="p-1.5 text-xs text-gray-500 hover:text-[#042E41] hover:bg-gray-100 rounded-md transition cursor-pointer"
+                  title="Reset to all branches"
+                >
+                  <FiX size={14} />
+                </button>
+              )}
+          </div>
+        )}
+
+        {/* {isAllEmployeesPage && ( */}
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setDepartMentModal(true)}
-              className="addButton px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 rounded-md cursor-pointer transition shadow-sm hover:opacity-90"
-              title="Filter by Department"
+              className="addButton px-3 py-3 text-xs font-semibold flex items-center gap-1.5 rounded-md cursor-pointer transition shadow-sm hover:opacity-90"
+              title={selectedDepartment?.DepartmentName || 'Filter by Department'}
             >
               <span className="max-w-[150px] truncate">
-                {selectedDepartment?.DepartmentName || 'All Departments'}
+                {selectedDepartments?.length > 1
+                  ? `${selectedDepartments.length} Departments`
+                  : selectedDepartment?.DepartmentName || 'All Departments'}
               </span>
               <FaChevronDown className="text-[10px]" />
             </button>
-            {selectedDepartment && (
+            {selectedDepartments?.length > 0 && (
               <button
                 type="button"
-                onClick={() => setSelectedDepartment(null)}
+                onClick={() => setSelectedDepartments([])}
                 className="p-1.5 text-xs text-gray-500 hover:text-red-600 hover:bg-gray-100 rounded-md transition cursor-pointer"
                 title="Clear department filter"
               >
@@ -270,7 +339,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
               </button>
             )}
           </div>
-        )}
+        {/* )} */}
 
         {showReportControls && (
           <div className="flex items-center gap-2">
@@ -296,11 +365,13 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
                 <button
                   type="button"
                   onClick={() => setDepartMentModal(true)}
-                  className="addButton px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 rounded-md cursor-pointer transition shadow-sm hover:opacity-90"
-                  title="Select Department"
+                  className="addButton px-3 py-3 text-xs font-semibold flex items-center gap-1.5 rounded-md cursor-pointer transition shadow-sm hover:opacity-90"
+                  title={selectedDepartment?.DepartmentName || 'Select Department'}
                 >
                   <span className="max-w-[150px] truncate">
-                    {selectedDepartment?.DepartmentName || 'LABORATORY'}
+                    {selectedDepartments?.length > 1
+                      ? `${selectedDepartments.length} Departments`
+                      : selectedDepartment?.DepartmentName || 'LABORATORY'}
                   </span>
                   <FaChevronDown className="text-[10px]" />
                 </button>
@@ -335,8 +406,13 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
                   <button
                     onClick={() => setDepartMentModal(true)}
                     className="addButton px-3 py-2 text-xs font-semibold flex items-center gap-1"
+                    title={selectedDepartment?.DepartmentName || 'Select Department'}
                   >
-                    <span>{selectedDepartment?.DepartmentName || '-- Select Department--'}</span>
+                    <span>
+                      {selectedDepartments?.length > 1
+                        ? `${selectedDepartments.length} Departments`
+                        : selectedDepartment?.DepartmentName || '-- Select Department--'}
+                    </span>
                   </button>
                 )}
               </>
@@ -346,7 +422,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
               <button
                 onClick={() => setDownloadDropdownOpen((prev) => !prev)}
                 disabled={isDownloading}
-                className="addButton px-4 py-2 text-xs font-semibold text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+                className="addButton px-4 py-3 text-xs font-semibold text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
               >
                 {isDownloading ? (
                   <>
@@ -465,15 +541,39 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
       <Modal
         isOpen={departmentModal}
         onClose={() => setDepartMentModal(false)}
-        title="All Departments"
+        title={isMultiDepartmentMode ? 'Select Multiple Departments' : 'All Departments'}
         maxWidth="max-w-4xl"
       >
         <DepartmentListByEmployee
           selectedDepartment={selectedDepartment}
+          selectedDepartments={selectedDepartments}
+          isMultiMode={isMultiDepartmentMode}
+          onToggleMultiMode={setIsMultiDepartmentMode}
           onSelect={(dept) => {
             setSelectedDepartment(dept);
             setDepartMentModal(false);
           }}
+          onMultiSelect={(depts) => {
+            setSelectedDepartments(depts);
+            setDepartMentModal(false);
+          }}
+          onClose={() => setDepartMentModal(false)}
+        />
+      </Modal>
+
+      <Modal
+        isOpen={branchModal}
+        onClose={() => setBranchModal(false)}
+        title="Select Branches"
+        maxWidth="max-w-3xl"
+      >
+        <BranchListByCompany
+          selectedBranches={selectedBranches}
+          onApply={(branches) => {
+            setSelectedBranches(branches);
+            setBranchModal(false);
+          }}
+          onClose={() => setBranchModal(false)}
         />
       </Modal>
 

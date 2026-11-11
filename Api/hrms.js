@@ -1,5 +1,21 @@
 import axiosInstance from "../interceptor/axiosInstance";
 
+const normalizeIdList = (val) => {
+  if (val == null) return null;
+  const str = Array.isArray(val)
+    ? val.map((v) => String(v).trim()).filter(Boolean).join(',')
+    : String(val).trim();
+  if (
+    !str ||
+    str.toLowerCase() === 'null' ||
+    str.toLowerCase() === 'all' ||
+    str.toLowerCase() === 'undefined'
+  ) {
+    return null;
+  }
+  return str;
+};
+
 // login api
 export const loginApi = async (payload) => {
   try {
@@ -44,21 +60,26 @@ export const getEmployeeDeatilsByEmployeeId = async (employeeId) => {
 
 export const getTodayEmployeeDetailsApi = async (payload) => {
   try {
-    const isSuperAdmin =
-      String(payload?.roleName || payload?.RoleName || '').trim().toLowerCase() === 'super admin';
+    const resolvedBranchIds =
+      normalizeIdList(payload?.branchIds) ??
+      normalizeIdList(payload?.BranchIds) ??
+      normalizeIdList(payload?.branchId) ??
+      normalizeIdList(payload?.BranchId) ??
+      null;
+
+    const resolvedDeptIds =
+      normalizeIdList(payload?.departmentIds) ??
+      normalizeIdList(payload?.DepartmentIds) ??
+      normalizeIdList(payload?.departmentId) ??
+      normalizeIdList(payload?.DepartmentId) ??
+      null;
 
     const cleanPayload = {
       ...payload,
-      departmentIds: isSuperAdmin
-        ? null
-        : payload?.departmentIds != null
-        ? String(payload.departmentIds)
-        : null,
-      departmentId: isSuperAdmin
-        ? null
-        : payload?.departmentId != null
-        ? String(payload.departmentId)
-        : null,
+      branchIds: resolvedBranchIds,
+      departmentIds: resolvedDeptIds,
+      departmentId:
+        payload?.departmentId != null ? normalizeIdList(payload.departmentId) : null,
     };
 
     const response = await axiosInstance.post(
@@ -146,14 +167,13 @@ export const getEmployeeBirthdayByYearApi = async (companyId, branchId,departmen
 
 export const getAllEmployeeListApi = async (payload) => {
   try {
-    const isSuperAdmin =
-      String(payload?.roleName || payload?.RoleName || '').trim().toLowerCase() === 'super admin';
-
-    const hasSpecificDept =
-      payload?.departmentIds != null &&
-      String(payload.departmentIds).trim() !== '' &&
-      String(payload.departmentIds).toLowerCase() !== 'null' &&
-      String(payload.departmentIds).toLowerCase() !== 'all';
+    // Convert any incoming departmentId / departmentIds into departmentIds
+    const resolvedDeptIds =
+      normalizeIdList(payload?.departmentIds) ??
+      normalizeIdList(payload?.DepartmentIds) ??
+      normalizeIdList(payload?.departmentId) ??
+      normalizeIdList(payload?.DepartmentId) ??
+      null;
 
     const isPaginationDisabled =
       payload?.pageNumber === null ||
@@ -183,17 +203,13 @@ export const getAllEmployeeListApi = async (payload) => {
       fromDate: payload?.fromDate ?? payload?.FromDate ?? null,
       toDate: payload?.toDate ?? payload?.ToDate ?? null,
       isActive: payload?.isActive ?? payload?.IsActive ?? null,
-      departmentId: hasSpecificDept
-        ? String(payload.departmentIds)
-        : isSuperAdmin
-        ? null
-        : (payload?.departmentId != null ? String(payload.departmentId) : null),
-      departmentIds: hasSpecificDept
-        ? String(payload.departmentIds)
-        : isSuperAdmin
-        ? null
-        : (payload?.departmentIds != null ? String(payload.departmentIds) : null),
+      departmentIds: resolvedDeptIds,
     };
+
+    // Only send departmentIds, never single departmentId
+    delete cleanPayload.departmentId;
+    delete cleanPayload.DepartmentId;
+    delete cleanPayload.DepartmentIds;
 
     const response = await axiosInstance.post(
       `AdminHr/GetEmployeesBranchWise`,
@@ -682,8 +698,28 @@ export const updateShiftByshiftId=async(payload)=>{
 // get monthly attendance report 
 
 export const getMonthlyAttendanceReportApi = async (payload) => {
+  const resolvedBranchIds =
+    normalizeIdList(payload?.branchIds) ??
+    normalizeIdList(payload?.BranchIds) ??
+    normalizeIdList(payload?.branchId) ??
+    normalizeIdList(payload?.BranchId);
+
+  const resolvedDeptIds =
+    normalizeIdList(payload?.departmentIds) ??
+    normalizeIdList(payload?.DepartmentIds) ??
+    normalizeIdList(payload?.departmentId) ??
+    normalizeIdList(payload?.DepartmentId);
+
+  const cleanParams = {
+    companyId: payload?.companyId ?? payload?.CompanyId,
+    branchIds: resolvedBranchIds ?? undefined,
+    month: payload?.month ?? payload?.Month,
+    year: payload?.year ?? payload?.Year,
+    departmentIds: resolvedDeptIds ?? undefined,
+  };
+
   const response = await axiosInstance.get('Common/monthly-all', {
-    params: payload,
+    params: cleanParams,
   });
   return response?.data; // full axios response with .data, .status, etc.
 };
@@ -768,26 +804,27 @@ export const updateBranchApi = async (payload) => {
 
 // get totalhead count 
 
-export const getTotalHeadCount = async (companyId, branchId, departmentIds, roleName) => {
-  const isSuperAdmin =
-    String(roleName || '').trim().toLowerCase() === 'super admin';
+export const getTotalHeadCount = async (
+  companyId,
+  branchIds,
+  departmentIds
+) => {
+  const params = new URLSearchParams();
 
-  const hasSpecificDept =
-    departmentIds != null &&
-    String(departmentIds).trim() !== '' &&
-    String(departmentIds) !== 'null';
+  params.append("companyId", companyId);
 
-  const effectiveDeptIds = hasSpecificDept
-    ? departmentIds
-    : isSuperAdmin
-    ? null
-    : (departmentIds ?? null);
+  if (branchIds) {
+    params.append("branchIds", branchIds);
+  }
 
-  const effectiveRoleName = hasSpecificDept ? 'admin' : roleName;
+  if (departmentIds) {
+    params.append("departmentIds", departmentIds);
+  }
 
   const response = await axiosInstance.get(
-    `duty-roster/department-employee-head-count?companyId=${companyId}&branchId=${branchId}&DepartmentIds=${effectiveDeptIds || ''}&roleName=${effectiveRoleName}`
+    `duty-roster/department-employee-head-count?${params.toString()}`
   );
+
   return response.data;
 };
 
@@ -852,43 +889,113 @@ export const updateDesignationApi = async (payload) => {
 
 // get gender and eployeetype stats
 
-export const getGenderEmployeeTypeApi=async(companyId,branchId,departmentId,roleName)=>{
-  const response = await axiosInstance.get(`Employee/gender-employment-summary?companyId=${companyId}&branchId=${branchId}&departmentIds=${departmentId}&roleName=${roleName}`)
+export const getGenderEmployeeTypeApi = async (companyId, branchIds, departmentIds) => {
+  const params = new URLSearchParams();
+  if (companyId != null && companyId !== '') {
+    params.append('companyId', companyId);
+  }
+  const normalizedBranches = normalizeIdList(branchIds);
+  if (normalizedBranches) {
+    params.append('branchId', normalizedBranches);
+  }
+  const normalizedDepts = normalizeIdList(departmentIds);
+  if (normalizedDepts) {
+    params.append('departmentIds', normalizedDepts);
+  }
+  const response = await axiosInstance.get(
+    `Employee/gender-employment-summary?${params.toString()}`
+  );
   return response.data;
-}
+};
+
+
+
+export const getEmployementTypeApi = async (companyId, branchIds, departmentIds) => {
+  const params = new URLSearchParams();
+  if (companyId != null && companyId !== '') {
+    params.append('CompanyId', companyId);
+  }
+  const normalizedBranches = normalizeIdList(branchIds);
+  if (normalizedBranches) {
+    params.append('BranchIds', normalizedBranches);
+  }
+  const normalizedDepts = normalizeIdList(departmentIds);
+  if (normalizedDepts) {
+    params.append('DepartmentIds', normalizedDepts);
+  }
+  const response = await axiosInstance.get(
+    `AdminHr/employee-type-count?${params.toString()}`
+  );
+  return response.data;
+};
 
 
 // get employee stats
 
-export const getEmployeeStatsApi = async (companyId, branchId, fromDate, toDate,departmentIds,roleName) => {
-    const response = await axiosInstance.get(
-        `AdminHr/employee-status-summary?companyId=${companyId}&branchId=${branchId}&fromDate=${fromDate}&toDate=${toDate}&departmentIds=${departmentIds}&roleName=${roleName}`
-    );
-    return response.data;
+export const getEmployeeStatsApi = async (companyId, branchIds, departmentIds) => {
+  const params = new URLSearchParams();
+  if (companyId != null && companyId !== '') {
+    params.append('companyId', companyId);
+  }
+  const normalizedBranches = normalizeIdList(branchIds);
+  if (normalizedBranches) {
+    params.append('branchIds', normalizedBranches);
+  }
+  const normalizedDepts = normalizeIdList(departmentIds);
+  if (normalizedDepts) {
+    params.append('departmentIds', normalizedDepts);
+  }
+  const response = await axiosInstance.get(
+    `AdminHr/employee-status-summary?${params.toString()}`
+  );
+  return response.data;
 };
 
 
-// get recent jioning 
+// get recent jioning
 
-
-export const getRecetJionlast30DaysApi=async(companyId,branchId,departmentId,roleName)=>{
-const resposne = await axiosInstance.get(`AdminHr/GetEmployeesJoinedLast30Days?CompanyId=${companyId}&BranchId=${branchId}&DepartmentId=${departmentId}&RoleName=${roleName}`)
-return resposne.data;
-}
+export const getRecetJionlast30DaysApi = async (companyId, branchIds, departmentIds) => {
+  const params = new URLSearchParams();
+  if (companyId != null && companyId !== '') {
+    params.append('CompanyId', companyId);
+  }
+  const normalizedBranches = normalizeIdList(branchIds);
+  if (normalizedBranches) {
+    params.append('BranchIds', normalizedBranches);
+  }
+  const normalizedDepts = normalizeIdList(departmentIds);
+  if (normalizedDepts) {
+    params.append('DepartmentIds', normalizedDepts);
+  }
+  const resposne = await axiosInstance.get(
+    `AdminHr/GetEmployeesJoinedLast30Days?${params.toString()}`
+  );
+  return resposne.data;
+};
 
 // get resignation last 30 days
 
-export const getResinationLast30daysApi = async (companyId, branchId, fromDate, toDate,departmentId,roleName) => {
-  const params = new URLSearchParams({
-    companyId,
-    branchId,
-    departmentId,
-    roleName
-  });
-  if (fromDate) params.append("fromDate", fromDate);
-  if (toDate) params.append("toDate", toDate);
-  if (departmentId) params.append("departmentId", departmentId);
-  if (roleName) params.append("roleName", roleName);
+export const getResinationLast30daysApi = async (
+  companyId,
+  branchIds,
+  fromDate,
+  toDate,
+  departmentIds
+) => {
+  const params = new URLSearchParams();
+  if (companyId != null && companyId !== '') {
+    params.append('companyId', companyId);
+  }
+  const normalizedBranches = normalizeIdList(branchIds);
+  if (normalizedBranches) {
+    params.append('branchIds', normalizedBranches);
+  }
+  if (fromDate) params.append('fromDate', fromDate);
+  if (toDate) params.append('toDate', toDate);
+  const normalizedDepts = normalizeIdList(departmentIds);
+  if (normalizedDepts) {
+    params.append('departmentIds', normalizedDepts);
+  }
   const response = await axiosInstance.get(
     `AdminHr/resignations?${params.toString()}`
   );
@@ -898,17 +1005,46 @@ export const getResinationLast30daysApi = async (companyId, branchId, fromDate, 
 
 // get monthly salary distribution
 
-export const getMonthlySalaryDistributionApi=async(payload)=>{
-  const response = await axiosInstance.post(`AdminHr/generate-monthly-payroll`,payload)
+export const getMonthlySalaryDistributionApi = async (payload) => {
+  const cleanPayload = {
+    ...payload,
+    branchIds:
+      normalizeIdList(payload?.branchIds) ??
+      normalizeIdList(payload?.BranchIds) ??
+      normalizeIdList(payload?.branchId) ??
+      normalizeIdList(payload?.BranchId) ??
+      null,
+    departmentIds:
+      normalizeIdList(payload?.departmentIds) ??
+      normalizeIdList(payload?.DepartmentIds) ??
+      normalizeIdList(payload?.departmentId) ??
+      normalizeIdList(payload?.DepartmentId) ??
+      null,
+  };
+  const response = await axiosInstance.post(`AdminHr/generate-monthly-payroll`, cleanPayload);
   return response.data;
-}
+};
 
-// get Salary Distribution by (CTC) 
+// get Salary Distribution by (CTC)
 
-export const getSalaryDistributionByCtcApi=async(companyId,branchId,departmentId,roleName)=>{
-  const response = await axiosInstance.get(`AdminHr/salary-distribution-ctc?companyId=${companyId}&branchId=${branchId}&departmentId=${departmentId}&roleName=${roleName}`)
+export const getSalaryDistributionByCtcApi = async (companyId, branchIds, departmentIds) => {
+  const params = new URLSearchParams();
+  if (companyId != null && companyId !== '') {
+    params.append('companyId', companyId);
+  }
+  const normalizedBranches = normalizeIdList(branchIds);
+  if (normalizedBranches) {
+    params.append('branchIds', normalizedBranches);
+  }
+  const normalizedDepts = normalizeIdList(departmentIds);
+  if (normalizedDepts) {
+    params.append('departmentIds', normalizedDepts);
+  }
+  const response = await axiosInstance.get(
+    `AdminHr/salary-distribution-ctc?${params.toString()}`
+  );
   return response.data;
-}
+};
 
 
 // get leave summay overall
@@ -1982,5 +2118,23 @@ export const createDutyRosterApi = async (payload) => {
 };
 
 export const createDutyRoster = createDutyRosterApi;
+
+// verify master password
+export const verifyMasterPasswordApi = async (password, employeeId = 0) => {
+  try {
+    const empId = employeeId || 0;
+    const response = await axiosInstance.post(
+      `EmployeeSalarySlipPassword/validate-password?employeeId=${empId}&password=${encodeURIComponent(password)}`
+    );
+    return response?.data;
+  } catch (error) {
+    console.error(
+      "Verify Master Password API Error:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
 
 

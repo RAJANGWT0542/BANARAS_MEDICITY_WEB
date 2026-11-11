@@ -21,7 +21,7 @@ const INITIAL_FORM = {
 };
 
 function AddDeprtment({ onClose, editData = null, onSuccess }) {
-  const { user } = useAuth();
+  const { user, selectedDepartmentIds } = useAuth();
 
   // ================= STATE =================
   const [form, setForm] = useState(() => ({
@@ -140,6 +140,8 @@ function AddDeprtment({ onClose, editData = null, onSuccess }) {
         const payload = {
           companyId: Number(compId),
           branchIds: String(brId),
+          departmentIds: selectedDepartmentIds || null,
+          roleName: user?.RoleName || null,
         };
         const response = await getAllEmployeeListApi(payload);
         if (response?.status === 1) {
@@ -156,7 +158,7 @@ function AddDeprtment({ onClose, editData = null, onSuccess }) {
     };
 
     fetchEmployees();
-  }, [form.companyId, form.branchId, user?.CompanyId, user?.BranchId]);
+  }, [form.companyId, form.branchId, user?.CompanyId, user?.BranchId, selectedDepartmentIds]);
 
   // ================= HANDLE CHANGE =================
   const handleChange = (e) => {

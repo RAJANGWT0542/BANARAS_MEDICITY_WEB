@@ -235,9 +235,9 @@ function AdminCheckedIn({ isOpen, onClose, onSuccess, isCheckOut = false }) {
           selfieImage: form.selfieImage || "",
         };
 
-        console.log("Admin CheckOut Payload:", payload);
+        // console.log("Admin CheckOut Payload:", payload);
         const res = await adminCheckOutApi(payload);
-        console.log("Admin CheckOut Response:", res);
+        // console.log("Admin CheckOut Response:", res);
         setMessage({ type: "success", text: "Employee check-out successful!" });
       } else {
         const payload = {
@@ -253,9 +253,9 @@ function AdminCheckedIn({ isOpen, onClose, onSuccess, isCheckOut = false }) {
           selfieImage: form.selfieImage || "",
         };
 
-        console.log("Admin CheckIn Payload:", payload);
+        // console.log("Admin CheckIn Payload:", payload);
         const res = await adminCheckInApi(payload);
-        console.log("Admin CheckIn Response:", res);
+        // console.log("Admin CheckIn Response:", res);
         setMessage({ type: "success", text: "Employee check-in successful!" });
       }
 

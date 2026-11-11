@@ -176,7 +176,7 @@ export const exportSalarySlipExcel = async ({
       const fallbackRes = await getAllEmployeeListApi({
         companyId: Number(companyId),
         branchIds: String(branchIds),
-        departmentId: targetDept,
+        departmentIds: targetDept,
         roleName: effectiveRole,
       });
       const rawFallback =

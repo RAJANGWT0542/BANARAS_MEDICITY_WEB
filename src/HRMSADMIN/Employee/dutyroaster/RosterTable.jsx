@@ -3,6 +3,7 @@ import DepartmentSection from "./DepartmentSection";
 import { getDutyRosterByFiltersApi, getDesignations } from "../../../../Api/hrms";
 import { useAuth } from "../../../../hook/AuthContext";
 import UpdateRosterShiftModal from "./UpdateRosterShiftModal";
+import VerifyMasterPasswordModal from "./VerifyMasterPasswordModal";
 import { toast } from "react-toastify";
 
 // Generate all days of the calendar month (e.g., 1 to 30 for November)
@@ -190,6 +191,8 @@ const RosterTable = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [designationMap, setDesignationMap] = useState({});
+  const [verifyPasswordModalOpen, setVerifyPasswordModalOpen] = useState(false);
+  const [pendingCellData, setPendingCellData] = useState(null);
   const [shiftModalOpen, setShiftModalOpen] = useState(false);
   const [selectedCellData, setSelectedCellData] = useState(null);
 
@@ -209,18 +212,29 @@ const RosterTable = ({
   const effectiveMonth = propMonth || attendanceMonth || 11;
   const effectiveYear = propYear || attendanceYear || 2026;
 
-  // Load designations to display clean designation names
+  // Load designations to display clean designation names (supports single or comma-separated dept IDs)
   useEffect(() => {
     let isMounted = true;
     const fetchDesignationsList = async () => {
       try {
-        const res = await getDesignations(effectiveDepartmentId);
-        const list = Array.isArray(res?.data) ? res.data : [];
+        const deptIdTokens = String(effectiveDepartmentId || '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+        const responses =
+          deptIdTokens.length > 1
+            ? await Promise.all(deptIdTokens.map((id) => getDesignations(id)))
+            : [await getDesignations(deptIdTokens[0] || effectiveDepartmentId)];
+
         const map = {};
-        list.forEach((item) => {
-          if (item?.DesignationId) {
-            map[item.DesignationId] = item.DesignationName;
-          }
+        responses.forEach((res) => {
+          const list = Array.isArray(res?.data) ? res.data : [];
+          list.forEach((item) => {
+            if (item?.DesignationId) {
+              map[item.DesignationId] = item.DesignationName;
+            }
+          });
         });
         if (isMounted) {
           setDesignationMap(map);
@@ -292,7 +306,7 @@ const RosterTable = ({
     fetchDutyRoster();
   }, [propEmployees, fetchDutyRoster]);
 
-  // Handle double-click on a day duty cell
+  // Handle double-click on a day duty cell - First verify master password!
   const handleCellDoubleClick = (employee, day, record) => {
     if (!record || !record.DutyRosterDetailId) {
       toast.info(
@@ -303,12 +317,23 @@ const RosterTable = ({
       return;
     }
 
-    setSelectedCellData({
+    setPendingCellData({
       employee,
       day,
       record,
     });
+    setVerifyPasswordModalOpen(true);
+  };
+
+  const handlePasswordVerified = () => {
+    setVerifyPasswordModalOpen(false);
+    setSelectedCellData(pendingCellData);
     setShiftModalOpen(true);
+  };
+
+  const handleVerifyPasswordClose = () => {
+    setVerifyPasswordModalOpen(false);
+    setPendingCellData(null);
   };
 
   const handleShiftUpdated = () => {
@@ -467,6 +492,20 @@ const RosterTable = ({
           ))}
         </tbody>
       </table>
+
+      {/* Verify Master Password Modal before opening Shift Update */}
+      <VerifyMasterPasswordModal
+        isOpen={verifyPasswordModalOpen}
+        onClose={handleVerifyPasswordClose}
+        onSuccess={handlePasswordVerified}
+        cellData={pendingCellData}
+        employeeId={
+          pendingCellData?.employee?.EmployeeId ||
+          pendingCellData?.record?.EmployeeId ||
+          user?.EmployeeId ||
+          0
+        }
+      />
 
       {/* Update Duty Roster Shift Modal */}
       <UpdateRosterShiftModal

@@ -84,7 +84,7 @@ const YEAR_OPTIONS = [2024, 2025, 2026, 2027, 2028];
 
 function CreateDutyRoaster() {
   const navigate = useNavigate();
-  const { user, allEmployees } = useAuth();
+  const { user, allEmployees, selectedDepartmentIds } = useAuth();
 
   // Active Company & Branch
   const defaultCompanyId = Number(user?.CompanyId) || 6;
@@ -179,14 +179,14 @@ function CreateDutyRoaster() {
     isLoading: isEmployeesLoading,
     refetch: refetchEmployees,
   } = useQuery({
-    queryKey: ['employeesForDutyRosterCreate', companyId, branchId],
+    queryKey: ['employeesForDutyRosterCreate', companyId, branchId, selectedDepartmentIds],
     queryFn: async () => {
       const response = await getAllEmployeeListApi({
         companyId,
         branchId,
         branchIds: branchId ? String(branchId) : '',
-        departmentId: null,
-        departmentIds: null,
+        departmentIds: selectedDepartmentIds || null,
+        roleName: user?.RoleName || null,
         pageNumber: null,
         pageSize: null,
         applyPagination: false,

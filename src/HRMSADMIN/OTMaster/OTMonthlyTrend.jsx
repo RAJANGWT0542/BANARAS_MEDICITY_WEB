@@ -4,18 +4,23 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../../../hook/AuthContext";
 
 const OTMonthlyTrend = () => {
-  const { user } = useAuth();
+  const { user, selectedDepartmentIds, assignedDepartmentIds, assignedDeptsLoaded } = useAuth();
   const [monthlyData, setMonthlyData] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
   const [selectedMonths, setSelectedMonths] = useState(6);
   const [loading, setLoading] = useState(false);
 
+  const isAdmin = String(user?.RoleName || '').trim().toLowerCase() === 'admin';
+  const effectiveDepartmentIds =
+    selectedDepartmentIds || (isAdmin ? assignedDepartmentIds : null) || null;
+
   useEffect(() => {
     if (user?.CompanyId && user?.BranchId) {
+      if (isAdmin && !assignedDeptsLoaded) return;
       fetchEmployeeList();
     }
-  }, [user?.CompanyId, user?.BranchId]);
+  }, [user?.CompanyId, user?.BranchId, effectiveDepartmentIds, isAdmin, assignedDeptsLoaded]);
 
   useEffect(() => {
     handleGetMonthlyTrend();
@@ -26,6 +31,8 @@ const OTMonthlyTrend = () => {
       const payload = {
         companyId: user?.CompanyId,
         branchIds: String(user?.BranchId),
+        departmentIds: effectiveDepartmentIds,
+        roleName: user?.RoleName || null,
       };
       const response = await getAllEmployeeListApi(payload);
       const list = response?.data || response || [];

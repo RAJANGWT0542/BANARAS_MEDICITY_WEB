@@ -8,7 +8,13 @@ import { useAuth } from '../../../hook/AuthContext';
 import EmployeeAttendaceDetailsCalander from '../Dashboard/EmployeeAttendaceDetailsCalander';
 
 const EmployeeAttendance = () => {
-  const { user, globalSearch } = useAuth();
+  const {
+    user,
+    globalSearch,
+    selectedDepartmentIds,
+    assignedDepartmentIds,
+    assignedDeptsLoaded,
+  } = useAuth();
 
   // STATES
   const [filteredData, setFilteredData] = useState([]);
@@ -25,15 +31,20 @@ const EmployeeAttendance = () => {
 
   // 👇 VIEW MODE: 'table' (default) | 'card'
   const [viewMode, setViewMode] = useState('table');
-  const departmentId = user?.DepartmentId;
   const roleName = user?.RoleName;
+  const isAdmin = String(roleName || '').trim().toLowerCase() === 'admin';
+  const effectiveDepartmentIds =
+    selectedDepartmentIds ||
+    (isAdmin
+      ? assignedDepartmentIds || (user?.DepartmentId ? String(user.DepartmentId) : null)
+      : null);
 
-
-
-  // INITIAL API CALL
+  // INITIAL / REACTIVE API CALL
   useEffect(() => {
+    if (!user?.CompanyId || !user?.BranchId) return;
+    if (isAdmin && !assignedDeptsLoaded) return;
     getAllEmployees();
-  }, []);
+  }, [user?.CompanyId, user?.BranchId, effectiveDepartmentIds, isAdmin, assignedDeptsLoaded]);
 
   // APPLY FILTER WHEN STATE CHANGES
   useEffect(() => {
@@ -46,7 +57,7 @@ const EmployeeAttendance = () => {
     const payload = {
       companyId: user?.CompanyId,
       branchIds: String(user?.BranchId),
-      departmentId: departmentId,
+      departmentIds: effectiveDepartmentIds || null,
       roleName: roleName,
     };
 

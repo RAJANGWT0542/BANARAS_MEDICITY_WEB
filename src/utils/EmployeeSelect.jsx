@@ -71,7 +71,7 @@ const EmployeeSelect = ({
           getAllEmployeeListApi({
             companyId: Number(companyId),
             branchIds: String(branchIds),
-            departmentId: String(departmentIds),
+            departmentIds: String(departmentIds),
             roleName: roleName || null,
           }).then((fallbackRes) => {
             if (!isMounted) return;
@@ -86,7 +86,7 @@ const EmployeeSelect = ({
         getAllEmployeeListApi({
           companyId: Number(companyId),
           branchIds: String(branchIds),
-          departmentId: String(departmentIds),
+          departmentIds: String(departmentIds),
           roleName: roleName || null,
         })
           .then((res) => {
