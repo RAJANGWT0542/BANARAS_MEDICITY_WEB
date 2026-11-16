@@ -1,22 +1,38 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import axiosInstance from '../../../../interceptor/axiosInstance';
 
+
 export const getEmployeeLeaveApplications = createAsyncThunk(
   'leaveApplications/getEmployeeLeaveApplications',
   async (
-    { employeeId = null, fromDate = null, toDate = null, pageNumber = 1, pageSize = 50 } = {},
+    {
+      employeeId = null,
+      companyId,
+      branchIds = null,
+      departmentIds = null,
+      fromDate = null,
+      toDate = null,
+      pageNumber = 1,
+      pageSize = 50,
+    } = {},
     { rejectWithValue }
   ) => {
     try {
-      const response = await axiosInstance.get('/AdminHr/GetEmployeeLeaveApplications', {
-        params: {
-          employeeId,
-          fromDate,
-          toDate,
-          pageNumber,
-          pageSize,
-        },
-      });
+      const response = await axiosInstance.get(
+        'AdminHr/GetEmployeeLeaveApplications',
+        {
+          params: {
+            employeeId,
+            companyId,
+            branchIds,
+            departmentIds,
+            fromDate,
+            toDate,
+            pageNumber,
+            pageSize,
+          },
+        }
+      );
 
       return response.data;
     } catch (error) {
@@ -35,11 +51,12 @@ export const getEmployeeLeaveApplications = createAsyncThunk(
   }
 );
 
+
 export const markLeaveApplicationAsRead = createAsyncThunk(
   'leaveApplications/markLeaveApplicationAsRead',
   async (leaveApplicationId, { rejectWithValue }) => {
     try {
-      const response = await axiosInstance.post('/AdminHr/MarkLeaveApplicationAsRead', {
+      const response = await axiosInstance.post('AdminHr/MarkLeaveApplicationAsRead', {
         leaveApplicationId: leaveApplicationId,
       });
       console.log('Mark Leave Application As Read Response:', response.data);
@@ -62,6 +79,7 @@ export const markLeaveApplicationAsRead = createAsyncThunk(
 
 const initialState = {
   data: [],
+  records: [],
   totalCount: 0,
   loading: false,
   error: null,
@@ -79,6 +97,7 @@ export const leaveApplicationsSlice = createSlice({
   reducers: {
     clearLeaveApplications: (state) => {
       state.data = [];
+      state.records = [];
       state.totalCount = 0;
       state.error = null;
     },
@@ -105,16 +124,28 @@ export const leaveApplicationsSlice = createSlice({
         state.loading = false;
         state.error = null;
         const response = action.payload;
-        state.data = response?.data ?? response?.Data ?? [];
-        state.totalCount = response?.totalCount ?? response?.TotalCount ?? state.data.length;
+        const rawData = response?.data ?? response?.Data ?? response ?? [];
+        state.data = rawData;
+        const list = Array.isArray(rawData)
+          ? rawData
+          : Array.isArray(rawData?.records)
+          ? rawData.records
+          : Array.isArray(rawData?.data)
+          ? rawData.data
+          : [];
+        state.records = list;
+        state.totalCount =
+          response?.totalCount ??
+          response?.TotalCount ??
+          rawData?.totalRecords ??
+          list.length;
       })
       // API ERROR
       .addCase(getEmployeeLeaveApplications.rejected, (state, action) => {
         state.loading = false;
-
         state.error = action.payload || 'Failed to fetch leave applications.';
-
         state.data = [];
+        state.records = [];
         state.totalCount = 0;
       });
   },

@@ -53,6 +53,8 @@ export const AuthProvider = ({ children }) => {
   const [attendanceYear, setAttendanceYear] = useState(new Date().getFullYear());
   const [selectedDepartments, setSelectedDepartments] = useState([]);
   const [isMultiDepartmentMode, setIsMultiDepartmentMode] = useState(false);
+  const [latitude, setLatitude] = useState(25.150952);
+  const [longitude, setLongitude] = useState(75.852353);
 
   const selectedDepartmentIds = useMemo(() => {
     if (!Array.isArray(selectedDepartments) || selectedDepartments.length === 0) {
@@ -166,14 +168,14 @@ export const AuthProvider = ({ children }) => {
       Array.isArray(assignedDepartments) && assignedDepartments.length > 0
         ? assignedDepartments
         : Array.isArray(allAssignedDepartmentData)
-        ? allAssignedDepartmentData.filter(
-            (item) =>
-              item.IsAssigned === true ||
-              item.IsAssigned === 1 ||
-              item.IsAssigned === 'true' ||
-              item.IsAssigned === '1'
-          )
-        : [];
+          ? allAssignedDepartmentData.filter(
+              (item) =>
+                item.IsAssigned === true ||
+                item.IsAssigned === 1 ||
+                item.IsAssigned === 'true' ||
+                item.IsAssigned === '1'
+            )
+          : [];
 
     const ids = list
       .map((item) => item.DepartmentId ?? item.departmentId)
@@ -502,6 +504,10 @@ export const AuthProvider = ({ children }) => {
         loadingBranches,
         branchesLoaded,
         fetchCompanyBranches,
+        latitude,
+        setLatitude,
+        longitude,
+        setLongitude,
       }}
     >
       {children}

@@ -1,17 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { Menu, Bell, User, Leaf, Building2 } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getEmployeeLeaveApplications } from '../../app/features/LeaveRequest/leaveApplicationsSlice';
 import { useAuth } from '../../../hook/AuthContext';
 import { Link, useLocation } from 'react-router-dom';
 import { FcLeave } from 'react-icons/fc';
-import {
-  FaCheckCircle,
-  FaSignOutAlt,
-  FaFilePdf,
-  FaFileExcel,
-  FaChevronDown,
-} from 'react-icons/fa';
+import { FaCheckCircle, FaSignOutAlt, FaFilePdf, FaFileExcel, FaChevronDown } from 'react-icons/fa';
 import {
   getDepartments,
   getEmployeeDeatilsByEmployeeId,
@@ -56,6 +50,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
     allBranchesList,
     selectedBranches,
     setSelectedBranches,
+    selectedBranchIds,
     branchesLoaded,
     globalSearch,
     setGlobalSearch,
@@ -66,6 +61,10 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
   const employeeId = user?.EmployeeId;
   const companyId = user?.CompanyId;
   const brachId = user?.BranchId;
+  const roleName = user?.RoleName ?? user?.roleName ?? '';
+  const roleLower = String(roleName).trim().toLowerCase();
+  const isSuperAdmin = roleLower === 'super admin';
+  const isAdmin = roleLower === 'admin';
   const [wfhRead, setWfhRead] = useState(null);
   const location = useLocation();
   const isAttendanceReportPage = location?.pathname?.includes('attendance-report');
@@ -73,7 +72,11 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
   const isNewAdminDashboardPage =
     location?.pathname === '/new-admin-dashboard' || location?.pathname === '/';
   const isAllEmployeesPage = location?.pathname?.includes('all-employees');
+  const isLeaveApplicationPage = location?.pathname?.includes('employee-leave-application');
+  const isSalarySlipPage = location?.pathname?.includes('salary-slip');
   const showReportControls = isAttendanceReportPage || isDutyRoasterPage;
+  const showBranchFilter =
+    isNewAdminDashboardPage || isLeaveApplicationPage || isSalarySlipPage;
   const { data } = useSelector((state) => state.leaveApplications);
   const [departmentModal, setDepartMentModal] = useState(false);
   const [branchModal, setBranchModal] = useState(false);
@@ -84,9 +87,9 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
   const [hasCheckedOut, setHasCheckedOut] = useState(false);
   const [downloadDropdownOpen, setDownloadDropdownOpen] = useState(false);
 
-  // Auto-select all branches by default when navigating to /new-admin-dashboard, allowing manual change afterward
+  // Auto-select all branches by default when navigating to /new-admin-dashboard or /employee-leave-application, allowing manual change afterward
   useEffect(() => {
-    if (!isNewAdminDashboardPage) {
+    if (!showBranchFilter) {
       hasAutoSelectedBranchesRef.current = false;
       return;
     }
@@ -99,7 +102,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
       setSelectedBranches(allBranchesList);
       hasAutoSelectedBranchesRef.current = true;
     }
-  }, [isNewAdminDashboardPage, branchesLoaded, allBranchesList, setSelectedBranches]);
+  }, [showBranchFilter, branchesLoaded, allBranchesList, setSelectedBranches]);
 
   // Reset search text when navigating to another page
   useEffect(() => {
@@ -110,21 +113,37 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
 
   // Fetch leave applications & attendance
   useEffect(() => {
-    if (employeeId) {
+    if (employeeId || user?.UserId) {
       getEmployeeProfileData();
       handlegetunreadresignapplication();
       fetchTodayAttendance();
       dispatch(
         getEmployeeLeaveApplications({
-          fromDate: fromDate,
-          toDate: toDate,
+          employeeId: !isSuperAdmin && !isAdmin ? user?.EmployeeId : null,
+          companyId: user?.CompanyId || null,
+          branchIds: selectedBranchIds || (user?.BranchId != null ? String(user?.BranchId) : null),
+          departmentIds: null,
+          fromDate: null,
+          toDate: null,
           pageNumber: 1,
-          pageSize: 50,
+          pageSize: 100,
         })
       );
-      getAllWFHApplication();
+      // getAllWFHApplication();
     }
-  }, [dispatch, refreshKey, employeeId]);
+  }, [
+    dispatch,
+    refreshKey,
+    employeeId,
+    user?.UserId,
+    user?.CompanyId,
+    user?.BranchId,
+    selectedBranchIds,
+    isSuperAdmin,
+    isAdmin,
+  ]);
+
+  console.log('hhhhh:', data);
 
   const fetchTodayAttendance = async () => {
     if (!employeeId) return;
@@ -196,7 +215,21 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
 
   const years = [2024, 2025, 2026, 2027, 2028];
 
-  const unreadLeaveCount = data?.records?.filter((item) => item.IsRead === false).length || 0;
+  const unreadLeaveCount = useMemo(() => {
+    const list = Array.isArray(data)
+      ? data
+      : Array.isArray(data?.records)
+      ? data.records
+      : Array.isArray(data?.data)
+      ? data.data
+      : Array.isArray(data?.Data)
+      ? data.Data
+      : [];
+
+    return list.filter(
+      (item) => item?.IsRead === false || item?.isRead === false || item?.IsRead === 0 || item?.isRead === 0
+    ).length;
+  }, [data]);
   return (
     <div className="h-full gap-2 bg-white border-b border-gray-200 px-3 md:px-4 flex items-center justify-between shadow-sm transition-all duration-300">
       {/* Left section: Sidebar toggle menu button & Search */}
@@ -274,7 +307,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
           </button>
         )}
 
-        {isNewAdminDashboardPage && (
+        {showBranchFilter && (
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -288,57 +321,55 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
             >
               <Building2 className="w-3.5 h-3.5 shrink-0" />
               <span className="max-w-[150px] truncate">
-                {allBranchesList?.length > 0 &&
-                selectedBranches?.length === allBranchesList.length
+                {allBranchesList?.length > 0 && selectedBranches?.length === allBranchesList.length
                   ? `All Branches (${selectedBranches.length})`
                   : selectedBranches?.length === 1
-                  ? selectedBranches[0]?.BranchName || selectedBranches[0]?.branchName
-                  : selectedBranches?.length > 1
-                  ? `${selectedBranches.length} Branches`
-                  : 'Select Branch'}
+                    ? selectedBranches[0]?.BranchName || selectedBranches[0]?.branchName
+                    : selectedBranches?.length > 1
+                      ? `${selectedBranches.length} Branches`
+                      : 'Select Branch'}
               </span>
               <FaChevronDown className="text-[10px]" />
             </button>
-            {allBranchesList?.length > 0 &&
-              selectedBranches?.length < allBranchesList.length && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedBranches(allBranchesList)}
-                  className="p-1.5 text-xs text-gray-500 hover:text-[#042E41] hover:bg-gray-100 rounded-md transition cursor-pointer"
-                  title="Reset to all branches"
-                >
-                  <FiX size={14} />
-                </button>
-              )}
-          </div>
-        )}
-
-        {/* {isAllEmployeesPage && ( */}
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setDepartMentModal(true)}
-              className="addButton px-3 py-3 text-xs font-semibold flex items-center gap-1.5 rounded-md cursor-pointer transition shadow-sm hover:opacity-90"
-              title={selectedDepartment?.DepartmentName || 'Filter by Department'}
-            >
-              <span className="max-w-[150px] truncate">
-                {selectedDepartments?.length > 1
-                  ? `${selectedDepartments.length} Departments`
-                  : selectedDepartment?.DepartmentName || 'All Departments'}
-              </span>
-              <FaChevronDown className="text-[10px]" />
-            </button>
-            {selectedDepartments?.length > 0 && (
+            {allBranchesList?.length > 0 && selectedBranches?.length < allBranchesList.length && (
               <button
                 type="button"
-                onClick={() => setSelectedDepartments([])}
-                className="p-1.5 text-xs text-gray-500 hover:text-red-600 hover:bg-gray-100 rounded-md transition cursor-pointer"
-                title="Clear department filter"
+                onClick={() => setSelectedBranches(allBranchesList)}
+                className="p-1.5 text-xs text-gray-500 hover:text-[#042E41] hover:bg-gray-100 rounded-md transition cursor-pointer"
+                title="Reset to all branches"
               >
                 <FiX size={14} />
               </button>
             )}
           </div>
+        )}
+
+        {/* {isAllEmployeesPage && ( */}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setDepartMentModal(true)}
+            className="addButton px-3 py-3 text-xs font-semibold flex items-center gap-1.5 rounded-md cursor-pointer transition shadow-sm hover:opacity-90"
+            title={selectedDepartment?.DepartmentName || 'Filter by Department'}
+          >
+            <span className="max-w-[150px] truncate">
+              {selectedDepartments?.length > 1
+                ? `${selectedDepartments.length} Departments`
+                : selectedDepartment?.DepartmentName || 'All Departments'}
+            </span>
+            <FaChevronDown className="text-[10px]" />
+          </button>
+          {selectedDepartments?.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSelectedDepartments([])}
+              className="p-1.5 text-xs text-gray-500 hover:text-red-600 hover:bg-gray-100 rounded-md transition cursor-pointer"
+              title="Clear department filter"
+            >
+              <FiX size={14} />
+            </button>
+          )}
+        </div>
         {/* )} */}
 
         {showReportControls && (

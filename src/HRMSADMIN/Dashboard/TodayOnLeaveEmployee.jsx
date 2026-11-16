@@ -1,36 +1,55 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { getAllEmployeeDetailsApi } from "../../../Api/hrms";
-import GlobalLoader from "../../components/GlobalLoader";
-import EmployeeAttendaceDetailsCalander from "./EmployeeAttendaceDetailsCalander";
-import { useAuth } from "../../../hook/AuthContext";
+import React, { useEffect, useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { getAllEmployeeDetailsApi } from '../../../Api/hrms';
+import GlobalLoader from '../../components/GlobalLoader';
+import EmployeeAttendaceDetailsCalander from './EmployeeAttendaceDetailsCalander';
+import { useAuth } from '../../../hook/AuthContext';
 
 function TodayOnLeaveEmployee() {
-  const { globalSearch } = useAuth();
+  const { user, selectedDepartmentIds, assignedDepartmentIds, refreshKey, globalSearch } =
+    useAuth();
   const navigate = useNavigate();
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [filterDepartment, setFilterDepartment] = useState("All");
-  const [viewMode, setViewMode] = useState("table"); // "table" | "grid"
+  const [filterDepartment, setFilterDepartment] = useState('All');
+  const [viewMode, setViewMode] = useState('table'); // "table" | "grid"
   const [visible, setVisible] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
+
+  const roleName = user?.RoleName ?? user?.roleName ?? '';
+  const roleLower = String(roleName).trim().toLowerCase();
+  const isSuperAdmin = roleLower === 'super admin';
+
+  // Get departmentIds selected from TopNav (comma-separated string like "1,2", or null for All)
+  const departmentIds = useMemo(() => {
+    if (selectedDepartmentIds) return selectedDepartmentIds;
+    if (isSuperAdmin) return null;
+    if (assignedDepartmentIds) return assignedDepartmentIds;
+    return user?.DepartmentId != null ? String(user.DepartmentId) : null;
+  }, [selectedDepartmentIds, isSuperAdmin, assignedDepartmentIds, user?.DepartmentId]);
 
   useEffect(() => {
     getEmployeeDetails();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [departmentIds, refreshKey]);
 
   const getEmployeeDetails = async () => {
     try {
       setLoading(true);
-      const payload = { status: "OnLeave" };
+      const payload = {
+        status: 'OnLeave',
+        departmentIds: departmentIds || null,
+      };
       const response = await getAllEmployeeDetailsApi(payload);
-      console.log("Employee today on leave:", response);
+      console.log('Employee today on leave:', response);
       if (response?.data) {
         setDashboardData(response.data);
+      } else {
+        setDashboardData([]);
       }
     } catch (error) {
-      console.error("Error fetching employee details:", error);
+      console.error('Error fetching employee details:', error);
+      setDashboardData([]);
     } finally {
       setLoading(false);
     }
@@ -43,7 +62,7 @@ function TodayOnLeaveEmployee() {
 
   // Filter employees based on search and department
   const filteredEmployees = dashboardData?.filter((emp) => {
-    const search = globalSearch?.trim()?.toLowerCase() || "";
+    const search = globalSearch?.trim()?.toLowerCase() || '';
     const matchesSearch =
       !search ||
       emp.EmployeeName?.toLowerCase().includes(search) ||
@@ -51,8 +70,7 @@ function TodayOnLeaveEmployee() {
       emp.Email?.toLowerCase().includes(search) ||
       emp.DesignationName?.toLowerCase().includes(search);
 
-    const matchesDepartment =
-      filterDepartment === "All" || emp.DepartmentName === filterDepartment;
+    const matchesDepartment = filterDepartment === 'All' || emp.DepartmentName === filterDepartment;
 
     return matchesSearch && matchesDepartment;
   });
@@ -60,26 +78,26 @@ function TodayOnLeaveEmployee() {
   // Get status color
   const getStatusColor = (status) => {
     switch (status) {
-      case "Present":
-        return "bg-green-100 text-green-800";
-      case "Absent":
-        return "bg-red-100 text-red-800";
-      case "On Leave":
-        return "bg-yellow-100 text-yellow-800";
+      case 'Present':
+        return 'bg-green-100 text-green-800';
+      case 'Absent':
+        return 'bg-red-100 text-red-800';
+      case 'On Leave':
+        return 'bg-yellow-100 text-yellow-800';
       default:
-        return "bg-gray-100 text-gray-800";
+        return 'bg-gray-100 text-gray-800';
     }
   };
 
   // Get attendance status badge
   const getAttendanceStatus = (employee) => {
-    if (employee.TodayStatus === "Present") return "Present";
-    if (employee.TodayStatus === "Absent") return "Absent";
-    if (employee.TodayStatus === "On Leave") return "On Leave";
-    return "On Leave";
+    if (employee.TodayStatus === 'Present') return 'Present';
+    if (employee.TodayStatus === 'Absent') return 'Absent';
+    if (employee.TodayStatus === 'On Leave') return 'On Leave';
+    return 'On Leave';
   };
 
-  const getStatusDot = () => "bg-yellow-500";
+  const getStatusDot = () => 'bg-yellow-500';
 
   if (loading) {
     return <GlobalLoader fullScreen message="Loading employees..." />;
@@ -96,12 +114,7 @@ function TodayOnLeaveEmployee() {
             className="p-1.5 rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition flex items-center justify-center shadow-sm cursor-pointer"
             title="Go back"
           >
-            <svg
-              className="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -135,20 +148,15 @@ function TodayOnLeaveEmployee() {
           <div className="flex items-center rounded-lg border border-gray-300 bg-white p-1 shrink-0 gap-1 px-2">
             <button
               type="button"
-              onClick={() => setViewMode("table")}
+              onClick={() => setViewMode('table')}
               aria-label="Table view"
               className={`flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-                viewMode === "table"
-                  ? "bg-[#083a6d] !text-white shadow-sm"
-                  : "text-gray-600 hover:bg-gray-100"
+                viewMode === 'table'
+                  ? 'bg-[#083a6d] !text-white shadow-sm'
+                  : 'text-gray-600 hover:bg-gray-100'
               }`}
             >
-              <svg
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -161,20 +169,15 @@ function TodayOnLeaveEmployee() {
 
             <button
               type="button"
-              onClick={() => setViewMode("grid")}
+              onClick={() => setViewMode('grid')}
               aria-label="Card view"
               className={`flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-                viewMode === "grid"
-                  ? "bg-[#083a6d] !text-white shadow-sm"
-                  : "text-gray-600 hover:bg-gray-100"
+                viewMode === 'grid'
+                  ? 'bg-[#083a6d] !text-white shadow-sm'
+                  : 'text-gray-600 hover:bg-gray-100'
               }`}
             >
-              <svg
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -189,7 +192,7 @@ function TodayOnLeaveEmployee() {
       </div>
 
       {/* ===================== TABLE VIEW (default) ===================== */}
-      {viewMode === "table" && (
+      {viewMode === 'table' && (
         <div className="overflow-auto max-h-[calc(100vh-180px)] rounded-lg border border-gray-200 bg-white shadow-sm">
           <table className="min-w-full text-left text-xs">
             <thead className="sticky top-0 z-10 bg-gray-50 text-xs uppercase tracking-wide text-gray-500 shadow-[0_1px_0_0_rgba(229,231,235,1)]">
@@ -198,13 +201,9 @@ function TodayOnLeaveEmployee() {
                 <th className="px-4 py-3 font-semibold">Code</th>
                 <th className="px-4 py-3 font-semibold">Designation</th>
                 <th className="px-4 py-3 font-semibold">Department</th>
-                <th className="px-4 py-3 font-semibold whitespace-nowrap">
-                  Check-In
-                </th>
+                <th className="px-4 py-3 font-semibold whitespace-nowrap">Check-In</th>
                 <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 font-semibold whitespace-nowrap">
-                  Work Mode
-                </th>
+                <th className="px-4 py-3 font-semibold whitespace-nowrap">Work Mode</th>
                 <th className="px-4 py-3 font-semibold">Joined</th>
               </tr>
             </thead>
@@ -233,7 +232,7 @@ function TodayOnLeaveEmployee() {
                             <span>
                               {employee.FirstName?.charAt(0) ||
                                 employee.EmployeeName?.charAt(0) ||
-                                "E"}
+                                'E'}
                             </span>
                           )}
                         </div>
@@ -246,11 +245,9 @@ function TodayOnLeaveEmployee() {
                       <div className="min-w-0">
                         <p className="truncate font-semibold text-gray-800">
                           {employee.EmployeeName ||
-                            `${employee.FirstName || ""} ${employee.LastName || ""}`}
+                            `${employee.FirstName || ''} ${employee.LastName || ''}`}
                         </p>
-                        <p className="truncate text-xs text-gray-500">
-                          {employee.Email || "N/A"}
-                        </p>
+                        <p className="truncate text-xs text-gray-500">{employee.Email || 'N/A'}</p>
                       </div>
                     </div>
                   </td>
@@ -259,21 +256,17 @@ function TodayOnLeaveEmployee() {
                     {employee.EmployeeCode}
                   </td>
 
-                  <td className="px-4 py-3 text-gray-700">
-                    {employee.DesignationName || "N/A"}
-                  </td>
+                  <td className="px-4 py-3 text-gray-700">{employee.DesignationName || 'N/A'}</td>
 
-                  <td className="px-4 py-3 text-gray-700">
-                    {employee.DepartmentName || "N/A"}
-                  </td>
+                  <td className="px-4 py-3 text-gray-700">{employee.DepartmentName || 'N/A'}</td>
 
                   <td className="px-4 py-3 text-gray-700">
                     {employee.CheckInTime
                       ? new Date(employee.CheckInTime).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
+                          hour: '2-digit',
+                          minute: '2-digit',
                         })
-                      : "—"}
+                      : '—'}
                   </td>
 
                   <td className="px-4 py-3">
@@ -286,21 +279,16 @@ function TodayOnLeaveEmployee() {
                     </span>
                   </td>
 
-                  <td className="px-4 py-3 text-gray-700">
-                    {employee.WorkMode || "—"}
-                  </td>
+                  <td className="px-4 py-3 text-gray-700">{employee.WorkMode || '—'}</td>
 
                   <td className="px-4 py-3 text-gray-700 whitespace-nowrap">
                     {employee.JoiningDate
-                      ? new Date(employee.JoiningDate).toLocaleDateString(
-                          "en-US",
-                          {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          }
-                        )
-                      : "N/A"}
+                      ? new Date(employee.JoiningDate).toLocaleDateString('en-US', {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })
+                      : 'N/A'}
                   </td>
                 </tr>
               ))}
@@ -310,7 +298,7 @@ function TodayOnLeaveEmployee() {
       )}
 
       {/* ===================== GRID / CARD VIEW ===================== */}
-      {viewMode === "grid" && (
+      {viewMode === 'grid' && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredEmployees?.map((employee) => (
             <div
@@ -334,9 +322,7 @@ function TodayOnLeaveEmployee() {
                         />
                       ) : (
                         <span className="text-white text-2xl font-bold">
-                          {employee.FirstName?.charAt(0) ||
-                            employee.EmployeeName?.charAt(0) ||
-                            "E"}
+                          {employee.FirstName?.charAt(0) || employee.EmployeeName?.charAt(0) || 'E'}
                         </span>
                       )}
                     </div>
@@ -349,13 +335,11 @@ function TodayOnLeaveEmployee() {
                   <div className="flex-1 min-w-0">
                     <h3 className="text-white font-semibold text-lg truncate">
                       {employee.EmployeeName ||
-                        `${employee.FirstName || ""} ${employee.LastName || ""}`}
+                        `${employee.FirstName || ''} ${employee.LastName || ''}`}
                     </h3>
-                    <p className="text-blue-100 text-sm font-mono">
-                      {employee.EmployeeCode}
-                    </p>
+                    <p className="text-blue-100 text-sm font-mono">{employee.EmployeeCode}</p>
                     <span className="text-xs text-gray-100 truncate block">
-                      {employee.Email || "N/A"}
+                      {employee.Email || 'N/A'}
                     </span>
                   </div>
                 </div>
@@ -399,7 +383,7 @@ function TodayOnLeaveEmployee() {
                       />
                     </svg>
                     <span className="text-sm text-gray-700">
-                      {employee.DesignationName || "N/A"}
+                      {employee.DesignationName || 'N/A'}
                     </span>
                   </div>
 
@@ -418,7 +402,7 @@ function TodayOnLeaveEmployee() {
                       />
                     </svg>
                     <span className="text-sm text-gray-700">
-                      {employee.DepartmentName || "N/A"}
+                      {employee.DepartmentName || 'N/A'}
                     </span>
                   </div>
 
@@ -439,10 +423,10 @@ function TodayOnLeaveEmployee() {
                     <span className="text-sm text-gray-700 whitespace-nowrap">
                       {employee.CheckInTime
                         ? new Date(employee.CheckInTime).toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
+                            hour: '2-digit',
+                            minute: '2-digit',
                           })
-                        : "Not checked in"}
+                        : 'Not checked in'}
                     </span>
                   </div>
 
@@ -461,9 +445,7 @@ function TodayOnLeaveEmployee() {
                           d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
                         />
                       </svg>
-                      <span className="text-sm text-gray-700">
-                        {employee.MobileNo}
-                      </span>
+                      <span className="text-sm text-gray-700">{employee.MobileNo}</span>
                     </div>
                   )}
                 </div>
@@ -472,29 +454,26 @@ function TodayOnLeaveEmployee() {
                   <div className="flex items-center space-x-2">
                     <span
                       className={`px-2.5 py-1 text-xs font-medium rounded-full ${
-                        employee.EmploymentStatus === "Active"
-                          ? "bg-green-50 text-green-700 border border-green-200"
-                          : employee.EmploymentStatus === "Inactive"
-                            ? "bg-red-50 text-red-700 border border-red-200"
-                            : "bg-gray-50 text-gray-700 border border-gray-200"
+                        employee.EmploymentStatus === 'Active'
+                          ? 'bg-green-50 text-green-700 border border-green-200'
+                          : employee.EmploymentStatus === 'Inactive'
+                            ? 'bg-red-50 text-red-700 border border-red-200'
+                            : 'bg-gray-50 text-gray-700 border border-gray-200'
                       }`}
                     >
-                      {employee.EmploymentStatus || "Active"}
+                      {employee.EmploymentStatus || 'Active'}
                     </span>
                   </div>
                   <div className="text-right">
                     <p className="text-xs text-gray-400">Joined</p>
                     <p className="text-xs font-medium text-gray-600">
                       {employee.JoiningDate
-                        ? new Date(employee.JoiningDate).toLocaleDateString(
-                            "en-US",
-                            {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            }
-                          )
-                        : "N/A"}
+                        ? new Date(employee.JoiningDate).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                          })
+                        : 'N/A'}
                     </p>
                   </div>
                 </div>
@@ -520,12 +499,8 @@ function TodayOnLeaveEmployee() {
               d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
             />
           </svg>
-          <h3 className="mt-2 text-sm font-medium text-gray-900">
-            No employees found
-          </h3>
-          <p className="mt-1 text-sm text-gray-500">
-            Try adjusting your search or filter.
-          </p>
+          <h3 className="mt-2 text-sm font-medium text-gray-900">No employees found</h3>
+          <p className="mt-1 text-sm text-gray-500">Try adjusting your search or filter.</p>
         </div>
       )}
 
@@ -546,7 +521,7 @@ function TodayOnLeaveEmployee() {
                     <span className="text-white text-xl font-bold">
                       {selectedEmployee?.FirstName?.charAt(0) ||
                         selectedEmployee?.EmployeeName?.charAt(0) ||
-                        "E"}
+                        'E'}
                     </span>
                   )}
                 </div>
@@ -555,8 +530,8 @@ function TodayOnLeaveEmployee() {
                     {selectedEmployee?.EmployeeName ||
                       [selectedEmployee?.FirstName, selectedEmployee?.LastName]
                         .filter(Boolean)
-                        .join(" ") ||
-                      "Employee"}
+                        .join(' ') ||
+                      'Employee'}
                   </h3>
                   <p className="text-blue-100 text-sm">
                     {selectedEmployee?.EmployeeCode} • {selectedEmployee?.DesignationName}

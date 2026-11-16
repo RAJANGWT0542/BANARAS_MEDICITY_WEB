@@ -1,44 +1,60 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { getAllEmployeeDetailsApi } from "../../../Api/hrms";
-import GlobalLoader from "../../components/GlobalLoader";
-import EmployeeAttendaceDetailsCalander from "./EmployeeAttendaceDetailsCalander";
-import { useAuth } from "../../../hook/AuthContext";
+import React, { useEffect, useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { getAllEmployeeDetailsApi } from '../../../Api/hrms';
+import GlobalLoader from '../../components/GlobalLoader';
+import EmployeeAttendaceDetailsCalander from './EmployeeAttendaceDetailsCalander';
+import { useAuth } from '../../../hook/AuthContext';
 
 function TodayAllEmployee() {
-  const {globalSearch,user} = useAuth()
+  const {
+    globalSearch,
+    user,
+    selectedDepartmentIds,
+    assignedDepartmentIds,
+    refreshKey,
+  } = useAuth();
   const navigate = useNavigate();
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [filterStatus, setFilterStatus] = useState("All");
-  const [viewMode, setViewMode] = useState("table"); // "table" | "grid"
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterStatus, setFilterStatus] = useState('All');
+  const [viewMode, setViewMode] = useState('table'); // "table" | "grid"
   const [visible, setVisible] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
-  const departmentId = user?.DepartmentId;
-  const roleName = user?.RoleName;
 
-  const payload = {
-    status: "AllEmployees",
-    departmentId: departmentId,
-    roleName: roleName
-    
-  };
+  const roleName = user?.RoleName ?? user?.roleName ?? '';
+  const roleLower = String(roleName).trim().toLowerCase();
+  const isSuperAdmin = roleLower === 'super admin';
+
+  // Get departmentIds selected from TopNav (comma-separated string like "1,2", or null for All)
+  const departmentIds = useMemo(() => {
+    if (selectedDepartmentIds) return selectedDepartmentIds;
+    if (isSuperAdmin) return null;
+    if (assignedDepartmentIds) return assignedDepartmentIds;
+    return user?.DepartmentId != null ? String(user.DepartmentId) : null;
+  }, [selectedDepartmentIds, isSuperAdmin, assignedDepartmentIds, user?.DepartmentId]);
 
   useEffect(() => {
     getEmployeeDetails();
-  }, []);
+  }, [departmentIds, refreshKey]);
 
   const getEmployeeDetails = async () => {
     try {
       setLoading(true);
+      const payload = {
+        status: 'AllEmployees',
+        departmentIds: departmentIds || null,
+      };
       const response = await getAllEmployeeDetailsApi(payload);
-      console.log("Employee today all:", response);
+      console.log('Employee today all:', response);
       if (response?.data) {
         setDashboardData(response.data);
+      } else {
+        setDashboardData([]);
       }
     } catch (error) {
-      console.error("Error fetching employee details:", error);
+      console.error('Error fetching employee details:', error);
+      setDashboardData([]);
     } finally {
       setLoading(false);
     }

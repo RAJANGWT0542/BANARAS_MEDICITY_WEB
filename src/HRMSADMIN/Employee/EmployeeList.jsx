@@ -59,7 +59,10 @@ function EmployeeList() {
   const companyId = user?.CompanyId;
   const branchId = user?.BranchId;
   const roleName = user?.RoleName;
-  const isAdmin = String(roleName || '').trim().toLowerCase() === 'admin';
+  const isAdmin =
+    String(roleName || '')
+      .trim()
+      .toLowerCase() === 'admin';
 
   // Calculate assigned department IDs for Admin
   const assignedDepartmentIds = useMemo(() => {
@@ -69,14 +72,14 @@ function EmployeeList() {
       Array.isArray(assignedDepartments) && assignedDepartments.length > 0
         ? assignedDepartments
         : Array.isArray(allAssignedDepartmentData)
-        ? allAssignedDepartmentData.filter(
-            (item) =>
-              item.IsAssigned === true ||
-              item.IsAssigned === 1 ||
-              item.IsAssigned === 'true' ||
-              item.IsAssigned === '1'
-          )
-        : [];
+          ? allAssignedDepartmentData.filter(
+              (item) =>
+                item.IsAssigned === true ||
+                item.IsAssigned === 1 ||
+                item.IsAssigned === 'true' ||
+                item.IsAssigned === '1'
+            )
+          : [];
 
     const ids = list
       .map((item) => item.DepartmentId)
@@ -99,9 +102,7 @@ function EmployeeList() {
   // 3. Otherwise (Super Admin / default), null (fetch all).
   const navDepartmentId =
     navSelectedDepartmentIds ||
-    (navSelectedDepartment?.DepartmentId
-      ? String(navSelectedDepartment.DepartmentId)
-      : null);
+    (navSelectedDepartment?.DepartmentId ? String(navSelectedDepartment.DepartmentId) : null);
 
   const departmentIds =
     navDepartmentId || authAssignedDepartmentIds || assignedDepartmentIds || null;
@@ -209,9 +210,7 @@ function EmployeeList() {
         queryCurrentPage,
       ] = queryKey;
 
-      const currentPageNum = _paginationEnabled
-        ? Math.max(1, Number(queryCurrentPage) || 1)
-        : null;
+      const currentPageNum = _paginationEnabled ? Math.max(1, Number(queryCurrentPage) || 1) : null;
       const pageSizeNum = _paginationEnabled
         ? Math.min(100, Math.max(1, Number(queryItemsPerPage) || 10))
         : null;
@@ -271,9 +270,9 @@ function EmployeeList() {
           response?.data?.totalCount ??
           (Array.isArray(list) && list.length > 0
             ? (list[0]?.TotalRecords ??
-               list[0]?.totalRecords ??
-               list[0]?.TotalCount ??
-               list[0]?.totalCount)
+              list[0]?.totalRecords ??
+              list[0]?.TotalCount ??
+              list[0]?.totalCount)
             : undefined);
 
         const totalPages =
@@ -350,7 +349,9 @@ function EmployeeList() {
   }, [allDeptsList, allemployeeData]);
 
   const getRoleBadgeClasses = (role) => {
-    const norm = String(role || '').trim().toLowerCase();
+    const norm = String(role || '')
+      .trim()
+      .toLowerCase();
     if (norm === 'super admin') return 'bg-green-400 text-green-950';
     if (norm === 'admin') return 'bg-green-200 text-green-800';
     if (norm === 'employee') return 'bg-amber-200 text-amber-900';
@@ -396,7 +397,11 @@ function EmployeeList() {
       );
       const selectedDeptNamesSet = new Set(
         navSelectedDepartments
-          .map((d) => String(d?.DepartmentName || '').trim().toLowerCase())
+          .map((d) =>
+            String(d?.DepartmentName || '')
+              .trim()
+              .toLowerCase()
+          )
           .filter(Boolean)
       );
 
@@ -499,8 +504,8 @@ function EmployeeList() {
     (Array.isArray(allemployeeData) && allemployeeData[0]?.TotalRecords != null
       ? Number(allemployeeData[0]?.TotalRecords)
       : Array.isArray(allemployeeData) && allemployeeData[0]?.TotalCount != null
-      ? Number(allemployeeData[0]?.TotalCount)
-      : null);
+        ? Number(allemployeeData[0]?.TotalCount)
+        : null);
 
   const serverTotalPages =
     allemployeeData?.totalPages ??
@@ -510,13 +515,16 @@ function EmployeeList() {
 
   const hasActiveFilters = Boolean(
     (globalSearch || searchTerm || '').trim() ||
-      selectedStatus !== 'All' ||
-      (selectedDepartment !== 'All' && selectedDepartment !== 'Multi' && !navDepartmentId) ||
-      selectedRole !== 'All'
+    selectedStatus !== 'All' ||
+    (selectedDepartment !== 'All' && selectedDepartment !== 'Multi' && !navDepartmentId) ||
+    selectedRole !== 'All'
   );
 
   const totalItems =
-    hasActiveFilters || !isPaginationEnabled || totalServerRecords == null || totalServerRecords <= 0
+    hasActiveFilters ||
+    !isPaginationEnabled ||
+    totalServerRecords == null ||
+    totalServerRecords <= 0
       ? filteredData.length
       : totalServerRecords;
 
@@ -524,8 +532,8 @@ function EmployeeList() {
   const totalPages = !isPaginationEnabled
     ? 1
     : !hasActiveFilters && serverTotalPages && serverTotalPages > 0
-    ? serverTotalPages
-    : Math.max(1, Math.ceil(totalItems / itemsPerPage));
+      ? serverTotalPages
+      : Math.max(1, Math.ceil(totalItems / itemsPerPage));
 
   const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
 
@@ -726,8 +734,7 @@ function EmployeeList() {
           </h1>
           <div className="flex flex-wrap items-center gap-2 mt-1">
             <p className="text-xs text-gray-500">
-              Total Employees:{' '}
-              <span className="font-semibold text-gray-700">{totalItems}</span>
+              Total Employees: <span className="font-semibold text-gray-700">{totalItems}</span>
             </p>
             {Array.isArray(navSelectedDepartments) &&
               navSelectedDepartments.map((dept) => (
@@ -796,14 +803,14 @@ function EmployeeList() {
             </button>
 
             {/* Role Filter */}
-            <select
+            {/* <select
               value={selectedRole}
               onChange={(e) => {
                 setSelectedRole(e.target.value);
                 setCurrentPage(1);
               }}
               className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm min-w-[130px]"
-            >
+             >
               <option value="All">All Roles</option>
               {rolesList
                 .filter((r) => r !== 'All')
@@ -812,14 +819,14 @@ function EmployeeList() {
                     {r}
                   </option>
                 ))}
-            </select>
+            </select> */}
 
             {/* Department Filter (synchronized with TopNav) */}
-            <select
+            {/* <select
               value={selectedDepartment}
               onChange={handleDepartmentFilterChange}
               className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm min-w-[150px]"
-            >
+             >
               {Array.isArray(navSelectedDepartments) && navSelectedDepartments.length > 1 && (
                 <option value="Multi" disabled>
                   {navSelectedDepartments.length} Depts Selected
@@ -830,7 +837,7 @@ function EmployeeList() {
                   {dept}
                 </option>
               ))}
-            </select>
+            </select> */}
 
             {/* Status Filter */}
             <select
@@ -1096,7 +1103,7 @@ function EmployeeList() {
                               setSelectedEmployeeForRole(emp);
                             }}
                             className="addButton p-2"
-                           >
+                          >
                             <SettingsIcon size={16} />
                           </button>
                           {/* {console.log(emp?.RoleName)} */}
@@ -1107,7 +1114,7 @@ function EmployeeList() {
                               setSelectedEmployeeForRole(emp);
                             }}
                             className="addButton p-2"
-                           >
+                          >
                             <ListOrderedIcon size={16} />
                           </button>
                           {/* } */}

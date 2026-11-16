@@ -1,4 +1,3 @@
-
 import {
   UserPlus,
   Wallet,
@@ -7,17 +6,18 @@ import {
   Clock,
   ClipboardList,
   GraduationCap,
-} from "lucide-react";
-import { quickActions } from "./dummy";
+} from 'lucide-react';
+import { quickActions } from './dummy';
+import { Link } from 'react-router-dom';
 
 const iconMap = {
-  "user-plus": UserPlus,
+  'user-plus': UserPlus,
   wallet: Wallet,
-  "calendar-check": CalendarCheck,
-  "file-text": FileText,
+  'calendar-check': CalendarCheck,
+  'file-text': FileText,
   clock: Clock,
-  "clipboard-list": ClipboardList,
-  "graduation-cap": GraduationCap,
+  'clipboard-list': ClipboardList,
+  'graduation-cap': GraduationCap,
 };
 
 const QuickActions = ({ onAction }) => {
@@ -30,7 +30,8 @@ const QuickActions = ({ onAction }) => {
           const Icon = iconMap[item.icon] || FileText;
 
           return (
-            <button
+            <Link
+              to={item?.path}
               key={item.id}
               type="button"
               onClick={() => onAction?.(item.action)}
@@ -45,7 +46,7 @@ const QuickActions = ({ onAction }) => {
               <span className="text-[10px] font-medium leading-tight text-slate-600">
                 {item.title}
               </span>
-            </button>
+            </Link>
           );
         })}
       </div>

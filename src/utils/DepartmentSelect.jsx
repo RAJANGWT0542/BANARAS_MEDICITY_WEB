@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import Select, { components } from 'react-select';
 import { useAuth } from '../../hook/AuthContext';
-import { allDepartments } from '../../Api/hrms';
+import { allDepartments, getDepartmentByEmployeeIdApi } from '../../Api/hrms';
 
 /**
  * Custom Option with Checkbox for Department selection
@@ -148,6 +148,8 @@ const DepartmentSelect = ({
   branchId: propBranchId,
   companyId: propCompanyId,
   roleName: propRoleName,
+  departments: propDepartments,
+  autoSelectAll = true,
   isMulti = true,
   isClearable = true,
   isSearchable = true,
@@ -162,7 +164,8 @@ const DepartmentSelect = ({
   const roleName = propRoleName || user?.RoleName;
   const isSuperAdmin = String(roleName || '').trim().toLowerCase() === 'super admin';
 
-  const [departments, setDepartments] = useState([]);
+  const [internalDepartments, setInternalDepartments] = useState([]);
+  const departments = propDepartments !== undefined ? propDepartments : internalDepartments;
   const [loading, setLoading] = useState(false);
   const autoSelectedBranchRef = useRef(null);
 
@@ -174,23 +177,36 @@ const DepartmentSelect = ({
   }, [branchId]);
 
   useEffect(() => {
-    if (!companyId || !branchId) {
-      setDepartments([]);
+    if (propDepartments !== undefined) return;
+    if (!companyId && !user?.EmployeeId) {
+      setInternalDepartments([]);
       return;
     }
 
     let isMounted = true;
     setLoading(true);
 
-    allDepartments(Number(companyId), branchId)
+    const isSingleBranch = branchId && !String(branchId).includes(',');
+    const fetchPromise = isSingleBranch
+      ? allDepartments(Number(companyId), branchId)
+      : user?.EmployeeId
+        ? getDepartmentByEmployeeIdApi(user.EmployeeId)
+        : allDepartments(Number(companyId), branchId);
+
+    fetchPromise
       .then((res) => {
         if (!isMounted) return;
         const list = res?.data ?? res?.Data ?? (Array.isArray(res) ? res : []);
-        setDepartments(Array.isArray(list) ? list : []);
+        const rawList = Array.isArray(list)
+          ? list
+          : Array.isArray(list?.departments)
+            ? list.departments
+            : [];
+        setInternalDepartments(rawList);
       })
       .catch((err) => {
         console.error('DepartmentSelect Error fetching departments:', err);
-        if (isMounted) setDepartments([]);
+        if (isMounted) setInternalDepartments([]);
       })
       .finally(() => {
         if (isMounted) setLoading(false);
@@ -199,7 +215,7 @@ const DepartmentSelect = ({
     return () => {
       isMounted = false;
     };
-  }, [companyId, branchId]);
+  }, [companyId, branchId, propDepartments, user?.EmployeeId]);
 
   // Transform departments into react-select options
   const departmentOptions = useMemo(() => {
@@ -218,7 +234,7 @@ const DepartmentSelect = ({
   // If user is Super Admin, select all departments by default; otherwise leave empty by default.
   // User can still freely select and deselect.
   useEffect(() => {
-    if (!isSuperAdmin || !isMulti || departmentOptions.length === 0 || !branchId) {
+    if (!autoSelectAll || !isSuperAdmin || !isMulti || departmentOptions.length === 0 || !branchId) {
       return;
     }
 

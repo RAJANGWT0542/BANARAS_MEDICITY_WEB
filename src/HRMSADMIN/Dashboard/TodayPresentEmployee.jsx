@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAllEmployeeDetailsApi, adminCheckOutApi } from '../../../Api/hrms';
 import GlobalLoader from '../../components/GlobalLoader';
@@ -37,7 +37,8 @@ import { getAllDepartmentsApi } from '../../app/features/adminHrSlice';
 function TodayPresentEmployee() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { globalSearch, user } = useAuth();
+  const { globalSearch, user, selectedDepartmentIds, assignedDepartmentIds, refreshKey } =
+    useAuth();
   const allDepartments = useSelector((state) => state.adminHr.allDepartments) || [];
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -67,15 +68,18 @@ function TodayPresentEmployee() {
   });
   const [zoomLevel, setZoomLevel] = useState(1);
   const [rotation, setRotation] = useState(0);
-  const departmentId = user?.DepartmentId;
-  const roleName = user?.RoleName;
-  
 
-  const payload = {
-    status: 'PresentToday',
-    departmentId: departmentId,
-    roleName: roleName
-  };
+  const roleName = user?.RoleName ?? user?.roleName ?? '';
+  const roleLower = String(roleName).trim().toLowerCase();
+  const isSuperAdmin = roleLower === 'super admin';
+
+  // Get departmentIds selected from TopNav (comma-separated string like "1,2", or null for All)
+  const departmentIds = useMemo(() => {
+    if (selectedDepartmentIds) return selectedDepartmentIds;
+    if (isSuperAdmin) return null;
+    if (assignedDepartmentIds) return assignedDepartmentIds;
+    return user?.DepartmentId != null ? String(user.DepartmentId) : null;
+  }, [selectedDepartmentIds, isSuperAdmin, assignedDepartmentIds, user?.DepartmentId]);
 
   /* ---------- Fetch ---------- */
   useEffect(() => {
@@ -86,15 +90,21 @@ function TodayPresentEmployee() {
       dispatch(getAllDepartmentsApi({ companyId: cId, branchId: bId }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [departmentIds, refreshKey]);
 
   const getEmployeeDetails = async () => {
     try {
       setLoading(true);
+      const payload = {
+        status: 'PresentToday',
+        departmentIds: departmentIds || null,
+      };
       const response = await getAllEmployeeDetailsApi(payload);
       if (response?.data) setDashboardData(response.data);
+      else setDashboardData([]);
     } catch (error) {
       console.error('Error fetching employee details:', error);
+      setDashboardData([]);
     } finally {
       setLoading(false);
     }

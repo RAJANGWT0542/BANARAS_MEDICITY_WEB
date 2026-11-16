@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getAllEmployeeDetailsApi } from '../../../Api/hrms';
@@ -9,7 +9,15 @@ import Modal from '../../components/Modal';
 import AdminAttendanceMarked from './AdminAttendanceMarked';
 
 function TodayAbsentEmployee() {
-  const { globalSearch, refreshKey,user } = useAuth();
+  const {
+    globalSearch,
+    refreshKey,
+    user,
+    selectedDepartmentIds,
+    assignedDepartmentIds,
+    latitude,
+    longitude,
+  } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [filterDepartment, setFilterDepartment] = useState('All');
@@ -17,20 +25,29 @@ function TodayAbsentEmployee() {
   const [visible, setVisible] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [attendanceMarkModal, setAttendanceMarkModal] = useState(false);
-  const departmentId = user?.DepartmentId;
-  const roleName = user?.RoleName;
+
+  const roleName = user?.RoleName ?? user?.roleName ?? '';
+  const roleLower = String(roleName).trim().toLowerCase();
+  const isSuperAdmin = roleLower === 'super admin';
+
+  // Get departmentIds selected from TopNav (comma-separated string like "1,2", or null for All)
+  const departmentIds = useMemo(() => {
+    if (selectedDepartmentIds) return selectedDepartmentIds;
+    if (isSuperAdmin) return null;
+    if (assignedDepartmentIds) return assignedDepartmentIds;
+    return user?.DepartmentId != null ? String(user.DepartmentId) : null;
+  }, [selectedDepartmentIds, isSuperAdmin, assignedDepartmentIds, user?.DepartmentId]);
 
   const {
     data: dashboardData = [],
     isLoading: loading,
     refetch: getEmployeeDetails,
   } = useQuery({
-    queryKey: ['todayAbsentEmployees', refreshKey],
+    queryKey: ['todayAbsentEmployees', departmentIds, refreshKey],
     queryFn: async () => {
-      const payload = { 
-        status: 'AbsentToday' ,
-        departmentId: departmentId,
-        roleName: roleName
+      const payload = {
+        status: 'AbsentToday',
+        departmentIds: departmentIds || null,
       };
       const response = await getAllEmployeeDetailsApi(payload);
       console.log('Employee today absent:', response);

@@ -327,27 +327,33 @@ export const getAllRoles = async () => {
 };
 
 // get leave appliaction
+
 export const getEmployeeLeaveApplications = async ({
   employeeId = null,
+  companyId,
+  branchIds = null,
+  departmentIds = null,
   fromDate = null,
   toDate = null,
   pageNumber = 1,
   pageSize = 50,
-  departmentId = null,
-  roleName = null,
 } = {}) => {
   try {
+    const resolvedBranchIds = normalizeIdList(branchIds);
+    const resolvedDeptIds = normalizeIdList(departmentIds);
+
     const response = await axiosInstance.get(
       "AdminHr/GetEmployeeLeaveApplications",
       {
         params: {
           employeeId,
+          companyId,
+          branchIds: resolvedBranchIds,
+          departmentIds: resolvedDeptIds,
           fromDate,
           toDate,
           pageNumber,
           pageSize,
-          departmentId,
-          roleName,
         },
       }
     );
@@ -362,6 +368,7 @@ export const getEmployeeLeaveApplications = async ({
     throw error;
   }
 };
+
 
 // admin approved and reject leave
 
@@ -2178,5 +2185,10 @@ export const verifyMasterPasswordApi = async (password, employeeId = 0) => {
   }
 };
 
+// upadte leave appliaction HR/Admin
 
+export const upadteLeaveStatusApiByAdmin_HR=async(payload)=>{
+  const response = await axiosInstance.post("AdminHr/HRApproval",payload)
+  return response?.data;
+}
 
