@@ -20,6 +20,8 @@ import {
  * @param {boolean} [showQuickJump=true] - Whether to show the "Go to page" input
  * @param {string} [itemLabel='entries'] - Custom label for items (e.g. "employees", "records")
  * @param {string} [className=''] - Additional custom CSS classes
+ * @param {function} [onNextIncrement] - Optional callback to increment page size (e.g. 500 -> 600 -> 700)
+ * @param {boolean} [isLoading=false] - Whether data is currently loading
  */
 export default function Pagination({
   currentPage = 1,
@@ -33,6 +35,8 @@ export default function Pagination({
   showQuickJump = true,
   itemLabel = 'entries',
   className = '',
+  onNextIncrement = null,
+  isLoading = false,
 }) {
   const [jumpPage, setJumpPage] = useState('');
 
@@ -131,7 +135,22 @@ export default function Pagination({
 
       {/* RIGHT: Navigation & Quick Jump */}
       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-        <div className="flex items-center gap-1">
+        {onNextIncrement ? (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onNextIncrement}
+              disabled={isLoading}
+              title={`Load next 100 rows (${itemsPerPage + 100})`}
+              className="flex items-center gap-1.5 h-8 px-4 rounded-lg border border-[#042E41] bg-[#042E41] text-xs font-semibold !text-white shadow-sm hover:bg-[#06445e] transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <span>{isLoading ? 'Loading...' : 'Next'}</span>
+              <FiChevronRight size={14} />
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center gap-1">
           {/* FIRST PAGE */}
           <button
             type="button"
@@ -250,6 +269,8 @@ export default function Pagination({
               Go
             </button>
           </form>
+        )}
+          </>
         )}
       </div>
     </div>

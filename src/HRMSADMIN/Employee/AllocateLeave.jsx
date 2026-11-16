@@ -71,11 +71,19 @@ const AllocateLeave = ({ empData, onClose, onSuccess }) => {
 
   // Check if leave type is already allocated for selected year
   const getExistingAllocation = (leaveTypeId, year) => {
-    const details = empData?.LeaveDetails || empData?.leaveDetails;
-    if (!details || !Array.isArray(details)) {
-      return null;
+    const details = empData?.LeaveDetails ?? empData?.leaveDetails;
+    let list = [];
+    if (Array.isArray(details)) {
+      list = details;
+    } else if (typeof details === 'string' && details.trim()) {
+      try {
+        const parsed = JSON.parse(details);
+        if (Array.isArray(parsed)) list = parsed;
+      } catch {}
     }
-    return details.find(
+    if (!list.length) return null;
+
+    return list.find(
       (detail) =>
         (String(detail.LeaveTypeId) === String(leaveTypeId) ||
           String(detail.leaveTypeId) === String(leaveTypeId)) &&
@@ -336,11 +344,7 @@ const AllocateLeave = ({ empData, onClose, onSuccess }) => {
           <div className="flex items-center">
             <div className="h-14 w-14 rounded-full flex items-center justify-center bg-[#042E41]/10 border border-[#042E41]/30 mr-3.5 flex-shrink-0 overflow-hidden">
               {profilePhoto ? (
-                <img
-                  src={profilePhoto}
-                  alt={employeeName}
-                  className="h-full w-full object-cover"
-                />
+                <img src={profilePhoto} alt={employeeName} className="h-full w-full object-cover" />
               ) : (
                 <span className="textColor font-bold text-lg">{getEmployeeInitial()}</span>
               )}
@@ -357,7 +361,8 @@ const AllocateLeave = ({ empData, onClose, onSuccess }) => {
                 )}
               </div>
               <div className="text-gray-500 text-xs mt-0.5 truncate">
-                <span className="font-medium text-gray-700">{employeeCode}</span> • {designationName}
+                <span className="font-medium text-gray-700">{employeeCode}</span> •{' '}
+                {designationName}
               </div>
               <div className="text-gray-500 text-xs mt-0.5 truncate">
                 {departmentDisplay} • {branchName}

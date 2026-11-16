@@ -12,10 +12,11 @@ import {
 } from 'lucide-react';
 
 import { formatDate } from '../../utils/dateUtils';
-import { allemployeesForAllocateLeaveApi } from '../../../Api/hrms';
+import { allemployeesForAllocateLeaveApi, getDepartmentByEmployeeIdApi } from '../../../Api/hrms';
 import { useAuth } from '../../../hook/AuthContext';
 import AllocateLeave from './AllocateLeave';
 import Modal from '../../components/Modal';
+import Pagination from '../../components/Pagination';
 
 const EmployeeAllocateLeave = () => {
   const {
@@ -26,6 +27,7 @@ const EmployeeAllocateLeave = () => {
     selectedDepartments,
     assignedDepartmentIds,
     selectedBranchIds,
+    allBranchesList,
     refreshKey,
   } = useAuth();
 
@@ -34,19 +36,93 @@ const EmployeeAllocateLeave = () => {
   const isSuperAdmin = roleLower === 'super admin';
   const isAdmin = roleLower === 'admin';
 
-  // Get departmentIds selected from TopNav (comma-separated string like "1,2", or null for All)
+  // Fetch departments used in TopNav (via getDepartmentByEmployeeIdApi)
+  const [topNavDepartments, setTopNavDepartments] = useState([]);
+  const [loadingDepartments, setLoadingDepartments] = useState(false);
+
+  useEffect(() => {
+    const empId = user?.EmployeeId || user?.employeeId;
+    if (!empId) {
+      setTopNavDepartments([]);
+      return;
+    }
+
+    let isMounted = true;
+    setLoadingDepartments(true);
+
+    getDepartmentByEmployeeIdApi(empId)
+      .then((res) => {
+        if (!isMounted) return;
+        const list = Array.isArray(res?.data)
+          ? res.data
+          : Array.isArray(res?.data?.departments)
+            ? res.data.departments
+            : Array.isArray(res)
+              ? res
+              : [];
+        setTopNavDepartments(list);
+      })
+      .catch((err) => {
+        console.error('Error fetching TopNav departments for allocate leave:', err);
+        if (isMounted) setTopNavDepartments([]);
+      })
+      .finally(() => {
+        if (isMounted) setLoadingDepartments(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [user?.EmployeeId, user?.employeeId]);
+
+  // All department IDs from TopNav as comma-separated string (e.g. "8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,23")
+  const allTopNavDeptIds = useMemo(() => {
+    if (!Array.isArray(topNavDepartments) || topNavDepartments.length === 0) return null;
+    return topNavDepartments
+      .map((d) => d?.DepartmentId ?? d?.departmentId)
+      .filter((id) => id != null && String(id).trim() !== '')
+      .map(String)
+      .join(',');
+  }, [topNavDepartments]);
+
+  // Get departmentIds selected from TopNav (if user filtered in TopNav), or fallback to all TopNav departments on page load
   const departmentIds = useMemo(() => {
     if (selectedDepartmentIds) return selectedDepartmentIds;
-    if (isSuperAdmin) return null;
+    if (Array.isArray(selectedDepartments) && selectedDepartments.length > 0) {
+      const ids = selectedDepartments
+        .map((d) => d?.DepartmentId ?? d?.departmentId)
+        .filter((id) => id != null && String(id).trim() !== '')
+        .map(String);
+      if (ids.length > 0) return ids.join(',');
+    }
+    // When page is loaded or 'All Departments' is chosen in TopNav, use all department IDs from TopNav
+    if (allTopNavDeptIds) return allTopNavDeptIds;
     if (assignedDepartmentIds) return assignedDepartmentIds;
-    return user?.DepartmentId != null ? String(user.DepartmentId) : null;
-  }, [selectedDepartmentIds, isSuperAdmin, assignedDepartmentIds, user?.DepartmentId]);
+    const userDept = user?.DepartmentId ?? user?.departmentId;
+    return userDept != null && String(userDept).trim() !== '' ? String(userDept) : null;
+  }, [
+    selectedDepartmentIds,
+    selectedDepartments,
+    allTopNavDeptIds,
+    assignedDepartmentIds,
+    user?.DepartmentId,
+    user?.departmentId,
+  ]);
 
-  // Get branchIds selected from TopNav or fallback to user.BranchId
+  // Get branchIds selected from TopNav or fallback to user.BranchId or allBranchesList
   const branchIds = useMemo(() => {
     if (selectedBranchIds) return selectedBranchIds;
-    return user?.BranchId != null ? String(user.BranchId) : null;
-  }, [selectedBranchIds, user?.BranchId]);
+    const bId = user?.BranchId ?? user?.branchId ?? user?.BranchIds ?? user?.branchIds;
+    if (bId != null && String(bId).trim() !== '') return String(bId);
+    if (Array.isArray(allBranchesList) && allBranchesList.length > 0) {
+      const ids = allBranchesList
+        .map((b) => b?.BranchId ?? b?.branchId)
+        .filter((id) => id != null && String(id).trim() !== '')
+        .map((id) => String(id));
+      if (ids.length > 0) return ids.join(',');
+    }
+    return null;
+  }, [selectedBranchIds, user, allBranchesList]);
 
   const [data, setData] = useState([]);
   const [filteredData, setFilteredData] = useState([]);
@@ -56,30 +132,73 @@ const EmployeeAllocateLeave = () => {
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [activeFilter, setActiveFilter] = useState('all');
 
+  // Pagination state: default 50 as requested, API called on page size change
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
+  const [totalRecords, setTotalRecords] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+
+  // Reset to page 1 when top-level filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [branchIds, departmentIds, allTopNavDeptIds]);
+
   // =========================================================
-  // GET EMPLOYEE LIST
+  // GET EMPLOYEE LIST (runs on page load & when branch/dept/page/pageSize changes)
   // =========================================================
   useEffect(() => {
-    if (branchIds) {
-      getAllocateLeaveListEmployee();
-    }
-  }, [branchIds, departmentIds, refreshKey]);
+    getAllocateLeaveListEmployee(currentPage, pageSize);
+  }, [branchIds, departmentIds, allTopNavDeptIds, refreshKey, currentPage, pageSize]);
 
-  const getAllocateLeaveListEmployee = async () => {
-    if (!branchIds) return;
+  const getAllocateLeaveListEmployee = async (page = currentPage, size = pageSize) => {
+    const effectiveBranchIds =
+      branchIds ||
+      selectedBranchIds ||
+      (user?.BranchId != null ? String(user.BranchId) : null) ||
+      (user?.branchId != null ? String(user.branchId) : null);
+
+    const effectiveDeptIds =
+      departmentIds ||
+      selectedDepartmentIds ||
+      allTopNavDeptIds ||
+      (isSuperAdmin ? null : assignedDepartmentIds) ||
+      null;
+
+    const effectiveRoleName =
+      roleName ||
+      user?.RoleName ||
+      user?.roleName ||
+      (isSuperAdmin ? 'Super Admin' : isAdmin ? 'Admin' : null);
 
     setLoading(true);
 
     try {
-      const response = await allemployeesForAllocateLeaveApi(
-        branchIds,
-        departmentIds || null,
-        1,
-        500,
-        new Date().getFullYear()
-      );
+      const payload = {
+        branchIds: effectiveBranchIds || null,
+        departmentIds: effectiveDeptIds || null,
+        pageNumber: page,
+        pageSize: size,
+        year: new Date().getFullYear(),
+        roleName: effectiveRoleName,
+      };
+
+      console.log('Fetching Employee Allocate Leave with payload:', payload);
+
+      const response = await allemployeesForAllocateLeaveApi(payload);
 
       console.log('Employee Allocate Leave List:', response);
+
+      // Extract pagination info from response
+      const paginationInfo =
+        response?.data?.pagination ||
+        response?.data?.Pagination ||
+        response?.pagination ||
+        response?.Pagination ||
+        null;
+
+      const rawTotalRecords = paginationInfo?.TotalRecords ?? paginationInfo?.totalRecords ?? 0;
+
+      const rawTotalPages = paginationInfo?.TotalPages ?? paginationInfo?.totalPages ?? 1;
 
       // 1. Extract employees list from polymorphic response
       const rawEmployees = Array.isArray(response?.data?.employees)
@@ -130,16 +249,24 @@ const EmployeeAllocateLeave = () => {
         }
       });
 
-      // 4. Merge leaveDetails into each employee object
+      // 4. Merge leaveDetails into each employee object safely
       const safeList = rawEmployees.map((emp) => {
         const empId = String(emp?.EmployeeId ?? emp?.employeeId ?? '');
+        let existingLeaves = [];
+        const rawEmpLeaves = emp?.LeaveDetails ?? emp?.leaveDetails;
+        if (Array.isArray(rawEmpLeaves)) {
+          existingLeaves = rawEmpLeaves;
+        } else if (typeof rawEmpLeaves === 'string' && rawEmpLeaves.trim()) {
+          try {
+            const parsed = JSON.parse(rawEmpLeaves);
+            if (Array.isArray(parsed)) existingLeaves = parsed;
+          } catch {}
+        }
+
         const matchedLeaves =
-          leavesByEmpId[empId] ??
-          (Array.isArray(emp?.LeaveDetails) && emp.LeaveDetails.length > 0
-            ? emp.LeaveDetails
-            : Array.isArray(emp?.leaveDetails) && emp.leaveDetails.length > 0
-              ? emp.leaveDetails
-              : []);
+          leavesByEmpId[empId] && leavesByEmpId[empId].length > 0
+            ? leavesByEmpId[empId]
+            : existingLeaves;
 
         return {
           ...emp,
@@ -150,15 +277,66 @@ const EmployeeAllocateLeave = () => {
 
       setData(safeList);
       setFilteredData(safeList);
+      setTotalRecords(rawTotalRecords > 0 ? rawTotalRecords : safeList.length);
+      setTotalPages(
+        rawTotalPages > 0 ? rawTotalPages : Math.max(1, Math.ceil(safeList.length / size))
+      );
     } catch (error) {
       console.error('Error fetching employee list:', error);
 
       setData([]);
       setFilteredData([]);
+      setTotalRecords(0);
+      setTotalPages(1);
     } finally {
       setLoading(false);
     }
   };
+
+  // =========================================================
+  // PAGINATION HANDLERS
+  // =========================================================
+  const handlePageChange = (newPage) => {
+    setCurrentPage(newPage);
+    setExpandedId(null);
+  };
+
+  const handlePageSizeChange = (newSize) => {
+    const size = Number(newSize);
+    setPageSize(size);
+    setCurrentPage(1);
+    setExpandedId(null);
+  };
+
+  // When 500+ is selected, Next button adds 100 dynamically on each click (500 -> 600 -> 700...)
+  const handleNextIncrement = () => {
+    const nextSize = (Number(pageSize) || 500) + 100;
+    setPageSize(nextSize);
+    setCurrentPage(1);
+    setExpandedId(null);
+  };
+
+  const dynamicPageSizeOptions = useMemo(() => {
+    const base = [10, 25, 50, 100, 250, 500];
+    if (pageSize >= 500 && !base.includes(pageSize)) {
+      return [...base, pageSize].sort((a, b) => a - b);
+    }
+    return base;
+  }, [pageSize]);
+
+  const effectiveTotalItems =
+    globalSearch || activeFilter !== 'all'
+      ? filteredData.length
+      : totalRecords > 0
+        ? totalRecords
+        : data.length;
+
+  const effectiveTotalPages =
+    globalSearch || activeFilter !== 'all'
+      ? Math.max(1, Math.ceil(effectiveTotalItems / pageSize))
+      : totalPages > 0
+        ? totalPages
+        : Math.max(1, Math.ceil(effectiveTotalItems / pageSize));
 
   // =========================================================
   // TOGGLE ACCORDION
@@ -257,11 +435,26 @@ const EmployeeAllocateLeave = () => {
   };
 
   // =========================================================
+  // HELPER: SAFELY EXTRACT LEAVES ARRAY
+  // =========================================================
+  const getEmployeeLeaves = (employee) => {
+    const raw = employee?.LeaveDetails ?? employee?.leaveDetails;
+    if (Array.isArray(raw)) return raw;
+    if (typeof raw === 'string' && raw.trim()) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      } catch {}
+    }
+    return [];
+  };
+
+  // =========================================================
   // GET LEAVE BALANCE
   // =========================================================
   const getLeaveBalance = (employee) => {
-    const list = employee?.LeaveDetails || employee?.leaveDetails;
-    if (Array.isArray(list) && list.length > 0) {
+    const list = getEmployeeLeaves(employee);
+    if (list.length > 0) {
       const leave = list[0];
       return (
         leave?.RemainingLeaves ??
@@ -279,8 +472,8 @@ const EmployeeAllocateLeave = () => {
   // GET LEAVE NAME
   // =========================================================
   const getLeaveName = (employee) => {
-    const list = employee?.LeaveDetails || employee?.leaveDetails;
-    if (Array.isArray(list) && list.length > 0) {
+    const list = getEmployeeLeaves(employee);
+    if (list.length > 0) {
       return (
         list[0]?.LeaveName ||
         list[0]?.leaveName ||
@@ -446,34 +639,39 @@ const EmployeeAllocateLeave = () => {
 
           {/* Leave Balance */}
           <td className="px-4 py-3">
-            {Array.isArray(employee?.LeaveDetails || employee?.leaveDetails) &&
-            (employee?.LeaveDetails || employee?.leaveDetails).length > 1 ? (
-              <div className="flex flex-wrap gap-1">
-                {(employee?.LeaveDetails || employee?.leaveDetails).map((leave, lIdx) => (
-                  <span
-                    key={leave?.BalanceId || leave?.balanceId || lIdx}
-                    className="inline-flex items-center text-xs bg-yellow-50 text-yellow-800 border border-yellow-200 px-1.5 py-0.5 rounded"
-                  >
-                    <span className="text-yellow-600 font-bold mr-1">
-                      {leave?.RemainingLeaves ??
-                        leave?.remainingLeaves ??
-                        leave?.OpeningBalance ??
-                        leave?.openingBalance ??
-                        0}
-                    </span>
-                    <span className="text-gray-500 text-[11px]">
-                      ({leave?.LeaveCode || leave?.LeaveName || 'N/A'})
-                    </span>
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <div>
-                <span className="text-yellow-600 font-bold">{getLeaveBalance(employee)}</span>
+            {(() => {
+              const leaves = getEmployeeLeaves(employee);
+              if (Array.isArray(leaves) && leaves.length > 1) {
+                return (
+                  <div className="flex flex-wrap gap-1">
+                    {leaves.map((leave, lIdx) => (
+                      <span
+                        key={leave?.BalanceId || leave?.balanceId || lIdx}
+                        className="inline-flex items-center text-xs bg-yellow-50 text-yellow-800 border border-yellow-200 px-1.5 py-0.5 rounded"
+                      >
+                        <span className="text-yellow-600 font-bold mr-1">
+                          {leave?.RemainingLeaves ??
+                            leave?.remainingLeaves ??
+                            leave?.OpeningBalance ??
+                            leave?.openingBalance ??
+                            0}
+                        </span>
+                        <span className="text-gray-500 text-[11px]">
+                          ({leave?.LeaveCode || leave?.LeaveName || 'N/A'})
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                );
+              }
+              return (
+                <div>
+                  <span className="text-yellow-600 font-bold">{getLeaveBalance(employee)}</span>
 
-                <span className="text-gray-400 text-xs ml-1">({getLeaveName(employee)})</span>
-              </div>
-            )}
+                  <span className="text-gray-400 text-xs ml-1">({getLeaveName(employee)})</span>
+                </div>
+              );
+            })()}
           </td>
 
           {/* Allocate */}
@@ -589,38 +787,40 @@ const EmployeeAllocateLeave = () => {
                 )}
 
                 {/* Leave Details */}
-                {((employee?.LeaveDetails && employee.LeaveDetails.length > 0) ||
-                  (employee?.leaveDetails && employee.leaveDetails.length > 0)) && (
-                  <div className="md:col-span-4 mt-2 pt-3 border-t border-gray-200">
-                    <p className="text-gray-400 text-xs font-semibold mb-2">
-                      Allocated Leaves (
-                      {(employee?.LeaveDetails || employee?.leaveDetails)[0]?.Year ||
-                        (employee?.LeaveDetails || employee?.leaveDetails)[0]?.year ||
-                        new Date().getFullYear()}
-                      ):
-                    </p>
+                {(() => {
+                  const leaves = getEmployeeLeaves(employee);
+                  if (!Array.isArray(leaves) || leaves.length === 0) return null;
 
-                    <div className="flex flex-wrap gap-2">
-                      {(employee?.LeaveDetails || employee?.leaveDetails).map((leave, lIdx) => (
-                        <div
-                          key={leave?.BalanceId || leave?.balanceId || lIdx}
-                          className="bg-[#042E41]/10 border border-[#042E41] px-3 py-1.5 rounded-lg flex items-center gap-1.5"
-                        >
-                          <span className="font-medium text-xs text-gray-900">
-                            {leave?.LeaveName || leave?.leaveName || leave?.LeaveCode || 'Leave'}:
-                          </span>
+                  return (
+                    <div className="md:col-span-4 mt-2 pt-3 border-t border-gray-200">
+                      <p className="text-gray-400 text-xs font-semibold mb-2">
+                        Allocated Leaves (
+                        {leaves[0]?.Year || leaves[0]?.year || new Date().getFullYear()}
+                        ):
+                      </p>
 
-                          <span className="text-xs text-gray-600">
-                            {leave?.OpeningBalance ?? leave?.openingBalance ?? 0} Total /
-                            <span className="text-green-600 font-semibold ml-1">
-                              {leave?.RemainingLeaves ?? leave?.remainingLeaves ?? 0} Left
+                      <div className="flex flex-wrap gap-2">
+                        {leaves.map((leave, lIdx) => (
+                          <div
+                            key={leave?.BalanceId || leave?.balanceId || lIdx}
+                            className="bg-[#042E41]/10 border border-[#042E41] px-3 py-1.5 rounded-lg flex items-center gap-1.5"
+                          >
+                            <span className="font-medium text-xs text-gray-900">
+                              {leave?.LeaveName || leave?.leaveName || leave?.LeaveCode || 'Leave'}:
                             </span>
-                          </span>
-                        </div>
-                      ))}
+
+                            <span className="text-xs text-gray-600">
+                              {leave?.OpeningBalance ?? leave?.openingBalance ?? 0} Total /
+                              <span className="text-green-600 font-semibold ml-1">
+                                {leave?.RemainingLeaves ?? leave?.remainingLeaves ?? 0} Left
+                              </span>
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
               </div>
             </td>
           </tr>
@@ -805,6 +1005,22 @@ const EmployeeAllocateLeave = () => {
                 </tbody>
               </table>
             </div>
+
+            {/* Pagination at bottom of table */}
+            {!loading && (
+              <Pagination
+                currentPage={currentPage}
+                totalPages={effectiveTotalPages}
+                totalItems={effectiveTotalItems}
+                itemsPerPage={pageSize}
+                onPageChange={handlePageChange}
+                onPageSizeChange={handlePageSizeChange}
+                pageSizeOptions={dynamicPageSizeOptions}
+                itemLabel="employees"
+                onNextIncrement={pageSize >= 500 ? handleNextIncrement : null}
+                isLoading={loading}
+              />
+            )}
           </div>
         )}
       </div>
@@ -829,7 +1045,7 @@ const EmployeeAllocateLeave = () => {
             setSelectedEmployee(null);
 
             if (branchIds) {
-              getAllocateLeaveListEmployee();
+              getAllocateLeaveListEmployee(currentPage, pageSize);
             }
           }}
         />
