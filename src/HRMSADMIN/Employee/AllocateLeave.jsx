@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useAuth } from '../../../hook/AuthContext';
 import { getAllLeaveTypesApi, allocateLeaveApi } from '../../../Api/hrms';
 import { toast } from 'react-toastify';
@@ -14,10 +14,42 @@ const AllocateLeave = ({ empData, onClose, onSuccess }) => {
   const [yearList, setYearList] = useState([]);
   const { user } = useAuth();
 
-  // Get employee data
-  const employeeId = empData?.employeeId || empData?.EmployeeId;
-  const currentUserId = user?.UserId || user?.userId || empData?.userId;
+  // Get employee data (supports PascalCase and camelCase from API response)
+  const employeeId = empData?.EmployeeId ?? empData?.employeeId;
+  const employeeCode = empData?.EmployeeCode || empData?.employeeCode || 'N/A';
+  const employeeName =
+    empData?.EmployeeName ||
+    empData?.employeeName ||
+    [empData?.FirstName, empData?.MiddleName, empData?.LastName].filter(Boolean).join(' ') ||
+    empData?.firstName ||
+    'N/A';
+  const designationName = empData?.DesignationName || empData?.designationName || 'N/A';
+  const branchName = empData?.BranchName || empData?.branchName || 'N/A';
+  const profilePhoto = empData?.ProfilePhoto || empData?.profilePhoto;
+  const roleName = empData?.RoleName || empData?.roleName;
+  const currentUserId = user?.UserId || user?.userId || empData?.UserId || empData?.userId;
 
+  // Department Display: parses DepartmentList if present, else fallback to DepartmentName
+  const departmentDisplay = useMemo(() => {
+    if (empData?.DepartmentList) {
+      try {
+        const list =
+          typeof empData.DepartmentList === 'string'
+            ? JSON.parse(empData.DepartmentList)
+            : empData.DepartmentList;
+        if (Array.isArray(list) && list.length > 0) {
+          const names = list
+            .map((d) => d.DepartmentName || d.departmentName)
+            .filter(Boolean)
+            .join(', ');
+          if (names) return names;
+        }
+      } catch (e) {
+        // ignore JSON parse error
+      }
+    }
+    return empData?.DepartmentName || empData?.departmentName || 'N/A';
+  }, [empData]);
 
   useEffect(() => {
     generateYearList();
@@ -39,13 +71,15 @@ const AllocateLeave = ({ empData, onClose, onSuccess }) => {
 
   // Check if leave type is already allocated for selected year
   const getExistingAllocation = (leaveTypeId, year) => {
-    if (!empData?.leaveDetails || !Array.isArray(empData.leaveDetails)) {
+    const details = empData?.LeaveDetails || empData?.leaveDetails;
+    if (!details || !Array.isArray(details)) {
       return null;
     }
-    return empData.leaveDetails.find(
+    return details.find(
       (detail) =>
-        (detail.LeaveTypeId === leaveTypeId || detail.leaveTypeId === leaveTypeId) &&
-        (detail.Year === year || detail.year === year)
+        (String(detail.LeaveTypeId) === String(leaveTypeId) ||
+          String(detail.leaveTypeId) === String(leaveTypeId)) &&
+        (Number(detail.Year) === Number(year) || Number(detail.year) === Number(year))
     );
   };
 
@@ -284,9 +318,14 @@ const AllocateLeave = ({ empData, onClose, onSuccess }) => {
     );
   };
 
-  // For web React, you might want to use a different approach for the employee image
   const getEmployeeInitial = () => {
-    return empData?.firstName?.charAt(0) || empData?.employeeName?.charAt(0) || 'E';
+    const name =
+      empData?.FirstName ||
+      empData?.firstName ||
+      empData?.EmployeeName ||
+      empData?.employeeName ||
+      'E';
+    return name.charAt(0).toUpperCase();
   };
 
   return (
@@ -295,26 +334,33 @@ const AllocateLeave = ({ empData, onClose, onSuccess }) => {
         {/* Employee Info Card */}
         <div className="bg-white p-4 rounded-xl shadow-lg border border-[#042E41]/20 mb-4">
           <div className="flex items-center">
-            <div className="h-12 w-12 rounded-full flex items-center justify-center bg-[#042E41]/20 border border-[##042E41]/40 mr-3">
-              {empData?.profilePhoto ? (
+            <div className="h-14 w-14 rounded-full flex items-center justify-center bg-[#042E41]/10 border border-[#042E41]/30 mr-3.5 flex-shrink-0 overflow-hidden">
+              {profilePhoto ? (
                 <img
-                  src={empData.profilePhoto}
-                  alt={empData?.employeeName || 'Employee'}
-                  className="h-12 w-12 rounded-full object-cover"
+                  src={profilePhoto}
+                  alt={employeeName}
+                  className="h-full w-full object-cover"
                 />
               ) : (
                 <span className="textColor font-bold text-lg">{getEmployeeInitial()}</span>
               )}
             </div>
-            <div className="flex-1">
-              <div className="text-base font-semibold text-gray-900 capitalize">
-                {empData?.employeeName || empData?.firstName || 'N/A'}
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-base font-semibold text-gray-900 capitalize truncate">
+                  {employeeName}
+                </span>
+                {roleName && (
+                  <span className="px-2 py-0.5 text-[11px] font-medium rounded-full bg-[#042E41]/10 text-[#042E41]">
+                    {roleName}
+                  </span>
+                )}
               </div>
-              <div className="text-gray-400 text-xs mt-0.5">
-                {empData?.employeeCode || 'N/A'} • {empData?.designationName || 'N/A'}
+              <div className="text-gray-500 text-xs mt-0.5 truncate">
+                <span className="font-medium text-gray-700">{employeeCode}</span> • {designationName}
               </div>
-              <div className="text-gray-400 text-xs mt-0.5">
-                {empData?.departmentName || 'N/A'} • {empData?.branchName || 'N/A'}
+              <div className="text-gray-500 text-xs mt-0.5 truncate">
+                {departmentDisplay} • {branchName}
               </div>
             </div>
           </div>

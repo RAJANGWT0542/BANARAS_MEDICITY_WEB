@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   Search,
   Users,
@@ -18,10 +18,36 @@ import AllocateLeave from './AllocateLeave';
 import Modal from '../../components/Modal';
 
 const EmployeeAllocateLeave = () => {
-  const { user, globalSearch, setGlobalSearch } = useAuth();
-  const branchIds = user?.BranchId;
-  const deprtmentId= user?.DepartmentId;
-  const roleName= user?.RoleName;
+  const {
+    user,
+    globalSearch,
+    setGlobalSearch,
+    selectedDepartmentIds,
+    selectedDepartments,
+    assignedDepartmentIds,
+    selectedBranchIds,
+    refreshKey,
+  } = useAuth();
+
+  const roleName = user?.RoleName ?? user?.roleName ?? '';
+  const roleLower = String(roleName).trim().toLowerCase();
+  const isSuperAdmin = roleLower === 'super admin';
+  const isAdmin = roleLower === 'admin';
+
+  // Get departmentIds selected from TopNav (comma-separated string like "1,2", or null for All)
+  const departmentIds = useMemo(() => {
+    if (selectedDepartmentIds) return selectedDepartmentIds;
+    if (isSuperAdmin) return null;
+    if (assignedDepartmentIds) return assignedDepartmentIds;
+    return user?.DepartmentId != null ? String(user.DepartmentId) : null;
+  }, [selectedDepartmentIds, isSuperAdmin, assignedDepartmentIds, user?.DepartmentId]);
+
+  // Get branchIds selected from TopNav or fallback to user.BranchId
+  const branchIds = useMemo(() => {
+    if (selectedBranchIds) return selectedBranchIds;
+    return user?.BranchId != null ? String(user.BranchId) : null;
+  }, [selectedBranchIds, user?.BranchId]);
+
   const [data, setData] = useState([]);
   const [filteredData, setFilteredData] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -37,7 +63,7 @@ const EmployeeAllocateLeave = () => {
     if (branchIds) {
       getAllocateLeaveListEmployee();
     }
-  }, [branchIds]);
+  }, [branchIds, departmentIds, refreshKey]);
 
   const getAllocateLeaveListEmployee = async () => {
     if (!branchIds) return;
@@ -45,14 +71,85 @@ const EmployeeAllocateLeave = () => {
     setLoading(true);
 
     try {
-      const response = await allemployeesForAllocateLeaveApi(branchIds,deprtmentId,roleName);
-
-      const employees = response?.data || [];
-
-      setData(employees);
-      setFilteredData(employees);
+      const response = await allemployeesForAllocateLeaveApi(
+        branchIds,
+        departmentIds || null,
+        1,
+        500,
+        new Date().getFullYear()
+      );
 
       console.log('Employee Allocate Leave List:', response);
+
+      // 1. Extract employees list from polymorphic response
+      const rawEmployees = Array.isArray(response?.data?.employees)
+        ? response.data.employees
+        : Array.isArray(response?.employees)
+          ? response.employees
+          : Array.isArray(response?.data?.Employees)
+            ? response.data.Employees
+            : Array.isArray(response?.Employees)
+              ? response.Employees
+              : Array.isArray(response?.data?.records)
+                ? response.data.records
+                : Array.isArray(response?.records)
+                  ? response.records
+                  : Array.isArray(response?.data?.data)
+                    ? response.data.data
+                    : Array.isArray(response?.Data)
+                      ? response.Data
+                      : Array.isArray(response?.data?.Data)
+                        ? response.data.Data
+                        : Array.isArray(response?.data)
+                          ? response.data
+                          : Array.isArray(response)
+                            ? response
+                            : [];
+
+      // 2. Extract leaveDetails list from response
+      const rawLeaveDetails = Array.isArray(response?.data?.leaveDetails)
+        ? response.data.leaveDetails
+        : Array.isArray(response?.leaveDetails)
+          ? response.leaveDetails
+          : Array.isArray(response?.data?.LeaveDetails)
+            ? response.data.LeaveDetails
+            : Array.isArray(response?.LeaveDetails)
+              ? response.LeaveDetails
+              : [];
+
+      // 3. Group leaveDetails by EmployeeId
+      const leavesByEmpId = {};
+      rawLeaveDetails.forEach((leave) => {
+        const empId = leave?.EmployeeId ?? leave?.employeeId;
+        if (empId != null) {
+          const key = String(empId);
+          if (!leavesByEmpId[key]) {
+            leavesByEmpId[key] = [];
+          }
+          leavesByEmpId[key].push(leave);
+        }
+      });
+
+      // 4. Merge leaveDetails into each employee object
+      const safeList = rawEmployees.map((emp) => {
+        const empId = String(emp?.EmployeeId ?? emp?.employeeId ?? '');
+        const matchedLeaves =
+          leavesByEmpId[empId] ??
+          (Array.isArray(emp?.LeaveDetails) && emp.LeaveDetails.length > 0
+            ? emp.LeaveDetails
+            : Array.isArray(emp?.leaveDetails) && emp.leaveDetails.length > 0
+              ? emp.leaveDetails
+              : []);
+
+        return {
+          ...emp,
+          LeaveDetails: matchedLeaves,
+          leaveDetails: matchedLeaves,
+        };
+      });
+
+      setData(safeList);
+      setFilteredData(safeList);
     } catch (error) {
       console.error('Error fetching employee list:', error);
 
@@ -67,7 +164,8 @@ const EmployeeAllocateLeave = () => {
   // TOGGLE ACCORDION
   // =========================================================
   const toggleAccordion = (employeeId) => {
-    setExpandedId((prev) => (prev === employeeId ? null : employeeId));
+    if (employeeId == null) return;
+    setExpandedId((prev) => (String(prev) === String(employeeId) ? null : employeeId));
   };
 
   // =========================================================
@@ -78,7 +176,7 @@ const EmployeeAllocateLeave = () => {
   }, [data, globalSearch, activeFilter]);
 
   const applyFiltersAndSearch = () => {
-    if (!data || data.length === 0) {
+    if (!Array.isArray(data) || data.length === 0) {
       setFilteredData([]);
       return;
     }
@@ -88,19 +186,27 @@ const EmployeeAllocateLeave = () => {
     // Filter by type / status
     switch (activeFilter) {
       case 'active':
-        filtered = filtered.filter((emp) => emp.employeeIsActive === true);
+        filtered = filtered.filter(
+          (emp) => emp.EmployeeIsActive === true || emp.employeeIsActive === true
+        );
         break;
 
       case 'inactive':
-        filtered = filtered.filter((emp) => emp.employeeIsActive === false);
+        filtered = filtered.filter(
+          (emp) => emp.EmployeeIsActive === false || emp.employeeIsActive === false
+        );
         break;
 
       case 'permanent':
-        filtered = filtered.filter((emp) => emp.employeeType?.toLowerCase() === 'permanent');
+        filtered = filtered.filter(
+          (emp) => (emp.EmployeeType || emp.employeeType)?.toLowerCase() === 'permanent'
+        );
         break;
 
       case 'contract':
-        filtered = filtered.filter((emp) => emp.employeeType?.toLowerCase() === 'contract');
+        filtered = filtered.filter(
+          (emp) => (emp.EmployeeType || emp.employeeType)?.toLowerCase() === 'contract'
+        );
         break;
 
       default:
@@ -111,19 +217,33 @@ const EmployeeAllocateLeave = () => {
     const query = globalSearch?.trim()?.toLowerCase() || '';
     if (query) {
       filtered = filtered.filter((employee) => {
+        const name =
+          employee.EmployeeName ||
+          employee.employeeName ||
+          [employee.FirstName, employee.MiddleName, employee.LastName].filter(Boolean).join(' ') ||
+          employee.firstName ||
+          '';
+        const code = employee.EmployeeCode || employee.employeeCode || '';
+        const dept = employee.DepartmentName || employee.departmentName || '';
+        const desig = employee.DesignationName || employee.designationName || '';
+        const branch = employee.BranchName || employee.branchName || '';
+        const offEmail = employee.OfficialEmail || employee.officialEmail || '';
+        const userEmail = employee.UserEmail || employee.userEmail || '';
+        const mobile = employee.MobileNo ?? employee.mobileNo ?? '';
+        const empType = employee.EmployeeType || employee.employeeType || '';
+        const empStatus = employee.EmploymentStatus || employee.employmentStatus || '';
+
         return (
-          employee.employeeName?.toLowerCase().includes(query) ||
-          employee.employeeCode?.toLowerCase().includes(query) ||
-          employee.firstName?.toLowerCase().includes(query) ||
-          employee.lastName?.toLowerCase().includes(query) ||
-          employee.departmentName?.toLowerCase().includes(query) ||
-          employee.designationName?.toLowerCase().includes(query) ||
-          employee.branchName?.toLowerCase().includes(query) ||
-          employee.officialEmail?.toLowerCase().includes(query) ||
-          employee.userEmail?.toLowerCase().includes(query) ||
-          employee.mobileNo?.toString().includes(query) ||
-          employee.employeeType?.toLowerCase().includes(query) ||
-          employee.employmentStatus?.toLowerCase().includes(query)
+          name.toLowerCase().includes(query) ||
+          code.toLowerCase().includes(query) ||
+          dept.toLowerCase().includes(query) ||
+          desig.toLowerCase().includes(query) ||
+          branch.toLowerCase().includes(query) ||
+          offEmail.toLowerCase().includes(query) ||
+          userEmail.toLowerCase().includes(query) ||
+          String(mobile).includes(query) ||
+          empType.toLowerCase().includes(query) ||
+          empStatus.toLowerCase().includes(query)
         );
       });
     }
@@ -140,10 +260,16 @@ const EmployeeAllocateLeave = () => {
   // GET LEAVE BALANCE
   // =========================================================
   const getLeaveBalance = (employee) => {
-    if (employee?.leaveDetails && employee.leaveDetails.length > 0) {
-      const leave = employee.leaveDetails[0];
-
-      return leave?.RemainingLeaves ?? 0;
+    const list = employee?.LeaveDetails || employee?.leaveDetails;
+    if (Array.isArray(list) && list.length > 0) {
+      const leave = list[0];
+      return (
+        leave?.RemainingLeaves ??
+        leave?.remainingLeaves ??
+        leave?.OpeningBalance ??
+        leave?.openingBalance ??
+        0
+      );
     }
 
     return 0;
@@ -153,8 +279,15 @@ const EmployeeAllocateLeave = () => {
   // GET LEAVE NAME
   // =========================================================
   const getLeaveName = (employee) => {
-    if (employee?.leaveDetails && employee.leaveDetails.length > 0) {
-      return employee.leaveDetails[0]?.LeaveName || 'N/A';
+    const list = employee?.LeaveDetails || employee?.leaveDetails;
+    if (Array.isArray(list) && list.length > 0) {
+      return (
+        list[0]?.LeaveName ||
+        list[0]?.leaveName ||
+        list[0]?.LeaveCode ||
+        list[0]?.leaveCode ||
+        'N/A'
+      );
     }
 
     return 'N/A';
@@ -187,23 +320,24 @@ const EmployeeAllocateLeave = () => {
   // IMAGE SOURCE
   // =========================================================
   const getImageSrc = (employee) => {
-    if (!employee?.profilePhoto) {
+    const photo = employee?.ProfilePhoto || employee?.profilePhoto;
+    if (!photo) {
       return null;
     }
 
-    if (employee.profilePhoto.startsWith('data:image')) {
-      return employee.profilePhoto;
+    if (photo.startsWith('data:image')) {
+      return photo;
     }
 
-    if (employee.profilePhoto.startsWith('/9j/')) {
-      return `data:image/jpeg;base64,${employee.profilePhoto}`;
+    if (photo.startsWith('/9j/')) {
+      return `data:image/jpeg;base64,${photo}`;
     }
 
-    if (employee.profilePhoto.startsWith('iVBORw0KGgo')) {
-      return `data:image/png;base64,${employee.profilePhoto}`;
+    if (photo.startsWith('iVBORw0KGgo')) {
+      return `data:image/png;base64,${photo}`;
     }
 
-    return employee.profilePhoto;
+    return photo;
   };
 
   // =========================================================
@@ -212,7 +346,53 @@ const EmployeeAllocateLeave = () => {
   const TableRow = ({ employee, isExpanded, onToggle, onAllocate }) => {
     const [imageError, setImageError] = useState(false);
 
-    const statusHex = getStatusColor(employee?.employmentStatus);
+    const empId = employee?.EmployeeId ?? employee?.employeeId;
+    const empName =
+      employee?.EmployeeName ||
+      employee?.employeeName ||
+      [employee?.FirstName, employee?.MiddleName, employee?.LastName].filter(Boolean).join(' ') ||
+      employee?.firstName ||
+      'N/A';
+    const empCode = employee?.EmployeeCode || employee?.employeeCode || 'N/A';
+    const desigName = employee?.DesignationName || employee?.designationName || 'N/A';
+    const branchName = employee?.BranchName || employee?.branchName || 'N/A';
+    const empStatus =
+      employee?.EmploymentStatus ||
+      employee?.employmentStatus ||
+      (employee?.EmployeeIsActive || employee?.employeeIsActive ? 'Active' : 'Inactive');
+    const isActive = employee?.EmployeeIsActive ?? employee?.employeeIsActive ?? true;
+    const empPhoto = getImageSrc(employee);
+
+    // Department Display (parsing DepartmentList if present)
+    const deptDisplay = useMemo(() => {
+      if (employee?.DepartmentList) {
+        try {
+          const list =
+            typeof employee.DepartmentList === 'string'
+              ? JSON.parse(employee.DepartmentList)
+              : employee.DepartmentList;
+          if (Array.isArray(list) && list.length > 0) {
+            const names = list
+              .map((d) => d.DepartmentName || d.departmentName)
+              .filter(Boolean)
+              .join(', ');
+            if (names) return names;
+          }
+        } catch (e) {
+          // ignore
+        }
+      }
+      return employee?.DepartmentName || employee?.departmentName || '';
+    }, [employee]);
+
+    const initial =
+      employee?.FirstName?.charAt(0) ||
+      employee?.firstName?.charAt(0) ||
+      employee?.EmployeeName?.charAt(0) ||
+      employee?.employeeName?.charAt(0) ||
+      'E';
+
+    const statusHex = getStatusColor(empStatus);
 
     return (
       <>
@@ -222,42 +402,34 @@ const EmployeeAllocateLeave = () => {
           <td className="px-4 py-3">
             <div className="flex items-center">
               <div className="h-14 w-14 rounded-full flex items-center justify-center bg-[#042E41] border-1 border-[#042E41]/20 mr-3 flex-shrink-0 overflow-hidden">
-                {employee?.profilePhoto && !imageError ? (
+                {empPhoto && !imageError ? (
                   <img
-                    src={getImageSrc(employee)}
-                    alt={employee?.employeeName || 'Employee'}
+                    src={empPhoto}
+                    alt={empName}
                     className="h-full w-full rounded-full object-cover"
                     onError={() => setImageError(true)}
                   />
                 ) : (
-                  <span className="font-bold text-xs uppercase !text-white">
-                    {employee?.firstName?.charAt(0) || employee?.employeeName?.charAt(0) || 'E'}
-                  </span>
+                  <span className="font-bold text-xs uppercase !text-white">{initial}</span>
                 )}
               </div>
 
               <div>
-                <div className="font-medium text-gray-900 capitalize">
-                  {employee?.employeeName || employee?.firstName || 'N/A'}
-                </div>
+                <div className="font-medium text-gray-900 capitalize">{empName}</div>
 
-                <div className="text-gray-500 text-xs">{employee?.employeeCode || 'N/A'}</div>
+                <div className="text-gray-500 text-xs">{empCode}</div>
               </div>
             </div>
           </td>
 
           {/* Department */}
           <td className="px-4 py-3 text-sm flex flex-col text-gray-700">
-            <span>{employee?.departmentName || ''}</span>
-            <span> {employee?.designationName || ''}</span>
+            <span className="font-medium text-gray-800">{deptDisplay}</span>
+            <span className="text-xs text-gray-500">{desigName}</span>
           </td>
 
-          {/* Designation */}
-          {/* <td className="px-4 py-3 text-gray-700">
-                        {employee?.designationName || ""}
-                    </td> */}
           {/* Branch */}
-          <td className="px-4 py-3 text-gray-700">{employee?.branchName || 'N/A'}</td>
+          {/* <td className="px-4 py-3 text-gray-700 text-xs">{branchName}</td> */}
 
           {/* Status */}
           <td className="px-4 py-3">
@@ -265,22 +437,43 @@ const EmployeeAllocateLeave = () => {
               <span className="w-2 h-2 rounded-full mr-2" style={{ backgroundColor: statusHex }} />
 
               <span
-                className={`text-xs font-medium ${
-                  employee?.employeeIsActive ? 'text-green-600' : 'text-red-600'
-                }`}
+                className={`text-xs font-medium ${isActive ? 'text-green-600' : 'text-red-600'}`}
               >
-                {employee?.employeeIsActive ? 'Active' : 'Inactive'}
+                {isActive ? 'Active' : 'Inactive'}
               </span>
             </div>
           </td>
 
           {/* Leave Balance */}
           <td className="px-4 py-3">
-            <div>
-              <span className="text-yellow-600 font-bold">{getLeaveBalance(employee)}</span>
+            {Array.isArray(employee?.LeaveDetails || employee?.leaveDetails) &&
+            (employee?.LeaveDetails || employee?.leaveDetails).length > 1 ? (
+              <div className="flex flex-wrap gap-1">
+                {(employee?.LeaveDetails || employee?.leaveDetails).map((leave, lIdx) => (
+                  <span
+                    key={leave?.BalanceId || leave?.balanceId || lIdx}
+                    className="inline-flex items-center text-xs bg-yellow-50 text-yellow-800 border border-yellow-200 px-1.5 py-0.5 rounded"
+                  >
+                    <span className="text-yellow-600 font-bold mr-1">
+                      {leave?.RemainingLeaves ??
+                        leave?.remainingLeaves ??
+                        leave?.OpeningBalance ??
+                        leave?.openingBalance ??
+                        0}
+                    </span>
+                    <span className="text-gray-500 text-[11px]">
+                      ({leave?.LeaveCode || leave?.LeaveName || 'N/A'})
+                    </span>
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <div>
+                <span className="text-yellow-600 font-bold">{getLeaveBalance(employee)}</span>
 
-              <span className="text-gray-400 text-xs ml-1">({getLeaveName(employee)})</span>
-            </div>
+                <span className="text-gray-400 text-xs ml-1">({getLeaveName(employee)})</span>
+              </div>
+            )}
           </td>
 
           {/* Allocate */}
@@ -299,7 +492,7 @@ const EmployeeAllocateLeave = () => {
             <button
               type="button"
               className="p-1.5 hover:bg-gray-100 rounded-full transition-colors pointer"
-              onClick={() => onToggle(employee?.employeeId)}
+              onClick={() => onToggle(empId)}
             >
               {isExpanded ? (
                 <ChevronUp size={18} className="text-gray-500" />
@@ -319,90 +512,109 @@ const EmployeeAllocateLeave = () => {
                 <div>
                   <p className="text-gray-400 text-xs">Joining Date</p>
 
-                  <p className="text-gray-900">{formatDate(employee?.joiningDate) || 'N/A'}</p>
+                  <p className="text-gray-900">
+                    {formatDate(employee?.JoiningDate || employee?.joiningDate) || 'N/A'}
+                  </p>
                 </div>
 
                 {/* Employee Type */}
                 <div>
                   <p className="text-gray-400 text-xs">Employee Type</p>
-                  <p className="text-gray-900">{employee?.employeeType || 'N/A'}</p>
+                  <p className="text-gray-900">
+                    {employee?.EmployeeType || employee?.employeeType || 'N/A'}
+                  </p>
                 </div>
 
                 {/* Email */}
                 <div>
                   <p className="text-gray-400 text-xs">Email</p>
                   <p className="text-gray-900 truncate">
-                    {employee?.officialEmail || employee?.userEmail || 'N/A'}
+                    {employee?.OfficialEmail ||
+                      employee?.officialEmail ||
+                      employee?.UserEmail ||
+                      employee?.userEmail ||
+                      'N/A'}
                   </p>
                 </div>
 
                 {/* Mobile */}
                 <div>
                   <p className="text-gray-400 text-xs">Mobile</p>
-                  <p className="text-gray-900">{employee?.mobileNo || 'N/A'}</p>
+                  <p className="text-gray-900">
+                    {employee?.MobileNo || employee?.mobileNo || 'N/A'}
+                  </p>
                 </div>
 
                 {/* Gender */}
                 <div>
                   <p className="text-gray-400 text-xs">Gender</p>
-                  <p className="text-gray-900">{employee?.gender || 'N/A'}</p>
+                  <p className="text-gray-900">{employee?.Gender || employee?.gender || 'N/A'}</p>
                 </div>
 
                 {/* PAN */}
-                {employee?.panNo && (
+                {(employee?.PANNo || employee?.panNo) && (
                   <div>
                     <p className="text-gray-400 text-xs">PAN</p>
-                    <p className="text-gray-900">{employee.panNo}</p>
+                    <p className="text-gray-900">{employee.PANNo || employee.panNo}</p>
                   </div>
                 )}
 
                 {/* Aadhaar */}
-                {employee?.aadhaarNo && (
+                {(employee?.AadhaarNo || employee?.aadhaarNo) && (
                   <div>
                     <p className="text-gray-400 text-xs">Aadhaar</p>
 
-                    <p className="text-gray-900">{employee.aadhaarNo}</p>
+                    <p className="text-gray-900">{employee.AadhaarNo || employee.aadhaarNo}</p>
                   </div>
                 )}
 
                 {/* Blood Group */}
-                {employee?.bloodGroup && (
+                {(employee?.BloodGroup || employee?.bloodGroup) && (
                   <div>
                     <p className="text-gray-400 text-xs">Blood Group</p>
 
-                    <p className="text-gray-900">{employee.bloodGroup}</p>
+                    <p className="text-gray-900">{employee.BloodGroup || employee.bloodGroup}</p>
                   </div>
                 )}
 
                 {/* Marital Status */}
-                {employee?.maritalStatus && (
+                {(employee?.MaritalStatus || employee?.maritalStatus) && (
                   <div>
                     <p className="text-gray-400 text-xs">Marital Status</p>
 
-                    <p className="text-gray-900">{employee.maritalStatus}</p>
+                    <p className="text-gray-900">
+                      {employee.MaritalStatus || employee.maritalStatus}
+                    </p>
                   </div>
                 )}
 
                 {/* Leave Details */}
-                {employee?.leaveDetails && employee.leaveDetails.length > 0 && (
+                {((employee?.LeaveDetails && employee.LeaveDetails.length > 0) ||
+                  (employee?.leaveDetails && employee.leaveDetails.length > 0)) && (
                   <div className="md:col-span-4 mt-2 pt-3 border-t border-gray-200">
                     <p className="text-gray-400 text-xs font-semibold mb-2">
-                      Allocated Leaves ({employee.leaveDetails[0]?.Year}):
+                      Allocated Leaves (
+                      {(employee?.LeaveDetails || employee?.leaveDetails)[0]?.Year ||
+                        (employee?.LeaveDetails || employee?.leaveDetails)[0]?.year ||
+                        new Date().getFullYear()}
+                      ):
                     </p>
 
                     <div className="flex flex-wrap gap-2">
-                      {employee.leaveDetails.map((leave, lIdx) => (
+                      {(employee?.LeaveDetails || employee?.leaveDetails).map((leave, lIdx) => (
                         <div
-                          key={leave?.BalanceId || lIdx}
+                          key={leave?.BalanceId || leave?.balanceId || lIdx}
                           className="bg-[#042E41]/10 border border-[#042E41] px-3 py-1.5 rounded-lg flex items-center gap-1.5"
                         >
-                          <span className="textColor font-bold text-xs">
-                            {leave?.LeaveCode || leave?.LeaveName || 'Leave'}:
+                          <span className="font-medium text-xs text-gray-900">
+                            {leave?.LeaveName || leave?.leaveName || leave?.LeaveCode || 'Leave'}:
                           </span>
 
-                          <span className="text-gray-700 text-xs">
-                            {leave?.RemainingLeaves ?? leave?.OpeningBalance ?? 0}/
-                            {leave?.MaxDaysPerYear ?? leave?.OpeningBalance ?? 0} Days
+                          <span className="text-xs text-gray-600">
+                            {leave?.OpeningBalance ?? leave?.openingBalance ?? 0} Total /
+                            <span className="text-green-600 font-semibold ml-1">
+                              {leave?.RemainingLeaves ?? leave?.remainingLeaves ?? 0} Left
+                            </span>
                           </span>
                         </div>
                       ))}
@@ -425,8 +637,8 @@ const EmployeeAllocateLeave = () => {
             <div>
               <h1 className="text-md font-bold text-gray-900">Allocate Leave </h1>
               <p className="text-gray-500 text-xs mt-0.5">
-                Total Employees: {filteredData.length}
-                {globalSearch && ` (Filtered from ${data.length})`}
+                Total Employees: {Array.isArray(filteredData) ? filteredData.length : 0}
+                {globalSearch && ` (Filtered from ${Array.isArray(data) ? data.length : 0})`}
               </p>
             </div>
 
@@ -446,7 +658,6 @@ const EmployeeAllocateLeave = () => {
               </div>
             </div>
           </div>
-
 
           <div className="flex flex-wrap gap-2 mb-1">
             {/* All */}
@@ -524,7 +735,7 @@ const EmployeeAllocateLeave = () => {
               <p className="text-gray-600">Loading employees...</p>
             </div>
           </div>
-        ) : filteredData.length === 0 ? (
+        ) : !Array.isArray(filteredData) || filteredData.length === 0 ? (
           <div className="bg-white rounded-xl shadow-md p-12 text-center">
             <Users size={48} className="text-gray-400 mx-auto mb-4" />
 
@@ -551,9 +762,9 @@ const EmployeeAllocateLeave = () => {
                                             Designation
                                         </th> */}
 
-                    <th className="px-4 py-3 text-left text-xs font-semibold textColor uppercase tracking-wider">
+                    {/* <th className="px-4 py-3 text-left text-xs font-semibold textColor uppercase tracking-wider">
                       Branch
-                    </th>
+                    </th> */}
 
                     <th className="px-4 py-3 text-left text-xs font-semibold textColor uppercase tracking-wider">
                       Status
@@ -575,18 +786,22 @@ const EmployeeAllocateLeave = () => {
 
                 {/* Table Body */}
                 <tbody className="divide-y divide-gray-200">
-                  {filteredData.map((employee) => (
-                    <TableRow
-                      key={employee?.employeeId}
-                      employee={employee}
-                      isExpanded={expandedId === employee?.employeeId}
-                      onToggle={toggleAccordion}
-                      onAllocate={(emp) => {
-                        setSelectedEmployee(emp);
-                        setAllocateLeaveModal(true);
-                      }}
-                    />
-                  ))}
+                  {Array.isArray(filteredData) &&
+                    filteredData.map((employee, idx) => {
+                      const empKey = employee?.EmployeeId ?? employee?.employeeId ?? idx;
+                      return (
+                        <TableRow
+                          key={empKey}
+                          employee={employee}
+                          isExpanded={expandedId != null && String(expandedId) === String(empKey)}
+                          onToggle={toggleAccordion}
+                          onAllocate={(emp) => {
+                            setSelectedEmployee(emp);
+                            setAllocateLeaveModal(true);
+                          }}
+                        />
+                      );
+                    })}
                 </tbody>
               </table>
             </div>

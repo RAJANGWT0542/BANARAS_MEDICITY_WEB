@@ -155,11 +155,13 @@ export const exportSalarySlipExcel = async ({
   // 1. Fetch employees (department-wise or all for branch)
   let employeeMasterList = [];
   try {
-    const empRes = await allemployeesForAllocateLeaveApi(
+    const empRes = await allemployeesForAllocateLeaveApi({
       branchIds,
-      targetDept,
-      effectiveRole
-    );
+      departmentIds: targetDept,
+      roleName: effectiveRole,
+      pageNumber: 1,
+      pageSize: 500,
+    });
     const rawList =
       empRes?.data ?? empRes?.Data ?? (Array.isArray(empRes) ? empRes : []);
     employeeMasterList = Array.isArray(rawList) ? rawList : [];

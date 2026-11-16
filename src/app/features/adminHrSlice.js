@@ -5,16 +5,19 @@ import { allemployeesForAllocateLeaveApi, getDepartments, getEmployeeByDepartmen
 export const getEmployeesByBranchIds = createAsyncThunk(
   "adminHr/getEmployeesByBranchIds",
   async (
-    { branchIds, departmentIds, departmentId, roleName },
+    { branchIds, departmentIds, departmentId, roleName, pageNumber = 1, pageSize = 50, year },
     { rejectWithValue }
   ) => {
     try {
       const depts = departmentIds !== undefined ? departmentIds : (departmentId ?? null);
-      return await allemployeesForAllocateLeaveApi(
+      return await allemployeesForAllocateLeaveApi({
         branchIds,
-        depts,
-        roleName
-      );
+        departmentIds: depts,
+        roleName,
+        pageNumber: typeof pageNumber === "number" ? pageNumber : 1,
+        pageSize: typeof pageSize === "number" ? pageSize : 50,
+        year: year || new Date().getFullYear(),
+      });
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.message ||

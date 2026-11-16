@@ -74,9 +74,13 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
   const isAllEmployeesPage = location?.pathname?.includes('all-employees');
   const isLeaveApplicationPage = location?.pathname?.includes('employee-leave-application');
   const isSalarySlipPage = location?.pathname?.includes('salary-slip');
+  const isAllocateLeavePage = location?.pathname?.includes('allocate-leave');
   const showReportControls = isAttendanceReportPage || isDutyRoasterPage;
   const showBranchFilter =
-    isNewAdminDashboardPage || isLeaveApplicationPage || isSalarySlipPage;
+    isNewAdminDashboardPage ||
+    isLeaveApplicationPage ||
+    isSalarySlipPage ||
+    isAllocateLeavePage;
   const { data } = useSelector((state) => state.leaveApplications);
   const [departmentModal, setDepartMentModal] = useState(false);
   const [branchModal, setBranchModal] = useState(false);

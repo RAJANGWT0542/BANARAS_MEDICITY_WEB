@@ -58,14 +58,35 @@ const monthName = MONTH_NAMES[monthIndex] || 'September';
 
     const subtitle = `Attendance Report - ${monthName} ${attendanceYear}`;
 
-    // Convert API time (HH:mm:ss) into 12-hour format
+    // Convert API time (HH:mm:ss or ISO timestamp) into 12-hour format
     const formatTime = (time) => {
-      if (!time) return '—';
+      if (!time) return '';
 
-      const [hours, minutes] = String(time).split(':');
-      const hour = Number(hours);
-      const formattedHour = hour % 12 || 12;
+      let timeStr = String(time).trim();
+      if (
+        !timeStr ||
+        timeStr === 'null' ||
+        timeStr === 'undefined' ||
+        timeStr === '—' ||
+        timeStr === '-' ||
+        timeStr === '00:00:00'
+      ) {
+        return '';
+      }
+
+      if (timeStr.includes('T')) {
+        timeStr = timeStr.split('T')[1];
+      }
+
+      const parts = timeStr.split(':');
+      if (parts.length < 2) return timeStr;
+
+      const hour = Number(parts[0]);
+      if (isNaN(hour)) return timeStr;
+
+      const minutes = String(parts[1]).padStart(2, '0');
       const period = hour >= 12 ? 'PM' : 'AM';
+      const formattedHour = hour % 12 || 12;
 
       return `${String(formattedHour).padStart(2, '0')}:${minutes} ${period}`;
     };
@@ -79,21 +100,24 @@ const monthName = MONTH_NAMES[monthIndex] || 'September';
         const checkInTime = employee[`Day${dayNumber}CheckInTime`];
         const checkOutTime = employee[`Day${dayNumber}CheckOutTime`];
 
-      
-if (String(status).trim().toUpperCase() === 'P') {
-  const attendanceDetails = ['P'];
+        const inFormatted = formatTime(checkInTime);
+        const outFormatted = formatTime(checkOutTime);
 
-  if (checkInTime) {
-    attendanceDetails.push(`In: ${formatTime(checkInTime)}`);
-  }
+        const st = String(status ?? '').trim().toUpperCase();
 
-  if (checkOutTime) {
-    attendanceDetails.push(`Out: ${formatTime(checkOutTime)}`);
-  }
+        if (inFormatted || outFormatted) {
+          const attendanceDetails = [st || 'P'];
 
-  return attendanceDetails.join('\n');
-}
+          if (inFormatted) {
+            attendanceDetails.push(`In: ${inFormatted}`);
+          }
 
+          if (outFormatted) {
+            attendanceDetails.push(`Out: ${outFormatted}`);
+          }
+
+          return attendanceDetails.join('\n');
+        }
 
         return status;
       });
@@ -231,7 +255,9 @@ worksheet['A2'].s = {
       if (status === 'P') {
         return {
           font: {
+            name: 'Calibri',
             bold: true,
+            sz: 8.5,
             color: { rgb: '008000' },
           },
           fill: {
@@ -244,7 +270,9 @@ worksheet['A2'].s = {
       if (status === 'A') {
         return {
           font: {
+            name: 'Calibri',
             bold: true,
+            sz: 9,
             color: { rgb: 'FF0000' },
           },
           fill: {
@@ -257,7 +285,9 @@ worksheet['A2'].s = {
       if (status === 'L') {
         return {
           font: {
+            name: 'Calibri',
             bold: true,
+            sz: 9,
             color: { rgb: 'D97706' },
           },
           fill: {
@@ -270,7 +300,9 @@ worksheet['A2'].s = {
       if (status === 'WO') {
         return {
           font: {
+            name: 'Calibri',
             bold: true,
+            sz: 9,
             color: { rgb: '64748B' },
           },
           fill: {
@@ -283,7 +315,9 @@ worksheet['A2'].s = {
       if (status === 'WFH') {
         return {
           font: {
+            name: 'Calibri',
             bold: true,
+            sz: 8.5,
             color: { rgb: '7C3AED' },
           },
           fill: {
@@ -296,7 +330,9 @@ worksheet['A2'].s = {
       if (status === 'H' || status === 'HD') {
         return {
           font: {
+            name: 'Calibri',
             bold: true,
+            sz: 8.5,
             color: { rgb: 'EA580C' },
           },
           fill: {
@@ -309,7 +345,9 @@ worksheet['A2'].s = {
       if (status === 'HOL' || status === 'R') {
         return {
           font: {
+            name: 'Calibri',
             bold: true,
+            sz: 9,
             color: { rgb: '2563EB' },
           },
           fill: {
@@ -321,6 +359,8 @@ worksheet['A2'].s = {
 
       return {
         font: {
+          name: 'Calibri',
+          sz: 9,
           color: { rgb: '000000' },
         },
       };
@@ -364,6 +404,7 @@ worksheet['A2'].s = {
         const existingStyle = worksheet[cellAddress].s || {};
 
         worksheet[cellAddress].s = {
+          font: existingStyle.font || { name: 'Calibri', sz: 9.5 },
           ...existingStyle,
           border: borderStyle,
           alignment: {
@@ -376,14 +417,14 @@ worksheet['A2'].s = {
       }
     }
 
-    // Preserve existing column widths
+    // Column widths
     worksheet['!cols'] = [
       { wch: 8 },
       { wch: 28 },
       { wch: 16 },
       { wch: 24 },
 
-      ...Array.from({ length: 31 }, () => ({ wch: 17 })),
+      ...Array.from({ length: 31 }, () => ({ wch: 19 })),
 
       { wch: 10 },
       { wch: 10 },
@@ -401,13 +442,13 @@ worksheet['A2'].s = {
       { wch: 16 },
     ];
 
-    // Fixed row heights
+    // Row heights (58pt ensures all 3 lines: Status, In Time, and Out Time are fully visible without clipping)
     worksheet['!rows'] = [
       { hpt: 30 },
       { hpt: 22 },
       { hpt: 8 },
-      { hpt: 24 },
-      ...rows.map(() => ({ hpt: 42 })),
+      { hpt: 26 },
+      ...rows.map(() => ({ hpt: 58 })),
     ];
 
     // Preserve frozen columns and keep title/header rows visible
