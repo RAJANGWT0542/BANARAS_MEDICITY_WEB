@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useMemo } from 'react';
+import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { Menu, Bell, User, Leaf, Building2 } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getEmployeeLeaveApplications } from '../../app/features/LeaveRequest/leaveApplicationsSlice';
@@ -8,6 +8,7 @@ import { FcLeave } from 'react-icons/fc';
 import { FaCheckCircle, FaSignOutAlt, FaFilePdf, FaFileExcel, FaChevronDown } from 'react-icons/fa';
 import {
   getDepartments,
+  getDepartmentByEmployeeIdApi,
   getEmployeeDeatilsByEmployeeId,
   getEmployeeWorkFromHomeApplication,
   getUnreadResignApplicationApi,
@@ -45,6 +46,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
     setSelectedDepartment,
     selectedDepartments,
     setSelectedDepartments,
+    selectedDepartmentIds,
     isMultiDepartmentMode,
     setIsMultiDepartmentMode,
     allBranchesList,
@@ -85,6 +87,9 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
   const [departmentModal, setDepartMentModal] = useState(false);
   const [branchModal, setBranchModal] = useState(false);
   const hasAutoSelectedBranchesRef = useRef(false);
+  const [allDepartmentsList, setAllDepartmentsList] = useState([]);
+  const [departmentsLoaded, setDepartmentsLoaded] = useState(false);
+  const hasAutoSelectedDepartmentsRef = useRef(false);
   const [unreadResignApplication, setUnreadResignApplication] = useState(null);
   const [checkInModalOpen, setCheckInModalOpen] = useState(false);
   const [hasCheckedIn, setHasCheckedIn] = useState(false);
@@ -108,6 +113,63 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
     }
   }, [showBranchFilter, branchesLoaded, allBranchesList, setSelectedBranches]);
 
+  // Fetch all departments for current employee/company
+  const fetchAllDepartments = useCallback(async () => {
+    const empId = user?.EmployeeId || user?.employeeId;
+    let list = [];
+    if (empId) {
+      try {
+        const res = await getDepartmentByEmployeeIdApi(empId);
+        list = Array.isArray(res?.data)
+          ? res.data
+          : Array.isArray(res?.data?.departments)
+          ? res.data.departments
+          : Array.isArray(res)
+          ? res
+          : [];
+      } catch (err) {
+        console.error('Error fetching employee departments in TopNav:', err);
+      }
+    }
+    if (list.length === 0 && (user?.CompanyId || companyId)) {
+      try {
+        const res = await getDepartments(user?.CompanyId || companyId, user?.BranchId || brachId);
+        list = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+      } catch (err) {
+        console.error('Error fetching departments fallback in TopNav:', err);
+      }
+    }
+    setAllDepartmentsList(list);
+    setDepartmentsLoaded(true);
+    return list;
+  }, [user?.EmployeeId, user?.employeeId, user?.CompanyId, companyId, user?.BranchId, brachId]);
+
+  useEffect(() => {
+    if (user?.EmployeeId || user?.CompanyId) {
+      fetchAllDepartments();
+    }
+  }, [user?.EmployeeId, user?.CompanyId, fetchAllDepartments]);
+
+  // Reset auto-selected departments flag when employee or company changes
+  useEffect(() => {
+    hasAutoSelectedDepartmentsRef.current = false;
+  }, [user?.EmployeeId, user?.CompanyId]);
+
+  // Pass all department IDs by default on page load, allowing manual change afterward
+  useEffect(() => {
+    if (
+      !hasAutoSelectedDepartmentsRef.current &&
+      departmentsLoaded &&
+      Array.isArray(allDepartmentsList) &&
+      allDepartmentsList.length > 0
+    ) {
+      if (!selectedDepartments || selectedDepartments.length === 0) {
+        setSelectedDepartments(allDepartmentsList);
+      }
+      hasAutoSelectedDepartmentsRef.current = true;
+    }
+  }, [departmentsLoaded, allDepartmentsList, selectedDepartments, setSelectedDepartments]);
+
   // Reset search text when navigating to another page
   useEffect(() => {
     if (typeof setGlobalSearch === 'function') {
@@ -126,7 +188,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
           employeeId: !isSuperAdmin && !isAdmin ? user?.EmployeeId : null,
           companyId: user?.CompanyId || null,
           branchIds: selectedBranchIds || (user?.BranchId != null ? String(user?.BranchId) : null),
-          departmentIds: null,
+          departmentIds: selectedDepartmentIds || null,
           fromDate: null,
           toDate: null,
           pageNumber: 1,
@@ -143,6 +205,7 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
     user?.CompanyId,
     user?.BranchId,
     selectedBranchIds,
+    selectedDepartmentIds,
     isSuperAdmin,
     isAdmin,
   ]);
@@ -354,21 +417,32 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
             type="button"
             onClick={() => setDepartMentModal(true)}
             className="addButton px-3 py-3 text-xs font-semibold flex items-center gap-1.5 rounded-md cursor-pointer transition shadow-sm hover:opacity-90"
-            title={selectedDepartment?.DepartmentName || 'Filter by Department'}
+            title={
+              allDepartmentsList?.length > 0 && selectedDepartments?.length === allDepartmentsList.length
+                ? `All Departments (${selectedDepartments.length})`
+                : selectedDepartment?.DepartmentName || 'Filter by Department'
+            }
           >
             <span className="max-w-[150px] truncate">
-              {selectedDepartments?.length > 1
-                ? `${selectedDepartments.length} Departments`
-                : selectedDepartment?.DepartmentName || 'All Departments'}
+              {allDepartmentsList?.length > 0 && selectedDepartments?.length === allDepartmentsList.length
+                ? `All Departments (${selectedDepartments.length})`
+                : selectedDepartments?.length > 1
+                  ? `${selectedDepartments.length} Departments`
+                  : selectedDepartment?.DepartmentName || 'All Departments'}
             </span>
             <FaChevronDown className="text-[10px]" />
           </button>
-          {selectedDepartments?.length > 0 && (
+          {((allDepartmentsList?.length > 0 && selectedDepartments?.length < allDepartmentsList.length) ||
+            (!allDepartmentsList?.length && selectedDepartments?.length > 0)) && (
             <button
               type="button"
-              onClick={() => setSelectedDepartments([])}
-              className="p-1.5 text-xs text-gray-500 hover:text-red-600 hover:bg-gray-100 rounded-md transition cursor-pointer"
-              title="Clear department filter"
+              onClick={() =>
+                allDepartmentsList?.length > 0
+                  ? setSelectedDepartments(allDepartmentsList)
+                  : setSelectedDepartments([])
+              }
+              className="p-1.5 text-xs text-gray-500 hover:text-[#042E41] hover:bg-gray-100 rounded-md transition cursor-pointer"
+              title="Reset to all departments"
             >
               <FiX size={14} />
             </button>
@@ -404,9 +478,11 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
                   title={selectedDepartment?.DepartmentName || 'Select Department'}
                 >
                   <span className="max-w-[150px] truncate">
-                    {selectedDepartments?.length > 1
-                      ? `${selectedDepartments.length} Departments`
-                      : selectedDepartment?.DepartmentName || 'LABORATORY'}
+                    {allDepartmentsList?.length > 0 && selectedDepartments?.length === allDepartmentsList.length
+                      ? `All Departments (${selectedDepartments.length})`
+                      : selectedDepartments?.length > 1
+                        ? `${selectedDepartments.length} Departments`
+                        : selectedDepartment?.DepartmentName || 'LABORATORY'}
                   </span>
                   <FaChevronDown className="text-[10px]" />
                 </button>
@@ -444,9 +520,11 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
                     title={selectedDepartment?.DepartmentName || 'Select Department'}
                   >
                     <span>
-                      {selectedDepartments?.length > 1
-                        ? `${selectedDepartments.length} Departments`
-                        : selectedDepartment?.DepartmentName || '-- Select Department--'}
+                      {allDepartmentsList?.length > 0 && selectedDepartments?.length === allDepartmentsList.length
+                        ? `All Departments (${selectedDepartments.length})`
+                        : selectedDepartments?.length > 1
+                          ? `${selectedDepartments.length} Departments`
+                          : selectedDepartment?.DepartmentName || '-- Select Department--'}
                     </span>
                   </button>
                 )}
@@ -585,11 +663,23 @@ function TopNav({ isCollapsed, setIsCollapsed }) {
           isMultiMode={isMultiDepartmentMode}
           onToggleMultiMode={setIsMultiDepartmentMode}
           onSelect={(dept) => {
-            setSelectedDepartment(dept);
+            if (!dept) {
+              setSelectedDepartments(
+                allDepartmentsList?.length > 0 ? allDepartmentsList : []
+              );
+            } else {
+              setSelectedDepartment(dept);
+            }
             setDepartMentModal(false);
           }}
           onMultiSelect={(depts) => {
-            setSelectedDepartments(depts);
+            if (!depts || depts.length === 0) {
+              setSelectedDepartments(
+                allDepartmentsList?.length > 0 ? allDepartmentsList : []
+              );
+            } else {
+              setSelectedDepartments(depts);
+            }
             setDepartMentModal(false);
           }}
           onClose={() => setDepartMentModal(false)}

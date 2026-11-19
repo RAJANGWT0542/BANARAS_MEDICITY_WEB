@@ -13,7 +13,7 @@ import RecentAplliedLeave from './RecentAplliedLeave';
 function AdminDashboard() {
   const { user,refreshKey } = useAuth();
   const companyId = user?.CompanyId;
-  const branchId = 3
+  const branchId = user?.BranchId
 
   const {
     data: dashboardData = null,

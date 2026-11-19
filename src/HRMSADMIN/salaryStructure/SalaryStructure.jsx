@@ -463,14 +463,16 @@ const SalaryStructure = () => {
     const fetchSalaryStructures = async () => {
       setLoadingSalaryStructures(true);
       setSalaryStructureError("");
+
+      console.log("dep:",selectedDepartmentId)
       try {
-const response = await getEmployeeSalaryStructureBranchWise(
+       const response = await getEmployeeSalaryStructureBranchWise(
             companyId,
             String(branchId),
-            null,
-            String(user?.DepartmentId),
-            user?.RoleName
-          );          const result = response;
+            selectedEmployeeId,
+            String(selectedDepartmentId),
+          );       
+         const result = response;
         if (result?.status === 1 || result?.status === true) {
           setSalaryStructures(
             Array.isArray(result.data) ? result.data : [],
@@ -500,7 +502,7 @@ const response = await getEmployeeSalaryStructureBranchWise(
     fetchSalaryStructures();
 
     return () => controller.abort();
-  }, [companyId, branchId]);
+  }, [companyId, branchId,selectedEmployeeId]);
 
   // Populate the form whenever the selected employee changes.
   // If there is no existing salary record, restore the initial values.

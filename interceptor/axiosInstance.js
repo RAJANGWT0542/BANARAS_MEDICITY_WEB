@@ -5,10 +5,10 @@ const axiosInstance = axios.create({
   // baseURL: "https://gws-saas01.dgn360.com/hrmsapi/api/",
   // baseURL: "https://gws-saas01.dgn360.com/HRMS_RD/api/",
   // baseURL: "http://10.248.105.20:5006/api/",
-  // baseURL: "http://0.0.0.0:5006/api/",
+  baseURL: "http://0.0.0.0:5006/api/",
 
   //cloud live database
-  baseURL: "https://gws-saas01.dgn360.com/HRMS_SUDHA/api/",
+  // baseURL: "https://gws-saas01.dgn360.com/HRMS_SUDHA/api/",
   headers: {
     "Content-Type": "application/json",
     accept: "*/*",

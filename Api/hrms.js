@@ -358,25 +358,28 @@ export const addNewEmployeeStructureApi = async (payload) => {
 
 // get salary structure employee
 
+
 export const getEmployeeSalaryStructureBranchWise = async (
   companyId,
   branchIds,
   employeeId = null,
   departmentIds = null,
-  roleName = null
 ) => {
-  const response = await axiosInstance.get('AdminHr/employee-salary-structure', {
-    params: {
-      CompanyId: companyId,
-      BranchIds: branchIds,
-      EmployeeId: employeeId,
-      DepartmentId: departmentIds,
-      RoleName: roleName,
+  const response = await axiosInstance.get(
+    'AdminHr/employee-salary-structure',
+    {
+      params: {
+        CompanyId: companyId,
+        BranchIds: branchIds,
+        EmployeeId: employeeId,
+        DepartmentIds: departmentIds,
+      },
     },
-  });
+  );
 
   return response.data;
 };
+
 
 // get employee for allocate leave
 
