@@ -727,54 +727,69 @@ function EmployeeList() {
     <div className="min-h-screen">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-md md:text-md font-bold text-gray-800 flex items-center gap-2">
             <FiUsers className="textColor" />
             Employee List
           </h1>
-          <div className="flex flex-wrap items-center gap-2 mt-1">
-            <p className="text-xs text-gray-500">
+          <div className="flex items-center gap-2 mt-1.5 flex-wrap sm:flex-nowrap min-w-0">
+            <p className="text-xs text-gray-500 whitespace-nowrap shrink-0">
               Total Employees: <span className="font-semibold text-gray-700">{totalItems}</span>
             </p>
-            {Array.isArray(navSelectedDepartments) &&
-              navSelectedDepartments.map((dept) => (
-                <span
-                  key={dept.DepartmentId || dept.DepartmentName}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-100 text-[#042E41] border border-sky-200"
-                >
-                  Dept: {dept.DepartmentName}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const remaining = navSelectedDepartments.filter(
-                        (d) => String(d.DepartmentId) !== String(dept.DepartmentId)
-                      );
-                      if (typeof setNavSelectedDepartments === 'function') {
-                        setNavSelectedDepartments(remaining);
-                      } else if (typeof setNavSelectedDepartment === 'function') {
-                        setNavSelectedDepartment(remaining.length > 0 ? remaining : null);
-                      }
-                      if (remaining.length === 0) {
-                        setSelectedDepartment('All');
-                      }
-                      setCurrentPage(1);
-                    }}
-                    className="hover:text-red-600 transition cursor-pointer"
-                    title={`Remove ${dept.DepartmentName} filter`}
+
+            {/* Scrollable Selected Departments Container with Max Width */}
+            {Array.isArray(navSelectedDepartments) && navSelectedDepartments.length > 0 && (
+              <div
+                onWheel={(e) => {
+                  if (e.deltaY !== 0) {
+                    e.currentTarget.scrollLeft += e.deltaY;
+                  }
+                }}
+                className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide py-1 px-1 max-w-full sm:max-w-[280px] md:max-w-[420px] lg:max-w-[560px] xl:max-w-[700px] shrink rounded-lg"
+              >
+                {navSelectedDepartments.map((dept) => (
+                  <span
+                    key={dept.DepartmentId || dept.DepartmentName}
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-sky-100 text-[#042E41] border border-sky-200 shrink-0 whitespace-nowrap"
                   >
-                    <FiX size={12} />
-                  </button>
-                </span>
-              ))}
-            {!isPaginationEnabled ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">
-                Pagination Removed (All Records)
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
-                Paginated ({itemsPerPage}/page)
-              </span>
+                    Dept: {dept.DepartmentName}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const remaining = navSelectedDepartments.filter(
+                          (d) => String(d.DepartmentId) !== String(dept.DepartmentId)
+                        );
+                        if (typeof setNavSelectedDepartments === 'function') {
+                          setNavSelectedDepartments(remaining);
+                        } else if (typeof setNavSelectedDepartment === 'function') {
+                          setNavSelectedDepartment(remaining.length > 0 ? remaining : null);
+                        }
+                        if (remaining.length === 0) {
+                          setSelectedDepartment('All');
+                        }
+                        setCurrentPage(1);
+                      }}
+                      className="hover:text-red-600 transition cursor-pointer"
+                      title={`Remove ${dept.DepartmentName} filter`}
+                    >
+                      <FiX size={12} />
+                    </button>
+                  </span>
+                ))}
+              </div>
             )}
+
+            <div className="shrink-0">
+              {!isPaginationEnabled ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+                  Pagination Removed (All Records)
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap">
+                  Paginated ({itemsPerPage}/page)
+                </span>
+              )}
+            </div>
           </div>
         </div>
 

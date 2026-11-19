@@ -6,11 +6,57 @@ import {
   EyeOff,
   ArrowRight,
 } from "lucide-react";
+import CryptoJS from 'crypto-js';
 import { useAuth } from '../hook/AuthContext.jsx';
 import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
 
 const REMEMBERED_CREDENTIALS_KEY = 'hrms.rememberedCredentials';
+
+// AES-256 Key (32 characters) & IV (16 characters) matching backend CryptoHelper
+export const ENCRYPTION_SECRET_KEY =
+  import.meta.env.VITE_ENCRYPTION_KEY || 'SudhaHospitalKotaHRMSSecretKey32';
+export const ENCRYPTION_IV =
+  import.meta.env.VITE_ENCRYPTION_IV || 'SudhaHRMSInitIV1';
+
+/**
+ * Encrypts a text string using AES-256-CBC with PKCS7 padding
+ * @param {string} text - Plain text to encrypt
+ * @returns {string} - Base64 AES ciphertext string
+ */
+export const encryptValue = (text) => {
+  if (!text) return '';
+  const key = CryptoJS.enc.Utf8.parse(ENCRYPTION_SECRET_KEY);
+  const iv = CryptoJS.enc.Utf8.parse(ENCRYPTION_IV);
+  const encrypted = CryptoJS.AES.encrypt(CryptoJS.enc.Utf8.parse(String(text)), key, {
+    iv: iv,
+    mode: CryptoJS.mode.CBC,
+    padding: CryptoJS.pad.Pkcs7,
+  });
+  return encrypted.toString();
+};
+
+/**
+ * Decrypts an AES encrypted ciphertext string
+ * @param {string} cipherText - Base64 ciphertext to decrypt
+ * @returns {string} - Decrypted plain text
+ */
+export const decryptValue = (cipherText) => {
+  if (!cipherText) return '';
+  try {
+    const key = CryptoJS.enc.Utf8.parse(ENCRYPTION_SECRET_KEY);
+    const iv = CryptoJS.enc.Utf8.parse(ENCRYPTION_IV);
+    const decrypted = CryptoJS.AES.decrypt(cipherText, key, {
+      iv: iv,
+      mode: CryptoJS.mode.CBC,
+      padding: CryptoJS.pad.Pkcs7,
+    });
+    return decrypted.toString(CryptoJS.enc.Utf8);
+  } catch (err) {
+    console.error('Decryption error:', err);
+    return '';
+  }
+};
 
 const getRememberedCredentials = () => {
   try {
@@ -45,22 +91,25 @@ function LoginForm() {
   }, [rememberMe, userName, password]);
 
 
-  const payload = {
-    "userName": userName,
-    "password": password,
-    "ipAddress": "string",
-    "deviceName": "string",
-    "deviceType": "string",
-    "browserName": "string",
-    "operatingSystem": "string"
-  }
-
-
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      setLoading(true)
+      setLoading(true);
+
+      // Encrypt username and password before sending over network
+      const encryptedUserName = encryptValue(userName);
+      const encryptedPassword = encryptValue(password);
+
+      const payload = {
+        userName: encryptedUserName,
+        password: encryptedPassword,
+        ipAddress: "string",
+        deviceName: "string",
+        deviceType: "string",
+        browserName: "string",
+        operatingSystem: "string"
+      };
+
       const response = await login(payload);
       console.log("Login Response:", response);
       if (response?.status === 1 && !isAdminUser(response.data)) {

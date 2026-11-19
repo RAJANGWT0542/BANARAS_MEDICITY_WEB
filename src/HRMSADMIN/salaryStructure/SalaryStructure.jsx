@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
+import Select from "react-select";
 import SalaryTabs from "./SalaryTabs";
 import SalaryComponents from "./SalaryComponents";
 import EmployerContributions from "./EmployerContributions";
@@ -23,12 +24,93 @@ import {
   getEmployeeByDepartmentWiseApi,
   getEmployeeSalaryStructureBranchWise,
   getAllEmployeeListApi,
+  allemployeesForAllocateLeaveApi,
   uploadEmployeeSalaryStructureExcelApi,
 } from "../../../Api/hrms.js";
 import { useAuth } from "../../../hook/AuthContext.jsx";
 import { toast } from "react-toastify";
 import { Download, Upload, UploadCloud, FileSpreadsheet, X, Loader2 } from "lucide-react";
 import Modal from "../../components/Modal.jsx";
+
+const customSelectStyles = {
+  control: (base, state) => ({
+    ...base,
+    minHeight: "42px",
+    borderRadius: "0.5rem",
+    borderColor: state.isFocused ? "#042e41" : "#cbd5e1",
+    boxShadow: state.isFocused ? "0 0 0 2px rgba(4, 46, 65, 0.12)" : "none",
+    backgroundColor: state.isDisabled ? "#f1f5f9" : "#ffffff",
+    fontSize: "0.875rem",
+    color: "#042e41",
+    cursor: state.isDisabled ? "not-allowed" : "pointer",
+    transition: "all 150ms ease",
+    "&:hover": {
+      borderColor: state.isFocused ? "#042e41" : "#94a3b8",
+    },
+  }),
+  valueContainer: (base) => ({
+    ...base,
+    padding: "2px 10px",
+  }),
+  singleValue: (base, state) => ({
+    ...base,
+    color: state.isDisabled ? "#94a3b8" : "#042e41",
+    fontWeight: 500,
+  }),
+  input: (base) => ({
+    ...base,
+    margin: 0,
+    padding: 0,
+    color: "#042e41",
+  }),
+  placeholder: (base) => ({
+    ...base,
+    color: "#94a3b8",
+    fontSize: "0.875rem",
+  }),
+  indicatorSeparator: () => ({ display: "none" }),
+  dropdownIndicator: (base, state) => ({
+    ...base,
+    color: state.isFocused ? "#042e41" : "#64748b",
+    padding: "6px 8px",
+    "&:hover": { color: "#042e41" },
+  }),
+  clearIndicator: (base) => ({
+    ...base,
+    color: "#94a3b8",
+    padding: "6px 8px",
+    "&:hover": { color: "#ef4444" },
+  }),
+  menu: (base) => ({
+    ...base,
+    borderRadius: "0.5rem",
+    marginTop: 4,
+    boxShadow: "0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.05)",
+    border: "1px solid #e2e8f0",
+    zIndex: 50,
+  }),
+  menuList: (base) => ({
+    ...base,
+    padding: "4px",
+    maxHeight: "220px",
+  }),
+  option: (base, state) => ({
+    ...base,
+    borderRadius: "0.375rem",
+    padding: "8px 10px",
+    fontSize: "0.875rem",
+    backgroundColor: state.isSelected
+      ? "#042e41"
+      : state.isFocused
+        ? "#f1f5f9"
+        : "transparent",
+    color: state.isSelected ? "#ffffff" : "#1e293b",
+    cursor: "pointer",
+    "&:active": {
+      backgroundColor: state.isSelected ? "#042e41" : "#e2e8f0",
+    },
+  }),
+};
 
 
 
@@ -407,8 +489,8 @@ const SalaryStructure = () => {
 
     const targetDepartmentId = isAdmin ? user?.DepartmentId : selectedDepartmentId;
 
-    // Department select nahi hai to employee list clear rakho.
-    if (!targetDepartmentId) {
+    // For non-Super Admin: If department is not selected, clear employee list
+    if (!isSuperAdmin && !targetDepartmentId) {
       setEmployees([]);
       setSelectedEmployeeId("");
       setLoadingEmployees(false);
@@ -419,21 +501,65 @@ const SalaryStructure = () => {
     const fetchEmployees = async () => {
       setLoadingEmployees(true);
       setEmployeeError("");
-      setEmployees([]);
 
       try {
-        const response = await getEmployeeByDepartmentWiseApi(
-          isAdmin ? user?.DepartmentId : selectedDepartmentId
-        );
-        const result = response;
-        if (result?.status === 1 || result?.status === true) {
-          setEmployees(
-            Array.isArray(result.data) ? result.data : []
-          );
-        } else {
-          setEmployeeError(
-            result?.message || "Unable to fetch employees."
-          );
+        if (targetDepartmentId) {
+          // Department selected (or Admin role with fixed department): fetch department employees
+          const response = await getEmployeeByDepartmentWiseApi(targetDepartmentId);
+          if (response?.status === 1 || response?.status === true) {
+            setEmployees(
+              Array.isArray(response.data) ? response.data : []
+            );
+          } else {
+            setEmployees([]);
+            setEmployeeError(
+              response?.message || "Unable to fetch employees."
+            );
+          }
+        } else if (isSuperAdmin) {
+          // Super Admin direct search: no department selected, load all employees branch/company-wide
+          let list = [];
+          try {
+            const res = await allemployeesForAllocateLeaveApi({
+              branchIds: branchId != null ? String(branchId) : null,
+              pageNumber: 1,
+              pageSize: 5000,
+              roleName: "All",
+            });
+            const data = res?.data ?? res?.Data ?? (Array.isArray(res) ? res : []);
+            if (Array.isArray(data) && data.length > 0) {
+              list = data;
+            }
+          } catch (err) {
+            console.warn("allemployeesForAllocateLeaveApi failed, attempting fallback:", err);
+          }
+
+          if (list.length === 0) {
+            try {
+              const fallbackRes = await getAllEmployeeListApi({
+                companyId: companyId ? Number(companyId) : null,
+                branchId: branchId,
+                branchIds: branchId != null ? String(branchId) : null,
+                pageNumber: null,
+                pageSize: null,
+                applyPagination: false,
+              });
+              const fallbackData =
+                fallbackRes?.data ??
+                fallbackRes?.Data ??
+                (Array.isArray(fallbackRes) ? fallbackRes : []);
+              if (Array.isArray(fallbackData) && fallbackData.length > 0) {
+                list = fallbackData;
+              }
+            } catch (fallbackErr) {
+              console.error("getAllEmployeeListApi fallback failed:", fallbackErr);
+            }
+          }
+
+          setEmployees(list);
+          if (list.length === 0) {
+            setEmployeeError("No employees found.");
+          }
         }
       } catch (error) {
         if (error.code !== "ERR_CANCELED") {
@@ -454,7 +580,68 @@ const SalaryStructure = () => {
     fetchEmployees();
 
     return () => controller.abort();
-  }, [selectedDepartmentId, isAdmin, user?.DepartmentId]);
+  }, [selectedDepartmentId, isAdmin, user?.DepartmentId, isSuperAdmin, branchId, companyId]);
+
+  // React Select Options for Department
+  const departmentOptions = useMemo(() => {
+    return departments.map((dept) => ({
+      value: String(dept.DepartmentId),
+      label: dept.DepartmentName,
+      raw: dept,
+    }));
+  }, [departments]);
+
+  const selectedDepartmentOption = useMemo(() => {
+    return (
+      departmentOptions.find(
+        (opt) => String(opt.value) === String(selectedDepartmentId)
+      ) || null
+    );
+  }, [departmentOptions, selectedDepartmentId]);
+
+  const handleDepartmentChange = (option) => {
+    setSelectedDepartmentId(option ? option.value : "");
+    setSelectedEmployeeId("");
+  };
+
+  // React Select Options for Employee
+  const employeeOptions = useMemo(() => {
+    return employees.map((emp) => ({
+      value: String(emp.EmployeeId),
+      label: `${emp.EmployeeName} (${emp.EmployeeCode})`,
+      raw: emp,
+    }));
+  }, [employees]);
+
+  const selectedEmployeeOption = useMemo(() => {
+    return (
+      employeeOptions.find(
+        (opt) => String(opt.value) === String(selectedEmployeeId)
+      ) || null
+    );
+  }, [employeeOptions, selectedEmployeeId]);
+
+  const handleEmployeeChange = (option) => {
+    setSelectedEmployeeId(option ? option.value : "");
+    // If Super Admin selects an employee directly without having selected a department,
+    // sync the department dropdown with the selected employee's department
+    if (isSuperAdmin && option?.raw?.DepartmentId && !selectedDepartmentId) {
+      setSelectedDepartmentId(String(option.raw.DepartmentId));
+    }
+  };
+
+  const filterEmployeeOption = (option, inputValue) => {
+    const q = inputValue.toLowerCase().trim();
+    if (!q) return true;
+    const emp = option.data.raw;
+    return (
+      option.label.toLowerCase().includes(q) ||
+      emp.EmployeeName?.toLowerCase().includes(q) ||
+      emp.EmployeeCode?.toLowerCase().includes(q) ||
+      emp.DepartmentName?.toLowerCase().includes(q) ||
+      emp.DesignationName?.toLowerCase().includes(q)
+    );
+  };
 
   // Fetch existing salary structures when the page loads.
   useEffect(() => {
@@ -1206,32 +1393,28 @@ return (
                     Select Department <span className="text-red-500">*</span>
                   </label>
 
-                  <select
+                  <Select
                     id="department"
-                    value={selectedDepartmentId}
-                    onChange={(event) => {
-                      setSelectedDepartmentId(event.target.value);
-                      setSelectedEmployeeId("");
-                    }}
-                    disabled={loadingDepartments || isAdmin}
-                    required
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-[#042e41] outline-none transition focus:border-[#042e41] focus:ring-2 focus:ring-[#042e41]/10 disabled:cursor-not-allowed disabled:bg-slate-100"
-                  >
-                    <option value="">
-                      {loadingDepartments
+                    inputId="department-select"
+                    value={selectedDepartmentOption}
+                    onChange={handleDepartmentChange}
+                    options={departmentOptions}
+                    isLoading={loadingDepartments}
+                    isDisabled={loadingDepartments || isAdmin}
+                    isSearchable
+                    isClearable={!isAdmin}
+                    placeholder={
+                      loadingDepartments
                         ? "Loading departments..."
-                        : "Select Department"}
-                    </option>
-
-                    {departments.map((department) => (
-                      <option
-                        key={department.DepartmentId}
-                        value={department.DepartmentId}
-                      >
-                        {department.DepartmentName}
-                      </option>
-                    ))}
-                  </select>
+                        : "Search & Select Department..."
+                    }
+                    noOptionsMessage={() =>
+                      loadingDepartments
+                        ? "Loading departments..."
+                        : "No departments found"
+                    }
+                    styles={customSelectStyles}
+                  />
 
                   {departmentError && (
                     <p className="mt-1 text-xs text-red-600">
@@ -1249,35 +1432,84 @@ return (
                     Select Employee <span className="text-red-500">*</span>
                   </label>
 
-                  <select
+                  <Select
                     id="employee"
-                    value={selectedEmployeeId}
-                    onChange={(event) =>
-                      setSelectedEmployeeId(event.target.value)
+                    inputId="employee-select"
+                    value={selectedEmployeeOption}
+                    onChange={handleEmployeeChange}
+                    options={employeeOptions}
+                    isLoading={loadingEmployees}
+                    isDisabled={
+                      isSuperAdmin
+                        ? loadingEmployees
+                        : !activeDepartmentId || loadingEmployees
                     }
-                    disabled={!activeDepartmentId || loadingEmployees}
-                    required
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-[#042e41] focus:ring-2 focus:ring-[#042e41] disabled:cursor-not-allowed disabled:bg-slate-100"
-                  >
-                    <option value="">
-                      {!activeDepartmentId
-                        ? "Please select department first"
-                        : loadingEmployees
-                          ? "Loading employees..."
-                          : employees.length === 0
-                            ? "No employees found"
-                            : "Select Employee"}
-                    </option>
+                    isSearchable
+                    isClearable
+                    placeholder={
+                      loadingEmployees
+                        ? "Loading employees..."
+                        : isSuperAdmin && !activeDepartmentId
+                          ? "Search & Select Any Employee..."
+                          : !activeDepartmentId
+                            ? "Please select department first"
+                            : employees.length === 0
+                              ? "No employees found"
+                              : "Search & Select Employee..."
+                    }
+                    noOptionsMessage={() =>
+                      loadingEmployees
+                        ? "Loading employees..."
+                        : isSuperAdmin && !activeDepartmentId
+                          ? "No employees found"
+                          : !activeDepartmentId
+                            ? "Please select department first"
+                            : "No employees found"
+                    }
+                    filterOption={filterEmployeeOption}
+                    formatOptionLabel={(option, { context, selectValue }) => {
+                      const emp = option.raw;
+                      const isSelected =
+                        context === "menu" &&
+                        (Boolean(
+                          selectValue?.some(
+                            (v) => String(v?.value) === String(option?.value)
+                          )
+                        ) ||
+                          String(option?.value) === String(selectedEmployeeId));
 
-                    {employees.map((employee) => (
-                      <option
-                        key={employee.EmployeeId}
-                        value={employee.EmployeeId}
-                      >
-                        {employee.EmployeeName} ({employee.EmployeeCode})
-                      </option>
-                    ))}
-                  </select>
+                      return (
+                        <div className="flex flex-col py-0.5">
+                          <span
+                            className={`font-medium text-sm ${
+                              isSelected ? "!text-white" : "text-slate-800"
+                            }`}
+                          >
+                            {emp.EmployeeName}{" "}
+                            <span
+                              className={`text-xs font-normal ${
+                                isSelected ? "!text-white" : "text-slate-500"
+                              }`}
+                            >
+                              ({emp.EmployeeCode})
+                            </span>
+                          </span>
+                          {(emp.DesignationName || emp.DepartmentName) && (
+                            <span
+                              className={`text-[11px] ${
+                                isSelected ? "!text-white" : "text-slate-400"
+                              }`}
+                            >
+                              {emp.DesignationName || ""}
+                              {emp.DesignationName && emp.DepartmentName ? " · " : ""}
+                              {emp.DepartmentName || ""}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    }}
+                    styles={customSelectStyles}
+                  />
 
                   {employeeError && (
                     <p className="mt-1 text-xs text-red-600">
