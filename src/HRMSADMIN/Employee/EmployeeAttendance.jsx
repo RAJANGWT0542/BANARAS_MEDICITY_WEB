@@ -1,5 +1,5 @@
 // src/pages/.../EmployeeAttendance.jsx
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { FiUser, FiPhone, FiClock, FiGrid, FiList } from 'react-icons/fi';
 import { FaBuilding, FaIdBadge, FaFilter, FaTimes } from 'react-icons/fa';
 import { getAllEmployeeListApi } from '../../../Api/hrms';
@@ -28,6 +28,7 @@ const EmployeeAttendance = () => {
   const [statuses, setStatuses] = useState(['All']);
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
+  const [modalMonthYear, setModalMonthYear] = useState('');
 
   // 👇 VIEW MODE: 'table' (default) | 'card'
   const [viewMode, setViewMode] = useState('table');
@@ -574,18 +575,18 @@ const EmployeeAttendance = () => {
 
     return (
       <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-hidden">
-        <div className="bg-white rounded-3xl shadow-2xl w-full max-w-7xl h-[90vh] overflow-hidden flex flex-col">
-          <div className="px-8 py-5 border-b border-gray-200 flex items-center justify-between bg-gradient-to-r from-[#2265a8] to-[#09437c] flex-shrink-0">
+        <div className="bg-white rounded-3xl shadow-2xl w-full max-w-[97vw] 2xl:max-w-[1750px] h-[94vh] overflow-hidden flex flex-col">
+          <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-gradient-to-r from-[#2265a8] to-[#09437c] flex-shrink-0">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center ring-2 ring-white/30">
+              <div className="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center ring-2 ring-white/30">
                 {selectedEmployee?.ProfileImageBase64 ? (
                   <img
                     src={`data:${selectedEmployee?.ProfileImageContentType || 'image/jpeg'};base64,${selectedEmployee?.ProfileImageBase64}`}
                     alt={selectedEmployee?.EmployeeName}
-                    className="w-12 h-12 rounded-full object-cover"
+                    className="w-11 h-11 rounded-full object-cover"
                   />
                 ) : (
-                  <span className="text-white text-xl font-bold">
+                  <span className="text-white text-lg font-bold">
                     {selectedEmployee?.FirstName?.charAt(0) ||
                       selectedEmployee?.EmployeeName?.charAt(0) ||
                       'E'}
@@ -593,12 +594,17 @@ const EmployeeAttendance = () => {
                 )}
               </div>
               <div>
-                <h3 className="text-xl font-bold text-white">
-                  {selectedEmployee?.EmployeeName ||
-                    `${selectedEmployee?.FirstName || ''} ${selectedEmployee?.LastName || ''}`}
+                <h3 className="text-lg md:text-xl font-bold text-white">
+                  Monthly Attendance Overview —{' '}
+                  {modalMonthYear ||
+                    new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                 </h3>
-                <p className="text-blue-100 text-sm">
-                  {selectedEmployee?.EmployeeCode} • {selectedEmployee?.DesignationName}
+                <p className="text-blue-100 text-xs md:text-sm mt-0.5">
+                  Employee:{' '}
+                  {selectedEmployee?.EmployeeName ||
+                    `${selectedEmployee?.FirstName || ''} ${selectedEmployee?.LastName || ''}`.trim() ||
+                    'Employee'}{' '}
+                  ({selectedEmployee?.EmployeeCode || 'N/A'})
                 </p>
               </div>
             </div>
@@ -606,7 +612,7 @@ const EmployeeAttendance = () => {
             <button
               type="button"
               onClick={closeModal}
-              className="p-2 text-white/80 hover:text-white hover:bg-white/20 rounded-full transition"
+              className="p-2 text-white/80 hover:text-white hover:bg-white/20 rounded-full transition cursor-pointer"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -619,8 +625,15 @@ const EmployeeAttendance = () => {
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-6">
-            <EmployeeAttendaceDetailsCalander data={selectedEmployee} />
+          <div className="flex-1 overflow-y-auto p-2 sm:p-4">
+            <EmployeeAttendaceDetailsCalander
+              data={selectedEmployee}
+              onMonthChange={(d) =>
+                setModalMonthYear(
+                  d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+                )
+              }
+            />
           </div>
         </div>
       </div>

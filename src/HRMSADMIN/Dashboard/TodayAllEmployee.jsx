@@ -6,13 +6,8 @@ import EmployeeAttendaceDetailsCalander from './EmployeeAttendaceDetailsCalander
 import { useAuth } from '../../../hook/AuthContext';
 
 function TodayAllEmployee() {
-  const {
-    globalSearch,
-    user,
-    selectedDepartmentIds,
-    assignedDepartmentIds,
-    refreshKey,
-  } = useAuth();
+  const { globalSearch, user, selectedDepartmentIds, assignedDepartmentIds, refreshKey } =
+    useAuth();
   const navigate = useNavigate();
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -66,7 +61,7 @@ function TodayAllEmployee() {
     : [];
 
   // Filter employees based on search and department
-  const search = globalSearch?.trim()?.toLowerCase() || "";
+  const search = globalSearch?.trim()?.toLowerCase() || '';
   const filteredEmployees = dashboardData?.filter((emp) => {
     const matchesSearch =
       !search ||
@@ -75,8 +70,7 @@ function TodayAllEmployee() {
       emp.Email?.toLowerCase().includes(search) ||
       emp.DesignationName?.toLowerCase().includes(search);
 
-    const matchesDepartment =
-      filterStatus === "All" || emp.DepartmentName === filterStatus;
+    const matchesDepartment = filterStatus === 'All' || emp.DepartmentName === filterStatus;
 
     return matchesSearch && matchesDepartment;
   });
@@ -84,31 +78,31 @@ function TodayAllEmployee() {
   // Get status color
   const getStatusColor = (status) => {
     switch (status) {
-      case "Present":
-        return "bg-green-100 text-green-800";
-      case "Absent":
-        return "bg-red-100 text-red-800";
-      case "On Leave":
-        return "bg-yellow-100 text-yellow-800";
+      case 'Present':
+        return 'bg-green-100 text-green-800';
+      case 'Absent':
+        return 'bg-red-100 text-red-800';
+      case 'On Leave':
+        return 'bg-yellow-100 text-yellow-800';
       default:
-        return "bg-gray-100 text-gray-800";
+        return 'bg-gray-100 text-gray-800';
     }
   };
 
   // Get attendance status badge
   const getAttendanceStatus = (employee) => {
-    if (employee.TodayStatus === "Present") return "Present";
-    if (employee.TodayStatus === "Absent") return "Absent";
-    if (employee.TodayStatus === "On Leave") return "On Leave";
-    return "Pending";
+    if (employee.TodayStatus === 'Present') return 'Present';
+    if (employee.TodayStatus === 'Absent') return 'Absent';
+    if (employee.TodayStatus === 'On Leave') return 'On Leave';
+    return 'Pending';
   };
 
   const getStatusDot = (employee) => {
     const status = getAttendanceStatus(employee);
-    if (status === "Present") return "bg-green-500";
-    if (status === "Absent") return "bg-red-500";
-    if (status === "On Leave") return "bg-yellow-500";
-    return "bg-gray-400";
+    if (status === 'Present') return 'bg-green-500';
+    if (status === 'Absent') return 'bg-red-500';
+    if (status === 'On Leave') return 'bg-yellow-500';
+    return 'bg-gray-400';
   };
 
   if (loading) {
@@ -126,12 +120,7 @@ function TodayAllEmployee() {
             className="p-1.5 rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition flex items-center justify-center shadow-sm cursor-pointer"
             title="Go back"
           >
-            <svg
-              className="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -145,83 +134,72 @@ function TodayAllEmployee() {
           </h2>
         </div>
         <div className="mb-3 flex flex-col md:flex-row gap-3">
-        <div>
-          <select
-            value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
-            className="w-full md:w-auto px-4 py-2 border border-gray-300 rounded-lg focus:ring-1 focus:ring-[#083a6d] focus:border-transparent text-xs font-medium"
-          >
-            <option value="All">All Departments</option>
-            {departments.map((dept, index) => (
-              <option key={index} value={dept}>
-                {dept}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* View Toggle */}
-        <div className="flex items-center rounded-lg border border-gray-300 bg-white p-1 shrink-0 gap-1 px-2">
-          <button
-            type="button"
-            onClick={() => setViewMode("table")}
-            aria-label="Table view"
-            className={`flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-              viewMode === "table"
-                ? "bg-[#083a6d] !text-white shadow-sm"
-                : "text-gray-600 hover:bg-gray-100"
-            }`}
-          >
-            <svg
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+          <div>
+            <select
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value)}
+              className="w-full md:w-auto px-4 py-2 border border-gray-300 rounded-lg focus:ring-1 focus:ring-[#083a6d] focus:border-transparent text-xs font-medium"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M4 6h16M4 12h16M4 18h16"
-              />
-            </svg>
-            Table
-          </button>
+              <option value="All">All Departments</option>
+              {departments.map((dept, index) => (
+                <option key={index} value={dept}>
+                  {dept}
+                </option>
+              ))}
+            </select>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => setViewMode("grid")}
-            aria-label="Card view"
-            className={`flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-              viewMode === "grid"
-                ? "bg-[#083a6d] !text-white shadow-sm"
-                : "text-gray-600 hover:bg-gray-100"
-            }`}
-          >
-            <svg
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+          {/* View Toggle */}
+          <div className="flex items-center rounded-lg border border-gray-300 bg-white p-1 shrink-0 gap-1 px-2">
+            <button
+              type="button"
+              onClick={() => setViewMode('table')}
+              aria-label="Table view"
+              className={`flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
+                viewMode === 'table'
+                  ? 'bg-[#083a6d] !text-white shadow-sm'
+                  : 'text-gray-600 hover:bg-gray-100'
+              }`}
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
-              />
-            </svg>
-            Cards
-          </button>
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M4 6h16M4 12h16M4 18h16"
+                />
+              </svg>
+              Table
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              aria-label="Card view"
+              className={`flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
+                viewMode === 'grid'
+                  ? 'bg-[#083a6d] !text-white shadow-sm'
+                  : 'text-gray-600 hover:bg-gray-100'
+              }`}
+            >
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
+                />
+              </svg>
+              Cards
+            </button>
+          </div>
         </div>
-      </div>
       </div>
 
       {/* Search, Filter & View Toggle */}
-      
 
       {/* ===================== TABLE VIEW (default) ===================== */}
-      {viewMode === "table" && (
+      {viewMode === 'table' && (
         <div className="overflow-auto max-h-[calc(100vh-180px)] rounded-lg border border-gray-200 bg-white shadow-sm">
           <table className="min-w-full text-left text-xs">
             <thead className="sticky top-0 z-10 bg-gray-50 text-xs uppercase tracking-wide text-gray-500 shadow-[0_1px_0_0_rgba(229,231,235,1)]">
@@ -230,13 +208,9 @@ function TodayAllEmployee() {
                 <th className="px-4 py-3 font-semibold">Code</th>
                 <th className="px-4 py-3 font-semibold">Designation</th>
                 <th className="px-4 py-3 font-semibold">Department</th>
-                <th className="px-4 py-3 font-semibold whitespace-nowrap">
-                  Check-In
-                </th>
+                <th className="px-4 py-3 font-semibold whitespace-nowrap">Check-In</th>
                 <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 font-semibold whitespace-nowrap">
-                  Work Mode
-                </th>
+                <th className="px-4 py-3 font-semibold whitespace-nowrap">Work Mode</th>
                 <th className="px-4 py-3 font-semibold">Joined</th>
               </tr>
             </thead>
@@ -265,7 +239,7 @@ function TodayAllEmployee() {
                             <span>
                               {employee.FirstName?.charAt(0) ||
                                 employee.EmployeeName?.charAt(0) ||
-                                "E"}
+                                'E'}
                             </span>
                           )}
                         </div>
@@ -278,10 +252,10 @@ function TodayAllEmployee() {
                       <div className="min-w-0">
                         <p className="truncate font-semibold text-gray-800">
                           {employee.EmployeeName.toUpperCase() ||
-                            `${employee.FirstName || ""} ${employee.LastName || ""}`}
+                            `${employee.FirstName || ''} ${employee.LastName || ''}`}
                         </p>
                         <p className="truncate text-xs text-gray-500">
-                          {employee.Email.toLowerCase() || "N/A"}
+                          {employee.Email.toLowerCase() || 'N/A'}
                         </p>
                       </div>
                     </div>
@@ -291,21 +265,17 @@ function TodayAllEmployee() {
                     {employee.EmployeeCode}
                   </td>
 
-                  <td className="px-4 py-3 text-gray-700">
-                    {employee.DesignationName || "N/A"}
-                  </td>
+                  <td className="px-4 py-3 text-gray-700">{employee.DesignationName || 'N/A'}</td>
 
-                  <td className="px-4 py-3 text-gray-700">
-                    {employee.DepartmentName || "N/A"}
-                  </td>
+                  <td className="px-4 py-3 text-gray-700">{employee.DepartmentName || 'N/A'}</td>
 
                   <td className="px-4 py-3 text-gray-700">
                     {employee.CheckInTime
                       ? new Date(employee.CheckInTime).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
+                          hour: '2-digit',
+                          minute: '2-digit',
                         })
-                      : "—"}
+                      : '—'}
                   </td>
 
                   <td className="px-4 py-3">
@@ -318,21 +288,16 @@ function TodayAllEmployee() {
                     </span>
                   </td>
 
-                  <td className="px-4 py-3 text-gray-700">
-                    {employee.WorkMode || "—"}
-                  </td>
+                  <td className="px-4 py-3 text-gray-700">{employee.WorkMode || '—'}</td>
 
                   <td className="px-4 py-3 text-gray-700 whitespace-nowrap">
                     {employee.JoiningDate
-                      ? new Date(employee.JoiningDate).toLocaleDateString(
-                          "en-US",
-                          {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          }
-                        )
-                      : "N/A"}
+                      ? new Date(employee.JoiningDate).toLocaleDateString('en-US', {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })
+                      : 'N/A'}
                   </td>
                 </tr>
               ))}
@@ -342,7 +307,7 @@ function TodayAllEmployee() {
       )}
 
       {/* ===================== GRID / CARD VIEW ===================== */}
-      {viewMode === "grid" && (
+      {viewMode === 'grid' && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredEmployees?.map((employee) => (
             <div
@@ -366,9 +331,7 @@ function TodayAllEmployee() {
                         />
                       ) : (
                         <span className="text-white text-2xl font-bold">
-                          {employee.FirstName?.charAt(0) ||
-                            employee.EmployeeName?.charAt(0) ||
-                            "E"}
+                          {employee.FirstName?.charAt(0) || employee.EmployeeName?.charAt(0) || 'E'}
                         </span>
                       )}
                     </div>
@@ -381,13 +344,11 @@ function TodayAllEmployee() {
                   <div className="flex-1 min-w-0">
                     <h3 className="text-white font-semibold text-lg truncate">
                       {employee.EmployeeName ||
-                        `${employee.FirstName || ""} ${employee.LastName || ""}`}
+                        `${employee.FirstName || ''} ${employee.LastName || ''}`}
                     </h3>
-                    <p className="text-blue-100 text-sm font-mono">
-                      {employee.EmployeeCode}
-                    </p>
+                    <p className="text-blue-100 text-sm font-mono">{employee.EmployeeCode}</p>
                     <span className="text-xs text-gray-100 truncate block">
-                      {employee.Email || "N/A"}
+                      {employee.Email || 'N/A'}
                     </span>
                   </div>
                 </div>
@@ -431,7 +392,7 @@ function TodayAllEmployee() {
                       />
                     </svg>
                     <span className="text-sm text-gray-700">
-                      {employee.DesignationName || "N/A"}
+                      {employee.DesignationName || 'N/A'}
                     </span>
                   </div>
 
@@ -450,7 +411,7 @@ function TodayAllEmployee() {
                       />
                     </svg>
                     <span className="text-sm text-gray-700">
-                      {employee.DepartmentName || "N/A"}
+                      {employee.DepartmentName || 'N/A'}
                     </span>
                   </div>
 
@@ -471,10 +432,10 @@ function TodayAllEmployee() {
                     <span className="text-sm text-gray-700 whitespace-nowrap">
                       {employee.CheckInTime
                         ? new Date(employee.CheckInTime).toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
+                            hour: '2-digit',
+                            minute: '2-digit',
                           })
-                        : "Not checked in"}
+                        : 'Not checked in'}
                     </span>
                   </div>
 
@@ -493,9 +454,7 @@ function TodayAllEmployee() {
                           d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
                         />
                       </svg>
-                      <span className="text-sm text-gray-700">
-                        {employee.MobileNo}
-                      </span>
+                      <span className="text-sm text-gray-700">{employee.MobileNo}</span>
                     </div>
                   )}
                 </div>
@@ -504,29 +463,26 @@ function TodayAllEmployee() {
                   <div className="flex items-center space-x-2">
                     <span
                       className={`px-2.5 py-1 text-xs font-medium rounded-full ${
-                        employee.EmploymentStatus === "Active"
-                          ? "bg-green-50 text-green-700 border border-green-200"
-                          : employee.EmploymentStatus === "Inactive"
-                            ? "bg-red-50 text-red-700 border border-red-200"
-                            : "bg-gray-50 text-gray-700 border border-gray-200"
+                        employee.EmploymentStatus === 'Active'
+                          ? 'bg-green-50 text-green-700 border border-green-200'
+                          : employee.EmploymentStatus === 'Inactive'
+                            ? 'bg-red-50 text-red-700 border border-red-200'
+                            : 'bg-gray-50 text-gray-700 border border-gray-200'
                       }`}
                     >
-                      {employee.EmploymentStatus || "Active"}
+                      {employee.EmploymentStatus || 'Active'}
                     </span>
                   </div>
                   <div className="text-right">
                     <p className="text-xs text-gray-400">Joined</p>
                     <p className="text-xs font-medium text-gray-600">
                       {employee.JoiningDate
-                        ? new Date(employee.JoiningDate).toLocaleDateString(
-                            "en-US",
-                            {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            }
-                          )
-                        : "N/A"}
+                        ? new Date(employee.JoiningDate).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                          })
+                        : 'N/A'}
                     </p>
                   </div>
                 </div>
@@ -552,64 +508,30 @@ function TodayAllEmployee() {
               d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
             />
           </svg>
-          <h3 className="mt-2 text-sm font-medium text-gray-900">
-            No employees found
-          </h3>
-          <p className="mt-1 text-sm text-gray-500">
-            Try adjusting your search or filter.
-          </p>
+          <h3 className="mt-2 text-sm font-medium text-gray-900">No employees found</h3>
+          <p className="mt-1 text-sm text-gray-500">Try adjusting your search or filter.</p>
         </div>
       )}
 
       {visible && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200 overflow-hidden">
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-7xl h-[90vh] overflow-hidden transform transition-all animate-in slide-in-from-bottom-4 duration-300 flex flex-col">
-            {/* Modal Header - Fixed */}
-            <div className="px-8 py-5 border-b border-gray-200 flex items-center justify-between bg-gradient-to-r from-[#2265a8] to-[#09437c] flex-shrink-0">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center ring-2 ring-white/30 ring-offset-2 ring-offset-[#2265a8]/20">
-                  {selectedEmployee?.ProfileImageBase64 ? (
-                    <img
-                      src={`data:${selectedEmployee?.ProfileImageContentType};base64,${selectedEmployee?.ProfileImageBase64}`}
-                      alt={selectedEmployee?.EmployeeName}
-                      className="w-12 h-12 rounded-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-white text-xl font-bold">
-                      {selectedEmployee?.FirstName?.charAt(0) ||
-                        selectedEmployee?.EmployeeName?.charAt(0) ||
-                        "E"}
-                    </span>
-                  )}
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold text-white">
-                    {selectedEmployee?.EmployeeName ||
-                      selectedEmployee?.FirstName + " " + selectedEmployee?.LastName}
-                  </h3>
-                  <p className="text-blue-100 text-sm">
-                    {selectedEmployee?.EmployeeCode} • {selectedEmployee?.DesignationName}
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setVisible(false)}
-                className="p-2 text-white/80 hover:text-white hover:bg-white/20 rounded-full transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-white/50"
-              >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
-            </div>
-
-            {/* Modal Body - Scrollable if needed */}
-            <div className="flex-1 overflow-y-auto p-6">
-              <EmployeeAttendaceDetailsCalander data={selectedEmployee} />
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm"
+          onClick={() => setVisible(false)}
+        >
+          <div
+            className="bg-white rounded-3xl shadow-2xl w-full max-w-[97vw] 2xl:max-w-[1750px] h-[94vh] overflow-hidden flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex-1 overflow-y-auto ">
+              <EmployeeAttendaceDetailsCalander
+                data={selectedEmployee}
+                // onMonthChange={(d) =>
+                //   setModalMonthYear(
+                //     d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+                //   )
+                // }
+                onClose={() => setVisible(false)}
+              />
             </div>
           </div>
         </div>

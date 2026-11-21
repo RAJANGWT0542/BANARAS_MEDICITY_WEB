@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAllEmployeeDetailsApi } from '../../../Api/hrms';
 import GlobalLoader from '../../components/GlobalLoader';
@@ -15,6 +15,7 @@ function TodayOnLeaveEmployee() {
   const [viewMode, setViewMode] = useState('table'); // "table" | "grid"
   const [visible, setVisible] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
+  const [modalMonthYear, setModalMonthYear] = useState('');
 
   const roleName = user?.RoleName ?? user?.roleName ?? '';
   const roleLower = String(roleName).trim().toLowerCase();
@@ -505,57 +506,24 @@ function TodayOnLeaveEmployee() {
       )}
 
       {visible && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200 overflow-hidden">
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-7xl h-[90vh] overflow-hidden transform transition-all animate-in slide-in-from-bottom-4 duration-300 flex flex-col">
-            {/* Modal Header - Fixed */}
-            <div className="px-8 py-5 border-b border-gray-200 flex items-center justify-between bg-gradient-to-r from-[#2265a8] to-[#09437c] flex-shrink-0">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center ring-2 ring-white/30 ring-offset-2 ring-offset-[#2265a8]/20">
-                  {selectedEmployee?.ProfileImageBase64 ? (
-                    <img
-                      src={`data:${selectedEmployee?.ProfileImageContentType};base64,${selectedEmployee?.ProfileImageBase64}`}
-                      alt={selectedEmployee?.EmployeeName}
-                      className="w-12 h-12 rounded-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-white text-xl font-bold">
-                      {selectedEmployee?.FirstName?.charAt(0) ||
-                        selectedEmployee?.EmployeeName?.charAt(0) ||
-                        'E'}
-                    </span>
-                  )}
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold text-white">
-                    {selectedEmployee?.EmployeeName ||
-                      [selectedEmployee?.FirstName, selectedEmployee?.LastName]
-                        .filter(Boolean)
-                        .join(' ') ||
-                      'Employee'}
-                  </h3>
-                  <p className="text-blue-100 text-sm">
-                    {selectedEmployee?.EmployeeCode} • {selectedEmployee?.DesignationName}
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setVisible(false)}
-                className="p-2 text-white/80 hover:text-white hover:bg-white/20 rounded-full transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-white/50"
-              >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
-            </div>
-
-            {/* Modal Body - Scrollable if needed */}
-            <div className="flex-1 overflow-y-auto p-6">
-              <EmployeeAttendaceDetailsCalander data={selectedEmployee} />
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm"
+          onClick={() => setVisible(false)}
+        >
+          <div
+            className="bg-white rounded-3xl shadow-2xl w-full max-w-[97vw] 2xl:max-w-[1750px] h-[94vh] overflow-hidden flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex-1 overflow-y-auto ">
+              <EmployeeAttendaceDetailsCalander
+                data={selectedEmployee}
+                // onMonthChange={(d) =>
+                //   setModalMonthYear(
+                //     d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+                //   )
+                // }
+                onClose={() => setVisible(false)}
+              />
             </div>
           </div>
         </div>

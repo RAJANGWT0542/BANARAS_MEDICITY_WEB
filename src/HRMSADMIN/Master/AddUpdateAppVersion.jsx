@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getAppVersionApi, createUpdateAppVersionApi } from '../../../Api/hrms';
 import { toast } from 'react-toastify';
 import { formatDateTime } from '../../utils/dateUtils';
-import { Edit } from 'lucide-react';
+import { Edit, AlertCircle } from 'lucide-react';
 
 const PLATFORMS = [
   { key: 'android', label: 'Android', icon: '🤖' },
@@ -132,6 +132,7 @@ function AddUpdateAppVersion() {
       {/* Error */}
       {!loading && error && (
         <div className="text-center py-12 text-sm text-red-600 font-medium">
+          <AlertCircle className="w-8 h-8 text-red-500 mx-auto mb-2" />
           {error}
         </div>
       )}
@@ -142,9 +143,7 @@ function AddUpdateAppVersion() {
           <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center text-2xl mb-3">
             📱
           </div>
-          <p className="text-sm text-slate-500 font-medium">
-            No app version configured
-          </p>
+          <p className="text-sm text-slate-500 font-medium">No app version configured</p>
           <button
             type="button"
             onClick={() => {
@@ -175,9 +174,7 @@ function AddUpdateAppVersion() {
                 {platform === 'android' ? '🤖' : '🍎'}
               </div>
               <div>
-                <p className="text-xs text-white/70 uppercase tracking-wide">
-                  {data.Platform}
-                </p>
+                <p className="text-xs text-white/70 uppercase tracking-wide">{data.Platform}</p>
                 <p className="text-lg font-bold">
                   v{data.VersionName}{' '}
                   <span className="text-xs font-normal text-white/70">
@@ -187,12 +184,8 @@ function AddUpdateAppVersion() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={openEdit}
-              className="p-2 addButton "
-            >
-              <Edit size={16}/>
+            <button type="button" onClick={openEdit} className="p-2 addButton ">
+              <Edit size={16} />
             </button>
           </div>
 
@@ -202,9 +195,7 @@ function AddUpdateAppVersion() {
             <div className="flex flex-wrap gap-2">
               <span
                 className={`text-xs px-2.5 py-1 rounded-full font-semibold ${
-                  data.IsActive
-                    ? 'bg-green-100 text-green-700'
-                    : 'bg-slate-100 text-slate-600'
+                  data.IsActive ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'
                 }`}
               >
                 {data.IsActive ? '● Active' : '○ Inactive'}
@@ -212,9 +203,7 @@ function AddUpdateAppVersion() {
 
               <span
                 className={`text-xs px-2.5 py-1 rounded-full font-semibold ${
-                  data.IsMandatory
-                    ? 'bg-red-100 text-red-700'
-                    : 'bg-slate-100 text-slate-600'
+                  data.IsMandatory ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'
                 }`}
               >
                 {data.IsMandatory ? '⚠ Mandatory' : 'Optional'}
@@ -294,9 +283,7 @@ function AddUpdateAppVersion() {
                   <input
                     type="number"
                     value={form.versionCode}
-                    onChange={(e) =>
-                      setForm({ ...form, versionCode: e.target.value })
-                    }
+                    onChange={(e) => setForm({ ...form, versionCode: e.target.value })}
                     placeholder="e.g. 15"
                     className="w-full inputBox px-2"
                   />
@@ -306,9 +293,7 @@ function AddUpdateAppVersion() {
                   <input
                     type="text"
                     value={form.versionName}
-                    onChange={(e) =>
-                      setForm({ ...form, versionName: e.target.value })
-                    }
+                    onChange={(e) => setForm({ ...form, versionName: e.target.value })}
                     placeholder="e.g. 15.0"
                     className="w-full inputBox px-2"
                   />
@@ -317,12 +302,10 @@ function AddUpdateAppVersion() {
 
               <Field label="Download URL" required>
                 <input
-                readOnly
+                  readOnly
                   type="url"
                   value={form.downloadUrl}
-                  onChange={(e) =>
-                    setForm({ ...form, downloadUrl: e.target.value })
-                  }
+                  onChange={(e) => setForm({ ...form, downloadUrl: e.target.value })}
                   placeholder="https://play.google.com/store/apps/details?id=..."
                   className="w-full inputBox px-2"
                 />
@@ -332,9 +315,7 @@ function AddUpdateAppVersion() {
                 <textarea
                   rows={4}
                   value={form.releaseNotes}
-                  onChange={(e) =>
-                    setForm({ ...form, releaseNotes: e.target.value })
-                  }
+                  onChange={(e) => setForm({ ...form, releaseNotes: e.target.value })}
                   placeholder="What's new in this version..."
                   className="w-full textarea px-2 resize-none"
                 />
@@ -422,4 +403,3 @@ const Toggle = ({ label, hint, checked, onChange }) => (
     </button>
   </label>
 );
-

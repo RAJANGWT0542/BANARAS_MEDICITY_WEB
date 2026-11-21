@@ -7,6 +7,7 @@ import DepartmentSelect from '../../../utils/DepartmentSelect';
 import BranchSelect from '../../../utils/BranchSelect';
 import EmployeeSelect from '../../../utils/EmployeeSelect';
 import { getAllRoles, getDepartmentByEmployeeIdApi } from '../../../../Api/hrms';
+import { useNavigate } from 'react-router-dom';
 
 const getCurrentMonthDates = () => {
   const now = new Date();
@@ -92,10 +93,10 @@ function EmployeeSalaryFilter({ onFilter, onReset, isLoading }) {
         const list = Array.isArray(res?.data)
           ? res.data
           : Array.isArray(res?.data?.departments)
-          ? res.data.departments
-          : Array.isArray(res)
-          ? res
-          : [];
+            ? res.data.departments
+            : Array.isArray(res)
+              ? res
+              : [];
         setTopNavDepartments(list);
       })
       .catch((err) => {
@@ -114,9 +115,10 @@ function EmployeeSalaryFilter({ onFilter, onReset, isLoading }) {
   const [roles, setRoles] = useState([]);
   const [loadingRoles, setLoadingRoles] = useState(false);
 
-  const initialBranchIds =
-    selectedBranchIds || (branchId != null ? String(branchId) : '');
+  const initialBranchIds = selectedBranchIds || (branchId != null ? String(branchId) : '');
   const initialDepartmentIds = selectedDepartmentIds || '';
+
+  const navigate = useNavigate();
 
   const [filters, setFilters] = useState({
     FromDate: authFromDate || defaultDates.FromDate,
@@ -283,8 +285,7 @@ function EmployeeSalaryFilter({ onFilter, onReset, isLoading }) {
   };
 
   const handleReset = () => {
-    const resetBranchIds =
-      selectedBranchIds || (branchId != null ? String(branchId) : '');
+    const resetBranchIds = selectedBranchIds || (branchId != null ? String(branchId) : '');
     const resetDeptIds = selectedDepartmentIds || '';
 
     const resetState = {
@@ -309,55 +310,71 @@ function EmployeeSalaryFilter({ onFilter, onReset, isLoading }) {
   const labelClass = 'text-sm font-medium text-gray-700';
 
   return (
-    <div className="w-full bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 mb-6">
-      <form onSubmit={handleSubmit}>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
-          {/* Date Range Picker (FromDate & ToDate) */}
-          <div className="flex flex-col gap-1">
-            <label className={labelClass}>
-              Date Range <span className="text-xs text-gray-400 font-normal">(From - To)</span>
-            </label>
-            <DateRangePicker
-              fromDate={filters.FromDate}
-              toDate={filters.ToDate}
-              onDateChange={handleDateChange}
-            />
-          </div>
+    <>
+      <button
+        type="button"
+        onClick={() => navigate(-1)}
+        className="p-1.5 rounded-lg border mb-1 border-gray-200 bg-white text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition flex items-center justify-center shadow-sm cursor-pointer"
+        title="Go back"
+      >
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            d="M10 19l-7-7m0 0l7-7m-7 7h18"
+          />
+        </svg>
+      </button>
+      <div className="w-full bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 mb-6">
+        <form onSubmit={handleSubmit}>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
+            {/* Date Range Picker (FromDate & ToDate) */}
+            <div className="flex flex-col gap-1">
+              <label className={labelClass}>
+                Date Range <span className="text-xs text-gray-400 font-normal">(From - To)</span>
+              </label>
+              <DateRangePicker
+                fromDate={filters.FromDate}
+                toDate={filters.ToDate}
+                onDateChange={handleDateChange}
+              />
+            </div>
 
-          {/* Reusable Branch Select */}
-          <div className="flex flex-col gap-1">
-            <label className={labelClass}>
-              Branch{' '}
-              <span className="text-xs text-gray-400 font-normal">(auto-selects if single)</span>
-            </label>
-            <BranchSelect
-              isMulti={true}
-              value={filters.BranchIds}
-              companyId={companyId}
-              autoSelectSingle={true}
-              onChange={handleBranchChange}
-            />
-          </div>
+            {/* Reusable Branch Select */}
+            {/* <div className="flex flex-col gap-1">
+              <label className={labelClass}>
+                Branch{' '}
+                <span className="text-xs text-gray-400 font-normal">(auto-selects if single)</span>
+              </label>
+              <BranchSelect
+                isMulti={true}
+                value={filters.BranchIds}
+                companyId={companyId}
+                autoSelectSingle={true}
+                onChange={handleBranchChange}
+              />
+            </div> */}
 
-          {/* Reusable Department Multi-Select */}
-          <div className="flex flex-col gap-1">
-            <label className={labelClass}>
-              Departments <span className="text-xs text-gray-400 font-normal"></span>
-            </label>
-            <DepartmentSelect
-              isMulti={true}
-              departments={topNavDepartments}
-              branchId={filters.BranchIds}
-              companyId={companyId}
-              value={filters.DepartmentIds}
-              placeholder="Select department(s)..."
-              autoSelectAll={false}
-              onChange={handleDepartmentChange}
-            />
-          </div>
+            {/* Reusable Department Multi-Select */}
+            {/* <div className="flex flex-col gap-1">
+              <label className={labelClass}>
+                Departments <span className="text-xs text-gray-400 font-normal"></span>
+              </label>
+              <DepartmentSelect
+                isMulti={true}
+                departments={topNavDepartments}
+                branchId={filters.BranchIds}
+                companyId={companyId}
+                value={filters.DepartmentIds}
+                placeholder="Select department(s)..."
+                autoSelectAll={false}
+                onChange={handleDepartmentChange}
+              />
+            </div> */}
 
-          {/* Role Name Select */}
-          {/* <div className="flex flex-col gap-1">
+            {/* Role Name Select */}
+            {/* <div className="flex flex-col gap-1">
             <label className={labelClass}>
               Role <span className="text-xs text-gray-400 font-normal">(select)</span>
             </label>
@@ -380,82 +397,84 @@ function EmployeeSalaryFilter({ onFilter, onReset, isLoading }) {
             </select>
           </div> */}
 
-          {/* Reusable Employee Select (React Select + Dedicated Browser Dialog) */}
-          <div className="flex flex-col gap-1 md:col-span-1">
-            <label className={labelClass}>
-              Employee <span className="text-xs text-gray-400 font-normal">(search & select)</span>
-            </label>
-            <EmployeeSelect
-              branchIds={filters.BranchIds}
-              departmentIds={filters.DepartmentIds}
-              roleName={getSanitizedRoleName(filters.RoleName)}
-              value={filters.EmployeeId}
-              onChange={handleEmployeeChange}
-              showModalPicker={true}
-              placeholder="Search employee by name, code, or click icon..."
-            />
+            {/* Reusable Employee Select (React Select + Dedicated Browser Dialog) */}
+            {/* <div className="flex flex-col gap-1 md:col-span-1">
+              <label className={labelClass}>
+                Employee{' '}
+                <span className="text-xs text-gray-400 font-normal">(search & select)</span>
+              </label>
+              <EmployeeSelect
+                branchIds={filters.BranchIds}
+                departmentIds={filters.DepartmentIds}
+                roleName={getSanitizedRoleName(filters.RoleName)}
+                value={filters.EmployeeId}
+                onChange={handleEmployeeChange}
+                showModalPicker={true}
+                placeholder="Search employee by name, code, or click icon..."
+              />
+            </div> */}
+
+            {/* First Name (Text Search) */}
+            {/* <div className="flex flex-col gap-1 md:col-span-2">
+              <label className={labelClass}>
+                First Name <span className="text-xs text-gray-400 font-normal">(search text)</span>
+              </label>
+              <input
+                type="text"
+                name="FirstName"
+                value={filters.FirstName || ''}
+                onChange={handleChange}
+                placeholder="e.g. Rajan"
+                className={inputClass}
+              />
+            </div> */}
           </div>
 
-          {/* First Name (Text Search) */}
-          <div className="flex flex-col gap-1 md:col-span-2">
-            <label className={labelClass}>
-              First Name <span className="text-xs text-gray-400 font-normal">(search text)</span>
-            </label>
-            <input
-              type="text"
-              name="FirstName"
-              value={filters.FirstName || ''}
-              onChange={handleChange}
-              placeholder="e.g. Rajan"
-              className={inputClass}
-            />
+          {/* Action Buttons */}
+          <div className="flex items-center justify-end gap-3 border-t border-gray-100 pt-4">
+            <button
+              type="button"
+              onClick={handleRefreshApp}
+              disabled={isRefreshing}
+              className="px-3 py-2 addButton flex items-center gap-2 disabled:opacity-50"
+              title="Refresh App"
+            >
+              <RotateCw size={15} className={isRefreshing ? 'animate-spin' : ''} />
+              <span>{isRefreshing ? 'Refreshing…' : 'Refresh'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleReset}
+              disabled={isLoading}
+              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-200 disabled:opacity-50"
+            >
+              Reset
+            </button>
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="px-4 py-2 addButton flex items-center gap-2"
+            >
+              {isLoading ? 'Applying...' : 'Apply Filters'}
+            </button>
           </div>
-        </div>
+        </form>
 
-        {/* Action Buttons */}
-        <div className="flex items-center justify-end gap-3 border-t border-gray-100 pt-4">
-          <button
-            type="button"
-            onClick={handleRefreshApp}
-            disabled={isRefreshing}
-            className="px-3 py-2 addButton flex items-center gap-2 disabled:opacity-50"
-            title="Refresh App"
-          >
-            <RotateCw size={15} className={isRefreshing ? 'animate-spin' : ''} />
-            <span>{isRefreshing ? 'Refreshing…' : 'Refresh'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleReset}
-            disabled={isLoading}
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-200 disabled:opacity-50"
-          >
-            Reset
-          </button>
-
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="px-4 py-2 addButton flex items-center gap-2"
-          >
-            {isLoading ? 'Applying...' : 'Apply Filters'}
-          </button>
-        </div>
-      </form>
-
-      {/* Salary Slip Table Component */}
-      <EmployeeSalarySlip
-        fromDate={appliedFilters.FromDate}
-        toDate={appliedFilters.ToDate}
-        companyId={appliedFilters.CompanyId}
-        branchIds={appliedFilters.BranchIds}
-        roleName={getSanitizedRoleName(appliedFilters.RoleName)}
-        firstName={appliedFilters.FirstName || null}
-        departmentIds={appliedFilters.DepartmentIds || null}
-        employeeId={appliedFilters.EmployeeId || null}
-      />
-    </div>
+        {/* Salary Slip Table Component */}
+        <EmployeeSalarySlip
+          fromDate={appliedFilters.FromDate}
+          toDate={appliedFilters.ToDate}
+          companyId={appliedFilters.CompanyId}
+          branchIds={appliedFilters.BranchIds}
+          roleName={getSanitizedRoleName(appliedFilters.RoleName)}
+          firstName={appliedFilters.FirstName || null}
+          departmentIds={appliedFilters.DepartmentIds || null}
+          employeeId={appliedFilters.EmployeeId || null}
+        />
+      </div>
+    </>
   );
 }
 

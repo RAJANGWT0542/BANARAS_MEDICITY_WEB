@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import Select, { components } from 'react-select';
 import { useAuth } from '../../hook/AuthContext';
 import { allDepartments, getDepartmentByEmployeeIdApi } from '../../Api/hrms';
@@ -156,11 +156,15 @@ const DepartmentSelect = ({
   placeholder = 'Select Department(s)...',
   disabled = false,
   className = '',
+  menuPortalZIndex = 9999999,
 }) => {
-  const { user } = useAuth();
+  const { user, selectedBranchIds } = useAuth();
   const companyId = propCompanyId || user?.CompanyId;
-  // If branchId is explicitly passed, respect it and do not fallback
-  const branchId = propBranchId !== undefined ? propBranchId : user?.BranchId;
+  // If branchId is explicitly passed, respect it and fallback to user?.BranchId or user?.branchId or selectedBranchIds
+  const branchId =
+    propBranchId !== undefined && propBranchId !== null && propBranchId !== ''
+      ? propBranchId
+      : user?.BranchId || user?.branchId || selectedBranchIds || '';
   const roleName = propRoleName || user?.RoleName;
   const isSuperAdmin = String(roleName || '').trim().toLowerCase() === 'super admin';
 
@@ -447,17 +451,21 @@ const DepartmentSelect = ({
           color: '#042e41',
         },
       }),
-      menuPortal: (base) => ({ ...base, zIndex: 99999 }),
+      menuPortal: (base) => ({
+        ...base,
+        zIndex: menuPortalZIndex,
+        pointerEvents: 'auto',
+      }),
       menu: (base) => ({
         ...base,
         borderRadius: '0.5rem',
         boxShadow:
           '0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.05)',
         border: '1px solid #e5e7eb',
-        zIndex: 99999,
+        zIndex: menuPortalZIndex,
       }),
     }),
-    [disabled, branchId]
+    [disabled, branchId, menuPortalZIndex]
   );
 
   return (
@@ -469,17 +477,21 @@ const DepartmentSelect = ({
         onChange={handleChange}
         isClearable={isClearable}
         isSearchable={isSearchable}
-        isDisabled={disabled || !branchId || loading}
+        isDisabled={
+          disabled ||
+          (!branchId && propDepartments === undefined && !user?.EmployeeId && !companyId) ||
+          loading
+        }
         isLoading={loading}
         placeholder={
-          !branchId
+          !branchId && propDepartments === undefined && !user?.EmployeeId && !companyId
             ? 'Select branch first...'
             : loading
             ? 'Loading departments...'
             : placeholder
         }
         noOptionsMessage={() =>
-          !branchId
+          !branchId && propDepartments === undefined && !user?.EmployeeId && !companyId
             ? 'Please select a branch first'
             : loading
             ? 'Loading...'
@@ -499,6 +511,8 @@ const DepartmentSelect = ({
           isMulti,
         }}
         menuPortalTarget={typeof document !== 'undefined' ? document.body : null}
+        menuPosition="fixed"
+        menuPlacement="auto"
         closeMenuOnSelect={!isMulti}
         hideSelectedOptions={false}
       />

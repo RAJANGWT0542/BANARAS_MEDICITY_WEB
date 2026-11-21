@@ -1189,7 +1189,7 @@ const AddEmployee = () => {
           icon={<FiBriefcase size={18} />}
           placeholder="Enter PF number"
           value={formData.pfNo}
-           className="w-full inputBox py-1 px-2"
+          className="w-full inputBox py-1 px-2"
           onChange={(e) => handleInputChange('pfNo', e.target.value)}
         />
         <FormField
@@ -1197,7 +1197,7 @@ const AddEmployee = () => {
           icon={<FiShield size={18} />}
           placeholder="Enter ESIC number"
           value={formData.esicNo}
-           className="w-full inputBox py-1 px-2" 
+          className="w-full inputBox py-1 px-2"
           onChange={(e) => handleInputChange('esicNo', e.target.value)}
         />
       </div>
@@ -1300,12 +1300,21 @@ const AddEmployee = () => {
         {/* Header */}
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-3">
-            {/* <button
+            <button
+              type="button"
               onClick={() => navigate(-1)}
-              className="p-2 hover:bg-gray-200 rounded-lg transition"
+              className="p-1.5 rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition flex items-center justify-center shadow-sm cursor-pointer"
+              title="Go back"
             >
-              <FiChevronLeft size={20} />
-            </button> */}
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M10 19l-7-7m0 0l7-7m-7 7h18"
+                />
+              </svg>
+            </button>
             <h1 className="text-lg font-bold text-gray-800">Add Employee</h1>
           </div>
           <div className="text-sm text-gray-500">Step {Math.min(currentStep + 1, 5)} of 5</div>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Syringe } from 'lucide-react';
+import { Syringe, User } from 'lucide-react';
 import { formatDate } from '../../utils/dateUtils';
 import { getEmployeeDeatilsByEmployeeId } from '../../../Api/hrms';
 import logo from '../../assets/logotrsp.png';
@@ -8,6 +8,7 @@ import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import Modal from '../../components/Modal';
 import UpdateEmployee from '../Employee/UpdateEmployee';
+import EmployeeAttendaceDetailsCalander from '../Dashboard/EmployeeAttendaceDetailsCalander';
 
 /* ============================================================
    SMALL BUILDING BLOCKS
@@ -17,9 +18,7 @@ const DetailItem = ({ icon, label, value, iconClass = 'text-[#042e41]' }) => (
     <span className={`mt-0.5 shrink-0 text-sm font-semibold ${iconClass}`}>{icon}</span>
     <div className="min-w-0">
       {label && <p className="text-[10px] leading-tight text-slate-500">{label}</p>}
-      <p className="break-words text-xs font-medium leading-4 text-slate-800">
-        {value || '—'}
-      </p>
+      <p className="break-words text-xs font-medium leading-4 text-slate-800">{value || '—'}</p>
     </div>
   </div>
 );
@@ -56,11 +55,7 @@ const VaccinationBadge = ({ vaccine, index = 0 }) => {
       `}
       title={description || name}
     >
-      <Syringe
-        className={`h-3 w-3 shrink-0 ${
-          isActive ? 'text-emerald-600' : 'text-slate-400'
-        }`}
-      />
+      <Syringe className={`h-3 w-3 shrink-0 ${isActive ? 'text-emerald-600' : 'text-slate-400'}`} />
       <span className="truncate max-w-[110px]">{name}</span>
     </motion.div>
   );
@@ -127,7 +122,8 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
   const [vaccinations, setVaccinations] = useState([]);
   const [downloading, setDownloading] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-
+  const [visible, setVisible] = useState(false);
+  const [selectedEmployee, setSelectedEmployee] = useState(null);
   const idCardRef = useRef(null);
 
   const fetchEmployeeDetails = async () => {
@@ -268,11 +264,22 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
         <div className="absolute right-3 top-3 z-10 flex items-center gap-2">
           <button
             type="button"
+            // onClick={() => console.log('attendance', profileEmployee)}
+            onClick={() => {
+              setVisible(true);
+              setSelectedEmployee(rawEmployee);
+            }}
+            className="flex h-8 items-center gap-1.5 rounded-md addButton px-2"
+          >
+            <User size={14} /> Attendance
+          </button>
+          <button
+            type="button"
             onClick={() => {
               setIsEditModalOpen(true);
               if (typeof onEdit === 'function') onEdit();
             }}
-            className="flex h-8 items-center gap-1.5 rounded-md bg-[#042e41] px-3 text-[11px] font-semibold text-white transition hover:bg-[#063c53] cursor-pointer"
+            className="flex h-8 items-center gap-1.5 addButton px-2"
           >
             ✎ Edit Profile
           </button>
@@ -641,8 +648,7 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
                 <span
                   style={{
                     color: color || '#1e293b',
-                    fontSize:
-                      label === 'Email' ? '7.5px' : label === 'Branch' ? '8px' : '9px',
+                    fontSize: label === 'Email' ? '7.5px' : label === 'Branch' ? '8px' : '9px',
                     lineHeight: label === 'Email' ? '10px' : '13px',
                     fontWeight: '700',
                     maxWidth: '225px',
@@ -766,6 +772,32 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
           }}
         />
       </Modal>
+      {visible && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm"
+          onClick={() => setVisible(false)}
+        >
+          <div
+            className="bg-white rounded-3xl shadow-2xl w-full max-w-[97vw] 2xl:max-w-[1750px] h-[94vh] overflow-hidden flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto ">
+              <EmployeeAttendaceDetailsCalander
+                data={selectedEmployee}
+                // onMonthChange={(d) =>
+                //   setModalMonthYear(
+                //     d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+                //   )
+                // }
+                onClose={() => setVisible(false)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Plus,
   SlidersHorizontal,
@@ -13,37 +13,37 @@ import {
   CheckSquare,
   Square,
   Layers,
-} from "lucide-react";
-import { toast } from "react-toastify";
-import html2canvas from "html2canvas-pro";
-import jsPDF from "jspdf";
+} from 'lucide-react';
+import { toast } from 'react-toastify';
+import html2canvas from 'html2canvas-pro';
+import jsPDF from 'jspdf';
 
-import RosterHeader from "./RosterHeader";
-import RosterTable from "./RosterTable";
-import RosterFooter from "./RosterFooter";
-import VerifyMasterPasswordModal from "./VerifyMasterPasswordModal";
-import UpdateRosterShiftModal from "./UpdateRosterShiftModal";
-import { useAuth } from "../../../../hook/AuthContext";
-import { getDutyRosterByFiltersApi, getAllShifts } from "../../../../Api/hrms";
-import { downloadDutyRosterExcel } from "./rosterExcel";
+import RosterHeader from './RosterHeader';
+import RosterTable from './RosterTable';
+import RosterFooter from './RosterFooter';
+import VerifyMasterPasswordModal from './VerifyMasterPasswordModal';
+import UpdateRosterShiftModal from './UpdateRosterShiftModal';
+import { useAuth } from '../../../../hook/AuthContext';
+import { getDutyRosterByFiltersApi, getAllShifts } from '../../../../Api/hrms';
+import { downloadDutyRosterExcel } from './rosterExcel';
 
 const formatShiftTime = (timeStr) => {
-  if (!timeStr) return "";
-  const parts = String(timeStr).trim().split(":");
+  if (!timeStr) return '';
+  const parts = String(timeStr).trim().split(':');
   if (parts.length < 2) return timeStr;
 
   let hours = parseInt(parts[0], 10);
   const mins = parts[1];
   if (isNaN(hours)) return timeStr;
 
-  const ampm = hours >= 12 ? "PM" : "AM";
+  const ampm = hours >= 12 ? 'PM' : 'AM';
   hours = hours % 12 || 12;
-  return `${String(hours).padStart(2, "0")}:${mins} ${ampm}`;
+  return `${String(hours).padStart(2, '0')}:${mins} ${ampm}`;
 };
 
 const parseYearMonth = (dateStr, fallbackYear, fallbackMonth) => {
   if (dateStr) {
-    const parts = String(dateStr).split("T")[0].split("-");
+    const parts = String(dateStr).split('T')[0].split('-');
     if (parts.length >= 2) {
       const y = parseInt(parts[0], 10);
       const m = parseInt(parts[1], 10);
@@ -57,45 +57,31 @@ const parseYearMonth = (dateStr, fallbackYear, fallbackMonth) => {
 
 const recordMatchesShift = (record, selectedShift) => {
   if (!selectedShift) return true;
-  if (!record || typeof record !== "object") return false;
+  if (!record || typeof record !== 'object') return false;
 
-  const targetShiftId = String(
-    selectedShift.ShiftId ?? selectedShift.shiftId ?? ""
-  ).trim();
+  const targetShiftId = String(selectedShift.ShiftId ?? selectedShift.shiftId ?? '').trim();
   const recordShiftId = record.ShiftId ?? record.shiftId;
-  if (
-    recordShiftId != null &&
-    String(recordShiftId).trim() !== "" &&
-    targetShiftId !== ""
-  ) {
+  if (recordShiftId != null && String(recordShiftId).trim() !== '' && targetShiftId !== '') {
     return String(recordShiftId).trim() === targetShiftId;
   }
 
-  const targetCode = String(
-    selectedShift.ShiftCode ?? selectedShift.shiftCode ?? ""
-  )
+  const targetCode = String(selectedShift.ShiftCode ?? selectedShift.shiftCode ?? '')
     .trim()
     .toUpperCase();
-  const targetName = String(
-    selectedShift.ShiftName ?? selectedShift.shiftName ?? ""
-  )
+  const targetName = String(selectedShift.ShiftName ?? selectedShift.shiftName ?? '')
     .trim()
     .toLowerCase();
-  const recordCode = String(record.ShiftCode ?? record.shiftCode ?? "")
+  const recordCode = String(record.ShiftCode ?? record.shiftCode ?? '')
     .trim()
     .toUpperCase();
-  const recordName = String(record.ShiftName ?? record.shiftName ?? "")
+  const recordName = String(record.ShiftName ?? record.shiftName ?? '')
     .trim()
     .toLowerCase();
 
   if (targetCode && recordCode && recordCode === targetCode) {
     return true;
   }
-  if (
-    targetName &&
-    recordName &&
-    (recordName === targetName || recordName.includes(targetName))
-  ) {
+  if (targetName && recordName && (recordName === targetName || recordName.includes(targetName))) {
     return true;
   }
   return false;
@@ -106,18 +92,16 @@ const filterEmployeesByShift = (employeeList, selectedShift) => {
   if (employeeList.length === 0) return [];
 
   const isPreGrouped =
-    employeeList[0]["1"] !== undefined ||
-    employeeList[0]["Day1"] !== undefined ||
+    employeeList[0]['1'] !== undefined ||
+    employeeList[0]['Day1'] !== undefined ||
     Boolean(employeeList[0]?.dutyRecords);
 
   if (!isPreGrouped) {
-    return employeeList.filter((record) =>
-      recordMatchesShift(record, selectedShift)
-    );
+    return employeeList.filter((record) => recordMatchesShift(record, selectedShift));
   }
 
   return employeeList.reduce((acc, emp) => {
-    if (emp?.dutyRecords && typeof emp.dutyRecords === "object") {
+    if (emp?.dutyRecords && typeof emp.dutyRecords === 'object') {
       const filteredDutyRecords = {};
       let hasMatch = false;
 
@@ -136,8 +120,8 @@ const filterEmployeesByShift = (employeeList, selectedShift) => {
         const dayPrefixed = `Day${d}`;
         const rec = emp.dutyRecords[dayKey] || emp.dutyRecords[dayPrefixed];
         if (!rec || !recordMatchesShift(rec, selectedShift)) {
-          if (dayKey in updatedEmp) updatedEmp[dayKey] = "";
-          if (dayPrefixed in updatedEmp) updatedEmp[dayPrefixed] = "";
+          if (dayKey in updatedEmp) updatedEmp[dayKey] = '';
+          if (dayPrefixed in updatedEmp) updatedEmp[dayPrefixed] = '';
         }
       }
       acc.push(updatedEmp);
@@ -153,7 +137,7 @@ const filterEmployeesByShift = (employeeList, selectedShift) => {
 
 const getEmployeeKey = (rec) => {
   const key = rec?.EmployeeId ?? rec?.EmployeeCode;
-  return key != null ? String(key).trim() : "";
+  return key != null ? String(key).trim() : '';
 };
 
 const buildEmployeeRosterMap = (employeeList) => {
@@ -169,9 +153,9 @@ const buildEmployeeRosterMap = (employeeList) => {
         key: empKey,
         EmployeeId: rec?.EmployeeId,
         EmployeeCode: rec?.EmployeeCode,
-        EmployeeName: rec?.EmployeeName || rec?.FullName || "",
-        DesignationName: rec?.DesignationName || rec?.Designation || "",
-        DepartmentName: rec?.DepartmentName || "",
+        EmployeeName: rec?.EmployeeName || rec?.FullName || '',
+        DesignationName: rec?.DesignationName || rec?.Designation || '',
+        DepartmentName: rec?.DepartmentName || '',
         records: [],
       });
     }
@@ -184,7 +168,7 @@ const buildEmployeeRosterMap = (employeeList) => {
       entry.DesignationName = rec?.DesignationName || rec?.Designation;
     }
 
-    if (rec?.dutyRecords && typeof rec.dutyRecords === "object") {
+    if (rec?.dutyRecords && typeof rec.dutyRecords === 'object') {
       Object.values(rec.dutyRecords).forEach((dRec) => {
         if (dRec) entry.records.push(dRec);
       });
@@ -214,19 +198,20 @@ const DutyRoaster = () => {
     setIsDownloading: setIsDownloadingContext,
     hospitalName,
   } = useAuth();
+  const navigate = useNavigate();
 
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const [downloading, setDownloading] = useState(false);
   const [shifts, setShifts] = useState([]);
   const [loadingShifts, setLoadingShifts] = useState(false);
-  const [selectedShiftId, setSelectedShiftId] = useState("");
+  const [selectedShiftId, setSelectedShiftId] = useState('');
   const [shiftDropdownOpen, setShiftDropdownOpen] = useState(false);
   const [bulkMode, setBulkMode] = useState(false);
   const [selectedEmployeeKeys, setSelectedEmployeeKeys] = useState([]);
-  const [bulkSearchInput, setBulkSearchInput] = useState("");
-  const [bulkSearchQuery, setBulkSearchQuery] = useState("");
+  const [bulkSearchInput, setBulkSearchInput] = useState('');
+  const [bulkSearchQuery, setBulkSearchQuery] = useState('');
   const [bulkPasswordModalOpen, setBulkPasswordModalOpen] = useState(false);
   const [bulkShiftModalOpen, setBulkShiftModalOpen] = useState(false);
 
@@ -235,38 +220,42 @@ const DutyRoaster = () => {
   const companyId = user?.CompanyId || 6;
   const branchId = user?.BranchId || 2;
 
-  const fromDate = authFromDate || "2026-11-01";
-  const toDate = authToDate || "2026-11-05";
+  const fromDate = authFromDate || '2026-11-01';
+  const toDate = authToDate || '2026-11-05';
 
   const [filterFromDate, setFilterFromDate] = useState(fromDate);
   const [filterToDate, setFilterToDate] = useState(toDate);
-  const [dateRangeError, setDateRangeError] = useState("");
+  const [dateRangeError, setDateRangeError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth',
+    });
+  }, []);
 
   // Close shift dropdown on outside click or Escape
   useEffect(() => {
     if (!shiftDropdownOpen) return;
 
     const handleClickOutside = (event) => {
-      if (
-        shiftDropdownRef.current &&
-        !shiftDropdownRef.current.contains(event.target)
-      ) {
+      if (shiftDropdownRef.current && !shiftDropdownRef.current.contains(event.target)) {
         setShiftDropdownOpen(false);
       }
     };
 
     const handleKeyDown = (event) => {
-      if (event.key === "Escape") {
+      if (event.key === 'Escape') {
         setShiftDropdownOpen(false);
       }
     };
 
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [shiftDropdownOpen]);
 
@@ -280,13 +269,13 @@ const DutyRoaster = () => {
         const list = Array.isArray(response)
           ? response
           : Array.isArray(response?.data)
-          ? response.data
-          : [];
+            ? response.data
+            : [];
         if (isMounted) {
           setShifts(list);
         }
       } catch (err) {
-        console.error("Failed to fetch shifts:", err);
+        console.error('Failed to fetch shifts:', err);
         if (isMounted) {
           setShifts([]);
         }
@@ -304,10 +293,7 @@ const DutyRoaster = () => {
   }, []);
 
   const selectedShift = useMemo(
-    () =>
-      shifts.find(
-        (s) => String(s.ShiftId ?? s.shiftId) === String(selectedShiftId)
-      ) || null,
+    () => shifts.find((s) => String(s.ShiftId ?? s.shiftId) === String(selectedShiftId)) || null,
     [shifts, selectedShiftId]
   );
 
@@ -321,17 +307,26 @@ const DutyRoaster = () => {
   const roleName = user?.RoleName || user?.roleName;
   const isAdmin = roleName?.trim().toLowerCase() === 'admin';
   const departmentId =
-    selectedDepartment?.DepartmentId ||
-    (isAdmin ? (user?.DepartmentId || 12) : 12);
+    selectedDepartment?.DepartmentId || (isAdmin ? user?.DepartmentId || 12 : 12);
 
-  console.log("all department ", selectedDepartment);
+  console.log('all department ', selectedDepartment);
 
   const MONTH_NAMES = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December"
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ];
-  const monthName = MONTH_NAMES[(Number(activeMonth) || 11) - 1] || "November";
-  const locationName = user?.BranchName || user?.LocationName || user?.Location || "Head Office";
+  const monthName = MONTH_NAMES[(Number(activeMonth) || 11) - 1] || 'November';
+  const locationName = user?.BranchName || user?.LocationName || user?.Location || 'Head Office';
 
   const updateDownloadingState = useCallback(
     (val) => {
@@ -353,21 +348,19 @@ const DutyRoaster = () => {
     const loadDutyRoster = async () => {
       try {
         setLoading(true);
-        setError("");
+        setError('');
         const response = await getDutyRosterByFiltersApi({
           CompanyId: companyId,
           BranchIds: branchId,
           DepartmentIds: departmentId,
           FromDate: fromDate,
           ToDate: toDate,
-          ...(selectedShiftId
-            ? { ShiftId: Number(selectedShiftId) || selectedShiftId }
-            : {}),
+          ...(selectedShiftId ? { ShiftId: Number(selectedShiftId) || selectedShiftId } : {}),
         });
 
         if (!isMounted) return;
 
-        console.log("FULL DUTY ROSTER RESPONSE:", response);
+        console.log('FULL DUTY ROSTER RESPONSE:', response);
 
         // ---- Normalize the response into a plain array ----
         let employeeList = [];
@@ -384,25 +377,19 @@ const DutyRoaster = () => {
 
         // Optionally check API-level failure
         if (response?.status === 0) {
-          setError(response?.message || "Failed to load duty roster.");
+          setError(response?.message || 'Failed to load duty roster.');
           setEmployees([]);
           return;
         }
 
-        console.log("EMPLOYEE RECORDS:", employeeList);
-        console.log("TOTAL EMPLOYEES:", employeeList.length);
+        console.log('EMPLOYEE RECORDS:', employeeList);
+        console.log('TOTAL EMPLOYEES:', employeeList.length);
 
         setEmployees(employeeList);
       } catch (err) {
         if (!isMounted) return;
-        console.error(
-          "Failed to fetch duty roster:",
-          err?.response?.data || err?.message
-        );
-        setError(
-          err?.response?.data?.message ||
-            "Unable to load duty roster. Please try again."
-        );
+        console.error('Failed to fetch duty roster:', err?.response?.data || err?.message);
+        setError(err?.response?.data?.message || 'Unable to load duty roster. Please try again.');
         setEmployees([]);
       } finally {
         if (isMounted) {
@@ -424,18 +411,14 @@ const DutyRoaster = () => {
 
   const syncAuthDates = useCallback(
     (nextFrom, nextTo) => {
-      if (typeof setDateRange === "function") {
+      if (typeof setDateRange === 'function') {
         setDateRange({ fromDate: nextFrom, toDate: nextTo });
       }
-      const { year, month } = parseYearMonth(
-        nextFrom,
-        attendanceYear,
-        attendanceMonth
-      );
-      if (typeof setAttendanceMonth === "function") {
+      const { year, month } = parseYearMonth(nextFrom, attendanceYear, attendanceMonth);
+      if (typeof setAttendanceMonth === 'function') {
         setAttendanceMonth(month);
       }
-      if (typeof setAttendanceYear === "function") {
+      if (typeof setAttendanceYear === 'function') {
         setAttendanceYear(year);
       }
     },
@@ -444,14 +427,14 @@ const DutyRoaster = () => {
 
   const applyFilterWithParams = (nextShiftId, nextFrom, nextTo) => {
     if (!nextFrom || !nextTo) {
-      setDateRangeError("Select both dates");
+      setDateRangeError('Select both dates');
       return;
     }
     if (nextFrom > nextTo) {
-      setDateRangeError("From Date must be <= To Date");
+      setDateRangeError('From Date must be <= To Date');
       return;
     }
-    setDateRangeError("");
+    setDateRangeError('');
 
     const shiftChanged = String(nextShiftId) !== String(selectedShiftId);
     const datesChanged = nextFrom !== fromDate || nextTo !== toDate;
@@ -473,33 +456,25 @@ const DutyRoaster = () => {
     if (nextOpen) {
       setFilterFromDate(fromDate);
       setFilterToDate(toDate);
-      setDateRangeError("");
+      setDateRangeError('');
     }
     setShiftDropdownOpen(nextOpen);
   };
 
   const handleSelectShift = (shiftIdValue) => {
-    applyFilterWithParams(
-      shiftIdValue,
-      filterFromDate || fromDate,
-      filterToDate || toDate
-    );
+    applyFilterWithParams(shiftIdValue, filterFromDate || fromDate, filterToDate || toDate);
   };
 
   const handleApplyFilter = () => {
-    applyFilterWithParams(
-      selectedShiftId,
-      filterFromDate || fromDate,
-      filterToDate || toDate
-    );
+    applyFilterWithParams(selectedShiftId, filterFromDate || fromDate, filterToDate || toDate);
   };
 
   const handleClearShiftFilter = () => {
-    setDateRangeError("");
+    setDateRangeError('');
     setFilterFromDate(fromDate);
     setFilterToDate(toDate);
-    if (selectedShiftId !== "") {
-      setSelectedShiftId("");
+    if (selectedShiftId !== '') {
+      setSelectedShiftId('');
     }
     setShiftDropdownOpen(false);
   };
@@ -511,17 +486,15 @@ const DutyRoaster = () => {
   );
 
   const visibleEmployees = useMemo(() => {
-    const q = bulkMode ? bulkSearchQuery.trim().toLowerCase() : "";
+    const q = bulkMode ? bulkSearchQuery.trim().toLowerCase() : '';
     if (!q) return filteredEmployees;
 
     return filteredEmployees.filter((rec) => {
-      const name = String(rec?.EmployeeName ?? rec?.FullName ?? "").toLowerCase();
-      const code = String(rec?.EmployeeCode ?? "").toLowerCase();
-      const id = String(rec?.EmployeeId ?? "").toLowerCase();
-      const designation = String(
-        rec?.DesignationName ?? rec?.Designation ?? ""
-      ).toLowerCase();
-      const dept = String(rec?.DepartmentName ?? "").toLowerCase();
+      const name = String(rec?.EmployeeName ?? rec?.FullName ?? '').toLowerCase();
+      const code = String(rec?.EmployeeCode ?? '').toLowerCase();
+      const id = String(rec?.EmployeeId ?? '').toLowerCase();
+      const designation = String(rec?.DesignationName ?? rec?.Designation ?? '').toLowerCase();
+      const dept = String(rec?.DepartmentName ?? '').toLowerCase();
 
       return (
         name.includes(q) ||
@@ -552,23 +525,20 @@ const DutyRoaster = () => {
   );
 
   const selectedBulkEmployees = useMemo(
-    () =>
-      activeSelectedKeys
-        .map((k) => employeeRosterMap.get(k))
-        .filter(Boolean),
+    () => activeSelectedKeys.map((k) => employeeRosterMap.get(k)).filter(Boolean),
     [activeSelectedKeys, employeeRosterMap]
   );
 
   const handleExitBulkMode = () => {
     setBulkMode(false);
     setSelectedEmployeeKeys([]);
-    setBulkSearchInput("");
-    setBulkSearchQuery("");
+    setBulkSearchInput('');
+    setBulkSearchQuery('');
   };
 
   const handleOpenBulkUpdate = () => {
     if (selectedBulkEmployees.length === 0) {
-      toast.info("Please select at least one employee to update.");
+      toast.info('Please select at least one employee to update.');
       return;
     }
     setBulkPasswordModalOpen(true);
@@ -594,17 +564,13 @@ const DutyRoaster = () => {
   const handleToggleEmployee = (empKey) => {
     if (!empKey) return;
     setSelectedEmployeeKeys((prev) =>
-      prev.includes(empKey)
-        ? prev.filter((k) => k !== empKey)
-        : [...prev, empKey]
+      prev.includes(empKey) ? prev.filter((k) => k !== empKey) : [...prev, empKey]
     );
   };
 
   const handleSelectAllVisible = () => {
     if (visibleEmployeeKeys.length === 0) return;
-    setSelectedEmployeeKeys((prev) =>
-      Array.from(new Set([...prev, ...visibleEmployeeKeys]))
-    );
+    setSelectedEmployeeKeys((prev) => Array.from(new Set([...prev, ...visibleEmployeeKeys])));
   };
 
   const handleDeselectAll = () => {
@@ -614,14 +580,10 @@ const DutyRoaster = () => {
   const handleToggleSelectAllVisible = (keys, shouldSelect) => {
     if (!Array.isArray(keys) || keys.length === 0) return;
     if (shouldSelect) {
-      setSelectedEmployeeKeys((prev) =>
-        Array.from(new Set([...prev, ...keys]))
-      );
+      setSelectedEmployeeKeys((prev) => Array.from(new Set([...prev, ...keys])));
     } else {
       const removeSet = new Set(keys);
-      setSelectedEmployeeKeys((prev) =>
-        prev.filter((k) => !removeSet.has(k))
-      );
+      setSelectedEmployeeKeys((prev) => prev.filter((k) => !removeSet.has(k)));
     }
   };
 
@@ -637,8 +599,8 @@ const DutyRoaster = () => {
   };
 
   const handleClearBulkSearch = () => {
-    setBulkSearchInput("");
-    setBulkSearchQuery("");
+    setBulkSearchInput('');
+    setBulkSearchQuery('');
   };
 
   const handleBulkPasswordVerified = () => {
@@ -655,7 +617,7 @@ const DutyRoaster = () => {
   // ================= DOWNLOAD EXCEL =================
   const handleDownloadExcel = useCallback(() => {
     if (loading || filteredEmployees.length === 0) {
-      alert("No duty roster records available to export.");
+      alert('No duty roster records available to export.');
       return;
     }
 
@@ -671,13 +633,13 @@ const DutyRoaster = () => {
           selectedDepartment?.DepartmentName ||
           filteredEmployees[0]?.DepartmentName ||
           employees[0]?.DepartmentName ||
-          "LABORATORY",
-        hospitalName: hospitalName || "Sudha Medical college And Hospital",
+          'LABORATORY',
+        hospitalName: hospitalName || 'Sudha Medical college And Hospital',
         locationName,
       });
     } catch (err) {
-      console.error("Excel download failed:", err);
-      alert("Unable to download Excel sheet. Please try again.");
+      console.error('Excel download failed:', err);
+      alert('Unable to download Excel sheet. Please try again.');
     } finally {
       updateDownloadingState(false);
     }
@@ -707,7 +669,7 @@ const DutyRoaster = () => {
       const element = rosterRef.current;
 
       // Wait for images to load before capturing.
-      const images = Array.from(element.querySelectorAll("img"));
+      const images = Array.from(element.querySelectorAll('img'));
 
       await Promise.all(
         images.map((image) => {
@@ -728,16 +690,18 @@ const DutyRoaster = () => {
       // Collect live DOM row and section bottom coordinates as fallback
       const elementRect = element.getBoundingClientRect();
       const liveBreaks = [];
-      Array.from(element.querySelectorAll("tr")).forEach((tr) => {
+      Array.from(element.querySelectorAll('tr')).forEach((tr) => {
         const r = tr.getBoundingClientRect();
         const bottomRel = r.bottom - elementRect.top;
         if (bottomRel > 0) liveBreaks.push(bottomRel);
       });
-      Array.from(element.querySelectorAll("header, [data-roster-footer] > *, footer")).forEach((el) => {
-        const r = el.getBoundingClientRect();
-        const bottomRel = r.bottom - elementRect.top;
-        if (bottomRel > 0) liveBreaks.push(bottomRel);
-      });
+      Array.from(element.querySelectorAll('header, [data-roster-footer] > *, footer')).forEach(
+        (el) => {
+          const r = el.getBoundingClientRect();
+          const bottomRel = r.bottom - elementRect.top;
+          if (bottomRel > 0) liveBreaks.push(bottomRel);
+        }
+      );
 
       let clonedBreaks = [];
       let clonedScrollHeight = 0;
@@ -747,37 +711,29 @@ const DutyRoaster = () => {
         scale: 2,
         useCORS: true,
         allowTaint: false,
-        backgroundColor: "#ffffff",
+        backgroundColor: '#ffffff',
         logging: false,
         width: contentWidth,
         height: contentHeight,
 
-        windowWidth: Math.max(
-          document.documentElement.clientWidth,
-          contentWidth
-        ),
+        windowWidth: Math.max(document.documentElement.clientWidth, contentWidth),
 
-        windowHeight: Math.max(
-          document.documentElement.clientHeight,
-          contentHeight
-        ),
+        windowHeight: Math.max(document.documentElement.clientHeight, contentHeight),
 
         onclone: (clonedDocument) => {
-          const clonedElement = clonedDocument.querySelector(
-            "[data-roster-capture]"
-          );
+          const clonedElement = clonedDocument.querySelector('[data-roster-capture]');
 
           if (clonedElement) {
             clonedElement.style.width = `${contentWidth}px`;
-            clonedElement.style.maxWidth = "none";
-            clonedElement.style.height = "auto";
-            clonedElement.style.overflow = "visible";
+            clonedElement.style.maxWidth = 'none';
+            clonedElement.style.height = 'auto';
+            clonedElement.style.overflow = 'visible';
 
             const cRect = clonedElement.getBoundingClientRect();
             clonedScrollHeight = clonedElement.scrollHeight || cRect.height;
 
             // Collect exact row bottoms from the cloned document
-            Array.from(clonedElement.querySelectorAll("tr")).forEach((tr) => {
+            Array.from(clonedElement.querySelectorAll('tr')).forEach((tr) => {
               const r = tr.getBoundingClientRect();
               const bottomRel = r.bottom - cRect.top;
               if (bottomRel > 0) clonedBreaks.push(bottomRel);
@@ -785,7 +741,7 @@ const DutyRoaster = () => {
 
             // Collect header and footer section bottoms
             Array.from(
-              clonedElement.querySelectorAll("header, [data-roster-footer] > *, footer")
+              clonedElement.querySelectorAll('header, [data-roster-footer] > *, footer')
             ).forEach((el) => {
               const r = el.getBoundingClientRect();
               const bottomRel = r.bottom - cRect.top;
@@ -797,9 +753,9 @@ const DutyRoaster = () => {
 
       // Create landscape A4 PDF document
       const pdf = new jsPDF({
-        orientation: "landscape",
-        unit: "mm",
-        format: "a4",
+        orientation: 'landscape',
+        unit: 'mm',
+        format: 'a4',
         compress: true,
       });
 
@@ -819,23 +775,22 @@ const DutyRoaster = () => {
 
       if (totalImgHeightMm <= printableHeight) {
         // Fits nicely on a single page
-        const imgData = canvas.toDataURL("image/jpeg", 0.98);
+        const imgData = canvas.toDataURL('image/jpeg', 0.98);
         pdf.addImage(
           imgData,
-          "JPEG",
+          'JPEG',
           marginX,
           marginTop,
           printableWidth,
           totalImgHeightMm,
           undefined,
-          "FAST"
+          'FAST'
         );
       } else {
         // Multi-page auto pagination with ROW-AWARE slicing (never cut across a row!)
         const maxSliceHeightPx = Math.floor(printableHeight / mmPerPx);
 
-        const referenceHeight =
-          clonedScrollHeight || element.scrollHeight || contentHeight;
+        const referenceHeight = clonedScrollHeight || element.scrollHeight || contentHeight;
         const scaleCanvasY = canvas.height / referenceHeight;
 
         const rawBreaks = clonedBreaks.length > 0 ? clonedBreaks : liveBreaks;
@@ -894,15 +849,15 @@ const DutyRoaster = () => {
         // Render each row-aware slice onto the PDF
         pageSlices.forEach((slice, idx) => {
           if (idx > 0) {
-            pdf.addPage("a4", "landscape");
+            pdf.addPage('a4', 'landscape');
           }
 
-          const pageCanvas = document.createElement("canvas");
+          const pageCanvas = document.createElement('canvas');
           pageCanvas.width = canvas.width;
           pageCanvas.height = slice.height;
 
-          const pageCtx = pageCanvas.getContext("2d");
-          pageCtx.fillStyle = "#ffffff";
+          const pageCtx = pageCanvas.getContext('2d');
+          pageCtx.fillStyle = '#ffffff';
           pageCtx.fillRect(0, 0, canvas.width, slice.height);
 
           pageCtx.drawImage(
@@ -920,37 +875,32 @@ const DutyRoaster = () => {
           const currentSliceHeightMm = slice.height * mmPerPx;
 
           pdf.addImage(
-            pageCanvas.toDataURL("image/jpeg", 0.98),
-            "JPEG",
+            pageCanvas.toDataURL('image/jpeg', 0.98),
+            'JPEG',
             marginX,
             marginTop,
             printableWidth,
             currentSliceHeightMm,
             undefined,
-            "FAST"
+            'FAST'
           );
 
           // Page numbering at bottom
           pdf.setFontSize(8);
           pdf.setTextColor(148, 163, 184); // slate-400
-          pdf.text(
-            `Page ${idx + 1} of ${totalPages}`,
-            pageWidth / 2,
-            pageHeight - 3,
-            { align: "center" }
-          );
+          pdf.text(`Page ${idx + 1} of ${totalPages}`, pageWidth / 2, pageHeight - 3, {
+            align: 'center',
+          });
         });
       }
 
       // Download PDF
       const fileName = `Employee_Duty_Roster_${monthName}_${activeYear}.pdf`;
       pdf.save(fileName);
-
     } catch (err) {
-      console.error("PDF download failed:", err);
+      console.error('PDF download failed:', err);
 
-      alert("Unable to download PDF. Please try again.");
-
+      alert('Unable to download PDF. Please try again.');
     } finally {
       updateDownloadingState(false);
     }
@@ -983,12 +933,30 @@ const DutyRoaster = () => {
   return (
     <div className="min-h-screen bg-[#f1f5f9]">
       <div className="mx-auto w-full max-w-[1800px]">
-
         {/* ================= TOP ACTION BAR ================= */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-3 sm:px-3 lg:px-4">
-          <div>
-            <h2 className="text-base font-bold text-slate-800">Duty Roster Overview</h2>
-            <p className="text-xs text-slate-500">View, download, and manage employee duty schedules</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 py-3 sm:px-3 lg:px-4">
+          <div className="flex flex-row gap-2">
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              className="p-1.5 rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition flex items-center justify-center shadow-sm cursor-pointer"
+              title="Go back"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M10 19l-7-7m0 0l7-7m-7 7h18"
+                />
+              </svg>
+            </button>
+            <div>
+              <h2 className="text-base font-bold text-slate-800">Duty Roster Overview</h2>
+              <p className="text-xs text-slate-500">
+                View, download, and manage employee duty schedules
+              </p>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {/* Bulk Operation Button + Selected Count Badge (side of Filter Shift) */}
@@ -998,8 +966,8 @@ const DutyRoaster = () => {
                 onClick={handleBulkButtonClick}
                 className={`px-3.5 py-2 text-xs font-semibold rounded-lg flex items-center gap-1.5 border shadow-sm transition-all cursor-pointer ${
                   bulkMode
-                    ? "bg-[#063b67] !text-white border-[#063b67] hover:bg-[#042e41]"
-                    : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50 hover:border-slate-400"
+                    ? 'bg-[#063b67] !text-white border-[#063b67] hover:bg-[#042e41]'
+                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50 hover:border-slate-400'
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />
@@ -1010,12 +978,12 @@ const DutyRoaster = () => {
                     title={
                       activeSelectedKeys.length > 0
                         ? `Update shift for ${activeSelectedKeys.length} selected employee(s)`
-                        : "Selected employees count"
+                        : 'Selected employees count'
                     }
                     className={`ml-0.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold transition ${
                       activeSelectedKeys.length > 0
-                        ? "bg-amber-400 text-[#042e41] hover:bg-amber-300"
-                        : "bg-white/20 !text-white"
+                        ? 'bg-amber-400 text-[#042e41] hover:bg-amber-300'
+                        : 'bg-white/20 !text-white'
                     }`}
                   >
                     {activeSelectedKeys.length}
@@ -1046,19 +1014,19 @@ const DutyRoaster = () => {
                   aria-haspopup="true"
                   className={`px-3.5 py-2 text-xs font-semibold rounded-lg flex items-center gap-1.5 border shadow-sm transition-all cursor-pointer ${
                     selectedShift
-                      ? "bg-[#042e41] !text-white border-[#042e41] hover:bg-[#063b67]"
-                      : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50 hover:border-slate-400"
+                      ? 'bg-[#042e41] !text-white border-[#042e41] hover:bg-[#063b67]'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50 hover:border-slate-400'
                   }`}
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
                   <span className="max-w-[160px] truncate">
                     {selectedShift
                       ? `Shift: ${selectedShift.ShiftName || selectedShift.ShiftCode || `#${selectedShift.ShiftId}`}`
-                      : "Filter Shift"}
+                      : 'Filter Shift'}
                   </span>
                   <ChevronDown
                     className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                      shiftDropdownOpen ? "rotate-180" : ""
+                      shiftDropdownOpen ? 'rotate-180' : ''
                     }`}
                   />
                 </button>
@@ -1106,7 +1074,7 @@ const DutyRoaster = () => {
                           value={filterFromDate}
                           max={filterToDate || undefined}
                           onChange={(e) => {
-                            setDateRangeError("");
+                            setDateRangeError('');
                             setFilterFromDate(e.target.value);
                           }}
                           className="w-full px-2 py-1.5 text-xs text-slate-700 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#042e41] focus:border-[#042e41]"
@@ -1126,7 +1094,7 @@ const DutyRoaster = () => {
                           value={filterToDate}
                           min={filterFromDate || undefined}
                           onChange={(e) => {
-                            setDateRangeError("");
+                            setDateRangeError('');
                             setFilterToDate(e.target.value);
                           }}
                           className="w-full px-2 py-1.5 text-xs text-slate-700 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#042e41] focus:border-[#042e41]"
@@ -1144,17 +1112,15 @@ const DutyRoaster = () => {
                     <div className="max-h-56 overflow-y-auto space-y-1 mt-1">
                       <button
                         type="button"
-                        onClick={() => handleSelectShift("")}
+                        onClick={() => handleSelectShift('')}
                         className={`w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center justify-between transition cursor-pointer ${
                           !selectedShiftId
-                            ? "bg-[#042e41]/10 text-[#042e41] font-semibold"
-                            : "text-slate-700 hover:bg-slate-100"
+                            ? 'bg-[#042e41]/10 text-[#042e41] font-semibold'
+                            : 'text-slate-700 hover:bg-slate-100'
                         }`}
                       >
                         <span>All Shifts</span>
-                        {!selectedShiftId && (
-                          <Check className="w-3.5 h-3.5 text-[#042e41]" />
-                        )}
+                        {!selectedShiftId && <Check className="w-3.5 h-3.5 text-[#042e41]" />}
                       </button>
 
                       {loadingShifts ? (
@@ -1167,18 +1133,15 @@ const DutyRoaster = () => {
                         </div>
                       ) : (
                         shifts.map((shift) => {
-                          const sId = String(
-                            shift.ShiftId ?? shift.shiftId ?? ""
-                          );
-                          const isSelected =
-                            sId !== "" && sId === String(selectedShiftId);
+                          const sId = String(shift.ShiftId ?? shift.shiftId ?? '');
+                          const isSelected = sId !== '' && sId === String(selectedShiftId);
                           const isNight =
                             shift.IsNightShift === true ||
                             shift.IsNightShift === 1 ||
-                            shift.IsNightShift === "true" ||
-                            String(shift.ShiftName || "")
+                            shift.IsNightShift === 'true' ||
+                            String(shift.ShiftName || '')
                               .toLowerCase()
-                              .includes("night");
+                              .includes('night');
 
                           return (
                             <button
@@ -1187,16 +1150,16 @@ const DutyRoaster = () => {
                               onClick={() => handleSelectShift(sId)}
                               className={`w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center justify-between gap-2 transition cursor-pointer ${
                                 isSelected
-                                  ? "bg-[#042e41]/10 text-[#042e41] font-semibold"
-                                  : "text-slate-700 hover:bg-slate-100"
+                                  ? 'bg-[#042e41]/10 text-[#042e41] font-semibold'
+                                  : 'text-slate-700 hover:bg-slate-100'
                               }`}
                             >
                               <div className="flex items-center gap-2 min-w-0">
                                 <span
                                   className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${
                                     isNight
-                                      ? "bg-indigo-100 text-indigo-700"
-                                      : "bg-amber-100 text-amber-700"
+                                      ? 'bg-indigo-100 text-indigo-700'
+                                      : 'bg-amber-100 text-amber-700'
                                   }`}
                                 >
                                   {isNight ? (
@@ -1209,19 +1172,16 @@ const DutyRoaster = () => {
                                   <div className="truncate font-medium">
                                     {shift.ShiftName || `Shift #${sId}`}
                                   </div>
-                                  {(shift.ShiftCode ||
-                                    (shift.StartTime && shift.EndTime)) && (
+                                  {(shift.ShiftCode || (shift.StartTime && shift.EndTime)) && (
                                     <div className="text-[10px] text-slate-400 truncate">
                                       {shift.ShiftCode
                                         ? `${shift.ShiftCode}${
-                                            shift.StartTime && shift.EndTime
-                                              ? " · "
-                                              : ""
+                                            shift.StartTime && shift.EndTime ? ' · ' : ''
                                           }`
-                                        : ""}
+                                        : ''}
                                       {shift.StartTime && shift.EndTime
                                         ? `${formatShiftTime(shift.StartTime)} - ${formatShiftTime(shift.EndTime)}`
-                                        : ""}
+                                        : ''}
                                     </div>
                                   )}
                                 </div>
@@ -1329,7 +1289,7 @@ const DutyRoaster = () => {
                   <CheckSquare className="w-3.5 h-3.5" />
                   <span>
                     Select All
-                    {bulkSearchQuery.trim() ? ` (${visibleEmployeeKeys.length})` : ""}
+                    {bulkSearchQuery.trim() ? ` (${visibleEmployeeKeys.length})` : ''}
                   </span>
                 </button>
 
@@ -1391,11 +1351,7 @@ const DutyRoaster = () => {
         )}
 
         {/* ================= ROSTER CONTENT ================= */}
-        <div
-          ref={rosterRef}
-          data-roster-capture
-          className="bg-white"
-        >
+        <div ref={rosterRef} data-roster-capture className="bg-white">
           {/* ================= HEADER ================= */}
           <RosterHeader
             month={`${monthName} - ${activeYear}`}
@@ -1404,31 +1360,25 @@ const DutyRoaster = () => {
               selectedDepartment?.DepartmentName ||
               filteredEmployees[0]?.DepartmentName ||
               employees[0]?.DepartmentName ||
-              "LABORATORY"
+              'LABORATORY'
             }
           />
 
           {/* ================= MAIN CONTENT ================= */}
           <main className="px-2 pb-4 sm:px-3 lg:px-4">
             {loading ? (
-              <div
-                className="py-8 text-center text-sm text-slate-600"
-                role="status"
-              >
+              <div className="py-8 text-center text-sm text-slate-600" role="status">
                 Loading duty roster...
               </div>
             ) : error ? (
-              <div
-                role="alert"
-                className="py-8 text-center text-sm text-red-600"
-              >
+              <div role="alert" className="py-8 text-center text-sm text-red-600">
                 {error}
               </div>
             ) : filteredEmployees.length === 0 ? (
               <div className="py-8 text-center text-sm text-slate-500">
                 {selectedShift
-                  ? `No duty roster records found for ${selectedShift.ShiftName || "selected shift"}.`
-                  : "No duty roster records found."}
+                  ? `No duty roster records found for ${selectedShift.ShiftName || 'selected shift'}.`
+                  : 'No duty roster records found.'}
               </div>
             ) : visibleEmployees.length === 0 ? (
               <div className="py-8 text-center text-sm text-slate-500 space-y-2">
@@ -1476,17 +1426,14 @@ const DutyRoaster = () => {
           onSuccess={handleBulkPasswordVerified}
           cellData={{
             employee: {
-              EmployeeId:
-                selectedBulkEmployees[0]?.EmployeeId || user?.EmployeeId || 0,
+              EmployeeId: selectedBulkEmployees[0]?.EmployeeId || user?.EmployeeId || 0,
               EmployeeName:
                 selectedBulkEmployees.length === 1
                   ? selectedBulkEmployees[0]?.EmployeeName
                   : `${selectedBulkEmployees.length} Selected Employees`,
             },
           }}
-          employeeId={
-            user?.EmployeeId || selectedBulkEmployees[0]?.EmployeeId || 0
-          }
+          employeeId={user?.EmployeeId || selectedBulkEmployees[0]?.EmployeeId || 0}
         />
 
         {/* Bulk Update Duty Roster Shift Modal */}

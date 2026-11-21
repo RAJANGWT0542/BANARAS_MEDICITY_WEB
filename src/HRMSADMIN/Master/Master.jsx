@@ -1,9 +1,24 @@
-import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
-  Building2, Store, FolderTree, Target, ShieldCheck, Clock, Megaphone,
-  Smartphone, Heart, Lock, Syringe, GraduationCap, BookOpen, FileSignature,
-  Workflow, PartyPopper, Check,
+  Building2,
+  Store,
+  FolderTree,
+  Target,
+  ShieldCheck,
+  Clock,
+  Megaphone,
+  Smartphone,
+  Heart,
+  Lock,
+  Syringe,
+  GraduationCap,
+  BookOpen,
+  FileSignature,
+  Workflow,
+  PartyPopper,
+  Check,
+  Menu,
 } from 'lucide-react';
 
 import CompanyList from './CompanyList';
@@ -23,29 +38,47 @@ import AddTrainingModule from './AddTrainingModule';
 import AssetsMaster from './AssetsMaster';
 import AssetsCategoryMaster from './AssetsCategoryMaster';
 import PageMenuMaster from './PageMenuMaster';
+import RadialMasterMenu, { FourDotsIcon } from './RadialMasterMenu';
 
 const TABS = [
-  { key: 'company',                label: 'Company',                Icon: Building2,     component: CompanyList },
-  { key: 'branch',                 label: 'Branch',                 Icon: Store,         component: BrachList },
-  { key: 'department',             label: 'Department',             Icon: FolderTree,    component: DepartmentList },
-  { key: 'designation',            label: 'Designation',            Icon: Target,        component: DesignationList },
-  { key: 'role',                   label: 'Role',                   Icon: ShieldCheck,   component: RoleList },
-  { key: 'shift',                  label: 'Shift',                  Icon: Clock,         component: ShiftList },
-  { key: 'announcement',           label: 'Announcement',           Icon: Megaphone,     component: AnnouncementList },
-  { key: 'app-version',            label: 'App Version',            Icon: Smartphone,    component: AddUpdateAppVersion },
-  { key: 'leave-master',           label: 'Leave Master',           Icon: Heart,         component: LeaveMasterList },
-  { key: 'master-password',        label: 'Master Password',        Icon: Lock,          component: MasterPassword },
-  { key: 'vaccine-master',         label: 'Vaccine Master',         Icon: Syringe,       component: VaccineMaster },
-  { key: 'training-title-master',  label: 'Training Title Master',  Icon: GraduationCap, component: TrainingTitleMaster },
-  { key: 'add-training-module',    label: 'Add Training Module',    Icon: BookOpen,      component: AddTrainingModule },
-  { key: 'signature-master',       label: 'Signature Master',       Icon: FileSignature, component: SignatureMaster },
-  { key: 'assets-master',          label: 'Assets Master',          Icon: Workflow,      component: AssetsMaster },
-  { key: 'assets-category-master', label: 'Assets Category Master', Icon: PartyPopper,   component: AssetsCategoryMaster },
-  { key: 'page-menu-master',       label: 'Page Menu Master',       Icon: Check,         component: PageMenuMaster },
+  { key: 'company', label: 'Company', Icon: Building2, component: CompanyList },
+  { key: 'branch', label: 'Branch', Icon: Store, component: BrachList },
+  { key: 'department', label: 'Department', Icon: FolderTree, component: DepartmentList },
+  { key: 'designation', label: 'Designation', Icon: Target, component: DesignationList },
+  { key: 'role', label: 'Role', Icon: ShieldCheck, component: RoleList },
+  { key: 'shift', label: 'Shift', Icon: Clock, component: ShiftList },
+  { key: 'announcement', label: 'Announcement', Icon: Megaphone, component: AnnouncementList },
+  { key: 'app-version', label: 'App Version', Icon: Smartphone, component: AddUpdateAppVersion },
+  { key: 'leave-master', label: 'Leave Master', Icon: Heart, component: LeaveMasterList },
+  { key: 'master-password', label: 'Master Password', Icon: Lock, component: MasterPassword },
+  { key: 'vaccine-master', label: 'Vaccine Master', Icon: Syringe, component: VaccineMaster },
+  {
+    key: 'training-title-master',
+    label: 'Training Title Master',
+    Icon: GraduationCap,
+    component: TrainingTitleMaster,
+  },
+  {
+    key: 'add-training-module',
+    label: 'Add Training Module',
+    Icon: BookOpen,
+    component: AddTrainingModule,
+  },
+  {
+    key: 'signature-master',
+    label: 'Signature Master',
+    Icon: FileSignature,
+    component: SignatureMaster,
+  },
+  { key: 'assets-master', label: 'Assets Master', Icon: Workflow, component: AssetsMaster },
+  {
+    key: 'assets-category-master',
+    label: 'Assets Category Master',
+    Icon: PartyPopper,
+    component: AssetsCategoryMaster,
+  },
+  { key: 'page-menu-master', label: 'Page Menu Master', Icon: Check, component: PageMenuMaster },
 ];
-
-const springFast = { type: 'spring', stiffness: 520, damping: 40, mass: 0.6 };
-const springSoft = { type: 'spring', stiffness: 320, damping: 34, mass: 0.7 };
 
 function Master() {
   const prefersReducedMotion = useReducedMotion();
@@ -55,9 +88,7 @@ function Master() {
     return TABS.some((t) => t.key === fromHash) ? fromHash : TABS[0].key;
   });
 
-  const tabListRef = useRef(null);
-  const tabRefs = useRef({});
-  const buttonRefs = useRef({});
+  const [isRadialMenuOpen, setIsRadialMenuOpen] = useState(false);
 
   const active = useMemo(() => TABS.find((t) => t.key === activeTab), [activeTab]);
   const ActiveComponent = active?.component;
@@ -74,26 +105,6 @@ function Master() {
     window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
   }, [activeTab, prefersReducedMotion]);
 
-  /* ---------- Keyboard nav (2D grid) ---------- */
-  const handleTabKeyDown = (e, index) => {
-    const cols = getColumnCount(tabListRef.current, buttonRefs.current);
-    let nextIndex = null;
-
-    if (e.key === 'ArrowRight') nextIndex = Math.min(index + 1, TABS.length - 1);
-    else if (e.key === 'ArrowLeft') nextIndex = Math.max(index - 1, 0);
-    else if (e.key === 'ArrowDown') nextIndex = Math.min(index + cols, TABS.length - 1);
-    else if (e.key === 'ArrowUp') nextIndex = Math.max(index - cols, 0);
-    else if (e.key === 'Home') nextIndex = 0;
-    else if (e.key === 'End') nextIndex = TABS.length - 1;
-
-    if (nextIndex !== null) {
-      e.preventDefault();
-      const nextKey = TABS[nextIndex].key;
-      setActiveTab(nextKey);
-      tabRefs.current[nextKey]?.focus();
-    }
-  };
-
   return (
     <div className="w-full h-screen overflow-hidden flex flex-col bg-slate-50">
       {/* ==================== HEADER + TAB BAR ==================== */}
@@ -102,14 +113,10 @@ function Master() {
         <div className="px-3 sm:px-4 md:px-6 pt-3 sm:pt-4 pb-2 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-sm sm:text-base md:text-lg font-bold text-slate-900 flex items-center gap-2">
-              <motion.span
-                initial={{ rotate: -12, scale: 0.9, opacity: 0 }}
-                animate={{ rotate: 0, scale: 1, opacity: 1 }}
-                transition={springSoft}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#042e41]/10 text-[#042e41]"
-              >
-                <ShieldCheck className="w-4 h-4" />
-              </motion.span>
+              {/* onClick={() => setIsRadialMenuOpen(true)} */}
+              <button className="addButton p-2" onClick={() => setIsRadialMenuOpen(true)}>
+                <Menu />
+              </button>
               Master Settings
             </h1>
             <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 ml-9 truncate">
@@ -117,28 +124,44 @@ function Master() {
             </p>
           </div>
 
-          <div className="hidden md:flex items-center gap-2 text-xs text-slate-500 shrink-0">
-            <motion.span
-              className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500"
-              animate={{ scale: [1, 1.4, 1], opacity: [1, 0.75, 1] }}
-              transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-            />
-            <AnimatePresence mode="wait" initial={false}>
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="hidden md:flex items-center gap-2 text-xs text-slate-500">
               <motion.span
-                key={activeTab}
-                initial={{ y: 6, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                exit={{ y: -6, opacity: 0 }}
-                transition={{ duration: 0.18 }}
-              >
-                Viewing: <span className="font-semibold text-slate-700">{active?.label}</span>
-              </motion.span>
-            </AnimatePresence>
+                className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500"
+                animate={{ scale: [1, 1.4, 1], opacity: [1, 0.75, 1] }}
+                transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+              />
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={activeTab}
+                  initial={{ y: 6, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: -6, opacity: 0 }}
+                  transition={{ duration: 0.18 }}
+                >
+                  Viewing:{' '}
+                  <span className="font-semibold text-slate-700 text-lg">{active?.label}</span>
+                </motion.span>
+              </AnimatePresence>
+            </div>
+
+            {/* 4-Dot Radial Menu Trigger Button */}
+            {/* <motion.button
+              type="button"
+              onClick={() => setIsRadialMenuOpen(true)}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              title="Open Circular Master Menu"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#680C45] via-[#7B1154] to-[#8E1763] hover:from-[#7d0f53] hover:to-[#a31b71] text-white shadow-md shadow-[#7B1154]/25 text-xs font-semibold cursor-pointer border border-white/20 transition-all"
+             >
+              <FourDotsIcon className="w-4 h-4 text-white" />
+              <span className="hidden sm:inline">Circular Menu</span>
+            </motion.button> */}
           </div>
         </div>
 
         {/* ==================== TAB BAR (2-row wrap, unique pill-notch style) ==================== */}
-        <nav
+        {/* <nav
           ref={tabListRef}
           role="tablist"
           aria-label="Master settings sections"
@@ -149,7 +172,7 @@ function Master() {
             pb-2 pt-1
             max-h-[9rem] overflow-hidden
           "
-        >
+         >
           {TABS.map((tab, index) => {
             const isActive = tab.key === activeTab;
             const Icon = tab.Icon;
@@ -176,22 +199,21 @@ function Master() {
                   rounded-xl outline-none cursor-pointer whitespace-nowrap
                   transition-all duration-200
                   focus-visible:ring-2 focus-visible:ring-[#042e41]/30
-                  ${isActive
-                    ? 'text-[#042e41] bg-white'
-                    : 'text-slate-500 hover:text-[#042e41] hover:bg-slate-50'}
+                  ${
+                    isActive
+                      ? 'text-[#042e41] bg-white'
+                      : 'text-slate-500 hover:text-[#042e41] hover:bg-slate-50'
+                  }
                 `}
                 style={{
                   padding: 'clamp(0.375rem, 0.9vw, 0.5rem) clamp(0.5rem, 1.4vw, 0.875rem)',
                   fontSize: 'clamp(0.6875rem, 1.1vw, 0.875rem)',
-                  border: isActive
-                    ? '1px solid rgba(4,46,65,0.22)'
-                    : '1px solid transparent',
+                  border: isActive ? '1px solid rgba(4,46,65,0.22)' : '1px solid transparent',
                   boxShadow: isActive
                     ? '0 1px 0 0 rgba(4,46,65,0.10), 0 6px 16px -8px rgba(4,46,65,0.30)'
                     : '0 0 0 0 rgba(0,0,0,0)',
                 }}
               >
-                {/* Left accent bar on active */}
                 <motion.span
                   aria-hidden="true"
                   className="absolute left-0 top-1.5 bottom-1.5 rounded-full"
@@ -202,8 +224,6 @@ function Master() {
                   }}
                   transition={springFast}
                 />
-
-                {/* Gradient underline on active */}
                 {isActive && (
                   <motion.span
                     aria-hidden="true"
@@ -215,8 +235,6 @@ function Master() {
                     transition={springFast}
                   />
                 )}
-
-                {/* Icon chip with rotating hover */}
                 <motion.span
                   className="relative inline-flex shrink-0 items-center justify-center rounded-lg"
                   style={{
@@ -224,9 +242,7 @@ function Master() {
                     height: 'clamp(1.375rem, 2.4vw, 1.75rem)',
                   }}
                   animate={{
-                    backgroundColor: isActive
-                      ? 'rgba(4,46,65,0.14)'
-                      : 'rgba(241,245,249,1)',
+                    backgroundColor: isActive ? 'rgba(4,46,65,0.14)' : 'rgba(241,245,249,1)',
                     color: isActive ? '#042e41' : '#64748b',
                     scale: isActive ? 1 : 0.98,
                     boxShadow: isActive
@@ -256,15 +272,13 @@ function Master() {
                   )}
                   <Icon className="w-3.5 h-3.5" />
                 </motion.span>
-
-                {/* Label */}
                 <span className="relative overflow-hidden">
                   {renderAnimatedLabel(tab.label, isActive, prefersReducedMotion)}
                 </span>
               </motion.button>
             );
           })}
-        </nav>
+        </nav> */}
       </header>
 
       {/* ==================== CONTENT ==================== */}
@@ -292,6 +306,27 @@ function Master() {
           </AnimatePresence>
         </div>
       </main>
+
+      {/* Floating 4-Dot Action Button (FAB) at bottom-right */}
+      <motion.button
+        type="button"
+        onClick={() => setIsRadialMenuOpen((prev) => !prev)}
+        title="Open Circular Master Menu"
+        whileHover={{ scale: 1.12 }}
+        whileTap={{ scale: 0.92 }}
+        className="fixed bottom-7 right-7 z-40 w-14 h-14 rounded-full bg-gradient-to-tr from-[#093658] via-[#115384] to-[#0c4177] text-white shadow-2xl shadow-[#115384]/50 flex items-center justify-center cursor-pointer border-2 border-white ring-4 ring-[#115384]/25 hover:ring-[#115384]/50 transition-all"
+      >
+        <FourDotsIcon className="w-6 h-6 text-white" />
+      </motion.button>
+
+      {/* Radial Circular Menu Overlay & Dial */}
+      <RadialMasterMenu
+        isOpen={isRadialMenuOpen}
+        onClose={() => setIsRadialMenuOpen(false)}
+        tabs={TABS}
+        activeTab={activeTab}
+        onSelectTab={(key) => setActiveTab(key)}
+      />
     </div>
   );
 }
@@ -299,37 +334,4 @@ function Master() {
 /* ============================================================
    HELPERS
 ============================================================ */
-function renderAnimatedLabel(label, isActive, prefersReducedMotion) {
-  if (prefersReducedMotion) return <span>{label}</span>;
-  const chars = [...label];
-  return (
-    <span className="inline-flex">
-      {chars.map((ch, i) => (
-        <motion.span
-          key={`${ch}-${i}`}
-          className="inline-block"
-          initial={false}
-          animate={isActive ? { y: [0, -2, 0], opacity: 1 } : { y: 0, opacity: 1 }}
-          transition={
-            isActive
-              ? { duration: 0.35, delay: i * 0.025, ease: 'easeOut' }
-              : { duration: 0.15 }
-          }
-        >
-          {ch === ' ' ? '\u00A0' : ch}
-        </motion.span>
-      ))}
-    </span>
-  );
-}
-
-/** Counts how many buttons are on the first row (same offsetTop). */
-function getColumnCount(container, buttonsMap) {
-  if (!container) return 1;
-  const buttons = Object.values(buttonsMap).filter(Boolean);
-  if (!buttons.length) return 1;
-  const firstTop = buttons[0].offsetTop;
-  return buttons.filter((b) => b.offsetTop === firstTop).length || 1;
-}
-
 export default Master;

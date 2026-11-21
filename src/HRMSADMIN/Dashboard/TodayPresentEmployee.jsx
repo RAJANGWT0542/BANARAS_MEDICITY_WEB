@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAllEmployeeDetailsApi, adminCheckOutApi } from '../../../Api/hrms';
 import GlobalLoader from '../../components/GlobalLoader';
@@ -43,10 +43,11 @@ function TodayPresentEmployee() {
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [filterDepartment, setFilterDepartment] = useState('All');
-  const [localSearch, setLocalSearch] = useState('');
+  const [localSearch] = useState('');
   const [viewMode, setViewMode] = useState('table'); // 'table' | 'grid'
   const [visible, setVisible] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
+  const [modalMonthYear, setModalMonthYear] = useState('');
 
   // Check-Out Modal state
   const [checkOutModalOpen, setCheckOutModalOpen] = useState(false);
@@ -751,53 +752,26 @@ function TodayPresentEmployee() {
       {/* ================= EMPLOYEE DETAIL MODAL ================= */}
       {visible && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm"
           onClick={() => setVisible(false)}
         >
           <div
-            className="bg-white rounded-2xl shadow-2xl w-full max-w-7xl h-[90vh] overflow-hidden flex flex-col"
+            className="bg-white rounded-3xl shadow-2xl w-full max-w-[97vw] 2xl:max-w-[1750px] h-[94vh] overflow-hidden flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-gradient-to-r from-[#042e41] to-[#09437c] flex-shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center ring-2 ring-white/30 overflow-hidden">
-                  {selectedEmployee?.ProfileImageBase64 ? (
-                    <img
-                      src={`data:${selectedEmployee?.ProfileImageContentType};base64,${selectedEmployee?.ProfileImageBase64}`}
-                      alt={selectedEmployee?.EmployeeName}
-                      className="w-11 h-11 rounded-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-white text-base font-bold">
-                      {selectedEmployee?.FirstName?.charAt(0) ||
-                        selectedEmployee?.EmployeeName?.charAt(0) ||
-                        'E'}
-                    </span>
-                  )}
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-white">
-                    {selectedEmployee?.EmployeeName ||
-                      `${selectedEmployee?.FirstName || ''} ${selectedEmployee?.LastName || ''}`}
-                  </h3>
-                  <p className="text-blue-100 text-xs">
-                    {selectedEmployee?.EmployeeCode} • {selectedEmployee?.DesignationName}
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setVisible(false)}
-                className="p-2 text-white/80 hover:text-white hover:bg-white/20 rounded-full transition"
-                aria-label="Close"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
 
             {/* Body */}
-            <div className="flex-1 overflow-y-auto p-6">
-              <EmployeeAttendaceDetailsCalander data={selectedEmployee} />
+            <div className="flex-1 overflow-y-auto ">
+              <EmployeeAttendaceDetailsCalander
+                data={selectedEmployee}
+                onMonthChange={(d) =>
+                  setModalMonthYear(
+                    d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+                  )
+                }
+                onClose={() => setVisible(false)}
+              />
             </div>
           </div>
         </div>

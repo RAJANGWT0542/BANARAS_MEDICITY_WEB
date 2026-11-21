@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useRef } from 'react';
+import { useMemo, useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getSalaryListApi } from '../../../../Api/hrms';
 import { useAuth } from '../../../../hook/AuthContext';
@@ -8,13 +8,10 @@ import { toast } from 'react-toastify';
 import { Loader2, X, FileSpreadsheet } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import DepartmentSelect from '../../../utils/DepartmentSelect';
-import { exportSalarySlipExcel, uploadEmployeeSalaryExcelApi } from './salarySlipExcel';
+import { exportSalarySlipExcel } from './salarySlipExcel';
 import SalaryExcelPreviewModal, { normalizeExcelRow } from './SalaryExcelPreviewModal';
 
-
-
-const monthName = (m) =>
-  new Date(2000, m - 1, 1).toLocaleString('en-IN', { month: 'long' });
+const monthName = (m) => new Date(2000, m - 1, 1).toLocaleString('en-IN', { month: 'long' });
 
 const money = (v) =>
   v == null
@@ -38,17 +35,21 @@ function EmployeeSalarySlip({
   departmentIds,
   employeeId,
 }) {
-  const { user, globalSearch, refreshKey } = useAuth();
-  
+  const { user, globalSearch, refreshKey, selectedBranchIds, selectedDepartmentIds } = useAuth();
+
   // Fallbacks (optional): use context if props are undefined
-  const _companyId = companyId || user?.CompanyId;
-  const _branchIds = branchIds || user?.BranchId;
-  const _departmentIds = departmentIds || null;
+  const _companyId = companyId || user?.CompanyId || user?.companyId;
+  const _branchIds =
+    branchIds ||
+    selectedBranchIds ||
+    (user?.BranchId != null ? String(user.BranchId) : null) ||
+    (user?.branchId != null ? String(user.branchId) : null) ||
+    '';
+  const _departmentIds = departmentIds || selectedDepartmentIds || null;
   const _firstName = firstName || '';
 
   const isSuperAdmin =
-    user?.RoleName?.toLowerCase() === 'super admin' ||
-    roleName?.toLowerCase() === 'super admin';
+    user?.RoleName?.toLowerCase() === 'super admin' || roleName?.toLowerCase() === 'super admin';
 
   // Do not send RoleName in payload if 'All Roles' or 'Super Admin'
   const effectiveRoleName = useMemo(() => {
@@ -64,7 +65,7 @@ function EmployeeSalarySlip({
   const [pageSize, setPageSize] = useState(10);
 
   // Reset to page 1 whenever global search changes
-  React.useEffect(() => {
+  useEffect(() => {
     setPageNumber(1);
   }, [globalSearch]);
 
@@ -77,7 +78,7 @@ function EmployeeSalarySlip({
       BranchIds: String(_branchIds ?? ''),
       DepartmentIds: _departmentIds || null,
       EmployeeId: employeeId,
-      FirstName: (globalSearch && globalSearch.trim()) || _firstName || null, 
+      FirstName: (globalSearch && globalSearch.trim()) || _firstName || null,
       RoleName: effectiveRoleName,
       PageNumber: pageNumber,
       PageSize: pageSize,
@@ -97,7 +98,7 @@ function EmployeeSalarySlip({
     ]
   );
 
-  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['employee-salary-list', params, refreshKey],
     // 3. Prevent query if required params are missing
     queryFn: () => getSalaryListApi(params),
@@ -107,7 +108,7 @@ function EmployeeSalarySlip({
   });
 
   // Re-fetch whenever refreshApp is called
-  React.useEffect(() => {
+  useEffect(() => {
     if (refetch) refetch();
   }, [refreshKey, refetch]);
 
@@ -227,11 +228,10 @@ function EmployeeSalarySlip({
     <div className="w-full mt-2">
       {/* <EmployeeSalaryFilter/> */}
       {/* Header */}
+
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <div>
-          <h2 className="text-md sm:text-md font-semibold textColor">
-            Employee Salary Slip
-          </h2>
+          <h2 className="text-md sm:text-md font-semibold textColor">Employee Salary Slip</h2>
           <p className="text-xs text-gray-500">
             {totalRecords} record{totalRecords !== 1 ? 's' : ''} found
           </p>
@@ -349,9 +349,7 @@ function EmployeeSalarySlip({
                 {/* Net */}
                 <div className="mt-3 p-3 rounded-lg bg-emerald-50 flex items-center justify-between">
                   <span className="text-sm font-medium text-emerald-800">Net Salary</span>
-                  <span className="text-lg font-bold text-emerald-700">
-                    {money(row.NetSalary)}
-                  </span>
+                  <span className="text-lg font-bold text-emerald-700">{money(row.NetSalary)}</span>
                 </div>
 
                 {/* Employment / Meta */}
@@ -429,10 +427,7 @@ function EmployeeSalarySlip({
                     'Joined',
                     'Emp Status',
                   ].map((h) => (
-                    <th
-                      key={h}
-                      className="px-3 py-3 text-left font-semibold whitespace-nowrap"
-                    >
+                    <th key={h} className="px-3 py-3 text-left font-semibold whitespace-nowrap">
                       {h}
                     </th>
                   ))}
@@ -456,24 +451,44 @@ function EmployeeSalarySlip({
                     <td className="px-3 py-3 text-gray-700 text-right">{money(row.HRA)}</td>
                     <td className="px-3 py-3 text-gray-700 text-right">{money(row.DA)}</td>
                     <td className="px-3 py-3 text-gray-700 text-right">{money(row.TA)}</td>
-                    <td className="px-3 py-3 text-gray-700 text-right">{money(row.ConveyanceAllowance)}</td>
-                    <td className="px-3 py-3 text-gray-700 text-right">{money(row.MedicalAllowance)}</td>
-                    <td className="px-3 py-3 text-gray-700 text-right">{money(row.SpecialAllowance)}</td>
-                    <td className="px-3 py-3 text-gray-700 text-right">{money(row.OtherAllowance)}</td>
-                    <td className="px-3 py-3 text-gray-700 text-right font-semibold">{money(row.GrossSalary)}</td>
+                    <td className="px-3 py-3 text-gray-700 text-right">
+                      {money(row.ConveyanceAllowance)}
+                    </td>
+                    <td className="px-3 py-3 text-gray-700 text-right">
+                      {money(row.MedicalAllowance)}
+                    </td>
+                    <td className="px-3 py-3 text-gray-700 text-right">
+                      {money(row.SpecialAllowance)}
+                    </td>
+                    <td className="px-3 py-3 text-gray-700 text-right">
+                      {money(row.OtherAllowance)}
+                    </td>
+                    <td className="px-3 py-3 text-gray-700 text-right font-semibold">
+                      {money(row.GrossSalary)}
+                    </td>
                     <td className="px-3 py-3 text-gray-700 text-right">{money(row.PFEmployee)}</td>
-                    <td className="px-3 py-3 text-gray-700 text-right">{money(row.ESICEmployee)}</td>
-                    <td className="px-3 py-3 text-gray-700 text-right">{money(row.ProfessionalTax)}</td>
+                    <td className="px-3 py-3 text-gray-700 text-right">
+                      {money(row.ESICEmployee)}
+                    </td>
+                    <td className="px-3 py-3 text-gray-700 text-right">
+                      {money(row.ProfessionalTax)}
+                    </td>
                     <td className="px-3 py-3 text-gray-700 text-right">{money(row.TDS)}</td>
-                    <td className="px-3 py-3 text-gray-700 text-right">{money(row.OtherDeduction)}</td>
-                    <td className="px-3 py-3 text-gray-700 text-right font-semibold">{money(row.TotalDeduction)}</td>
+                    <td className="px-3 py-3 text-gray-700 text-right">
+                      {money(row.OtherDeduction)}
+                    </td>
+                    <td className="px-3 py-3 text-gray-700 text-right font-semibold">
+                      {money(row.TotalDeduction)}
+                    </td>
                     <td className="px-3 py-3 font-semibold text-emerald-700 text-right whitespace-nowrap">
                       {money(row.NetSalary)}
                     </td>
                     <td className="px-3 py-3 text-gray-700 text-right">{num(row.WorkingDays)}</td>
                     <td className="px-3 py-3 text-gray-700 text-right">{num(row.PresentDays)}</td>
                     <td className="px-3 py-3 text-gray-700 text-right">{num(row.PaidLeaveDays)}</td>
-                    <td className="px-3 py-3 text-gray-700 text-right">{num(row.UnpaidLeaveDays)}</td>
+                    <td className="px-3 py-3 text-gray-700 text-right">
+                      {num(row.UnpaidLeaveDays)}
+                    </td>
                     <td className="px-3 py-3 text-gray-700 text-right">{num(row.AbsentDays)}</td>
                     <td className="px-3 py-3 text-gray-700 text-right">{num(row.PayableDays)}</td>
                     <td className="px-3 py-3">
@@ -542,15 +557,15 @@ function EmployeeSalarySlip({
       {/* Standalone Export Department Picker Modal Dialog */}
       {isExportModalOpen && (
         <div
-          className="fixed inset-0 z-[999999] flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
           onClick={() => !isExporting && setIsExportModalOpen(false)}
         >
           <div
-            className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden flex flex-col"
+            className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-gray-100 flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="flex items-center justify-between p-4 sm:p-5 border-b border-gray-100 bg-slate-50">
+            <div className="flex items-center justify-between p-4 sm:p-5 border-b border-gray-100 bg-slate-50 rounded-t-2xl">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded-lg bg-[#042e41]/10 text-[#042e41]">
                   <FileSpreadsheet size={20} />
@@ -587,6 +602,7 @@ function EmployeeSalarySlip({
                   value={modalDepartmentIds}
                   onChange={(ids) => setModalDepartmentIds(ids)}
                   placeholder="Select department(s) to export..."
+                  menuPortalZIndex={9999999}
                 />
                 <p className="text-xs text-gray-400 mt-0.5">
                   Employees belonging to selected department(s) will be included in the Excel sheet.
@@ -672,9 +688,7 @@ function Row({ label, value, highlight }) {
       <span className="text-gray-500">{label}</span>
       <span
         className={
-          highlight
-            ? 'text-right font-semibold text-emerald-700'
-            : 'text-right text-gray-800'
+          highlight ? 'text-right font-semibold text-emerald-700' : 'text-right text-gray-800'
         }
       >
         {value}

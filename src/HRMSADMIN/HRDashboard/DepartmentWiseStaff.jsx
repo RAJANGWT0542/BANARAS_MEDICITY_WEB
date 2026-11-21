@@ -140,16 +140,16 @@ const DepartmentWiseStaff = ({
   return (
     <section
       id="people"
-      className="min-w-0 rounded-lg border border-slate-200 bg-white p-3 shadow-sm"
+      className="min-w-0 rounded-lg border border-slate-200 bg-white p-3 shadow-sm max-h-[25vh] overflow-y-auto"
     >
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-slate-800">Department-wise Staff</h3>
-        <button
+        {/* <button
           type="button"
           className="shrink-0 text-xs font-medium text-sky-600 hover:text-sky-800"
         >
           View Details
-        </button>
+        </button> */}
       </div>
 
       {/* Loading */}

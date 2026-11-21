@@ -309,7 +309,7 @@ export const quickActions = [
     color: 'text-blue-600',
     bgColor: 'bg-blue-50',
     action: 'duty-roster',
-    path: '/duty-roster',
+    path: '/duty-roaster',
   },
   {
     id: 6,
