@@ -393,10 +393,10 @@ export const allemployeesForAllocateLeaveApi = async (
 ) => {
   let actualBranchIds = branchIds;
   let actualDeptIds = departmentIds;
-  let actualPageNumber = 1;
-  let actualPageSize = 50;
-  let actualYear = new Date().getFullYear();
-  let actualRoleName = null;
+  let actualPageNumber;
+  let actualPageSize;
+  let actualYear;
+  let actualRoleName;
 
   if (typeof branchIds === 'object' && branchIds !== null && !Array.isArray(branchIds)) {
     actualBranchIds = branchIds.branchIds ?? branchIds.branchId;
@@ -750,6 +750,12 @@ export const addNewBranchApi = async (payload) => {
 // update branch
 export const updateBranchApi = async (payload) => {
   const response = await axiosInstance.post(`Company/UpdateBranch`, payload);
+  return response.data;
+};
+
+// update geo location service
+export const updateGeoLocationServiceApi = async (payload) => {
+  const response = await axiosInstance.post(`Company/update-geo-location-service`, payload);
   return response.data;
 };
 

@@ -1,9 +1,15 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getAllEmployeeDetailsApi } from '../../../Api/hrms';
+import {
+  getAllEmployeeDetailsApi,
+  updateGeoLocationServiceApi,
+  validatePasswordForSalarySlipApi,
+} from '../../../Api/hrms';
 import GlobalLoader from '../../components/GlobalLoader';
 import EmployeeAttendaceDetailsCalander from './EmployeeAttendaceDetailsCalander';
 import { useAuth } from '../../../hook/AuthContext';
+import { toast } from 'react-toastify';
+import { MapPin, Lock, Eye, EyeOff, AlertCircle, Loader2, X, ShieldCheck } from 'lucide-react';
 
 function TodayOnLeaveEmployee() {
   const { user, selectedDepartmentIds, assignedDepartmentIds, refreshKey, globalSearch } =
@@ -15,7 +21,18 @@ function TodayOnLeaveEmployee() {
   const [viewMode, setViewMode] = useState('table'); // "table" | "grid"
   const [visible, setVisible] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
-  const [modalMonthYear, setModalMonthYear] = useState('');
+
+  // Geo Location Service state
+  const [geoLocationService, setGeoLocationService] = useState(false);
+  const [attendanceRadiusMeters, setAttendanceRadiusMeters] = useState(null);
+  const [branchId, setBranchId] = useState(null);
+
+  // Password verification modal state
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
 
   const roleName = user?.RoleName ?? user?.roleName ?? '';
   const roleLower = String(roleName).trim().toLowerCase();
@@ -48,11 +65,127 @@ function TodayOnLeaveEmployee() {
       } else {
         setDashboardData([]);
       }
+
+      // Extract Geo Location Service status, radius, and branchId
+      const geoStatus =
+        response?.GeloLocationServie ??
+        response?.geloLocationServie ??
+        response?.data?.[0]?.GeloLocationServie ??
+        response?.data?.[0]?.geloLocationServie ??
+        false;
+      setGeoLocationService(Boolean(geoStatus));
+
+      const radius =
+        response?.AttendanceRadiusMeters ??
+        response?.attendanceRadiusMeters ??
+        response?.data?.[0]?.AttendanceRadiusMeters ??
+        response?.data?.[0]?.attendanceRadiusMeters ??
+        null;
+      if (radius !== null && radius !== undefined) {
+        setAttendanceRadiusMeters(Number(radius));
+      }
+
+      const bId =
+        response?.BranchId ??
+        response?.branchId ??
+        response?.data?.[0]?.BranchId ??
+        response?.data?.[0]?.branchId ??
+        user?.BranchId ??
+        user?.branchId ??
+        2;
+      setBranchId(Number(bId) || 2);
     } catch (error) {
       console.error('Error fetching employee details:', error);
       setDashboardData([]);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSwitchToggleClick = () => {
+    setPassword('');
+    setPasswordError('');
+    setShowPassword(false);
+    setShowPasswordModal(true);
+  };
+
+  const handleVerifyPasswordAndUpdateGeo = async (e) => {
+    if (e) e.preventDefault();
+    if (!password || !password.trim()) {
+      setPasswordError('Please enter your password.');
+      return;
+    }
+
+    const empId = user?.EmployeeId || user?.employeeId;
+    if (!empId) {
+      toast.error('Employee ID not found. Please log in again.');
+      return;
+    }
+
+    setIsVerifying(true);
+    setPasswordError('');
+
+    try {
+      // 1. Validate password
+      const validationRes = await validatePasswordForSalarySlipApi(empId, password.trim());
+      console.log('Password validation response:', validationRes);
+
+      const isValid =
+        validationRes?.isValid === true ||
+        validationRes?.status === 1 ||
+        validationRes?.data === true ||
+        validationRes?.success === true;
+
+      if (!isValid) {
+        setPasswordError(validationRes?.message || 'Invalid password. Please try again.');
+        setIsVerifying(false);
+        return;
+      }
+
+      // 2. Password valid -> Update Geo Location Service
+      const targetState = !geoLocationService;
+      const targetBranchId = Number(branchId) || 2;
+      const updatePayload = {
+        branchId: targetBranchId,
+        geloLocationServie: targetState,
+      };
+
+      console.log('Updating Geo Location Service with payload:', updatePayload);
+      const updateRes = await updateGeoLocationServiceApi(updatePayload);
+      console.log('Update Geo Location Service response:', updateRes);
+
+      const updateSuccess =
+        updateRes?.status === 1 ||
+        updateRes?.success === true ||
+        updateRes?.isSuccess === true ||
+        updateRes?.data !== null;
+
+      if (updateSuccess) {
+        setGeoLocationService(targetState);
+        setShowPasswordModal(false);
+        setPassword('');
+        toast.success(
+          updateRes?.message ||
+            `Geo Location Service ${targetState ? 'enabled' : 'disabled'} successfully!`
+        );
+        // Refresh data from server
+        getEmployeeDetails();
+      } else {
+        const errorMsg = updateRes?.message || 'Failed to update Geo-Location service.';
+        setPasswordError(errorMsg);
+        toast.error(errorMsg);
+      }
+    } catch (err) {
+      console.error('Error in Geo Location update flow:', err);
+      const errMessage =
+        err?.response?.data?.message ||
+        err?.response?.data?.error ||
+        err?.message ||
+        'Error verifying password or updating service.';
+      setPasswordError(errMessage);
+      toast.error(errMessage);
+    } finally {
+      setIsVerifying(false);
     }
   };
 
@@ -107,7 +240,7 @@ function TodayOnLeaveEmployee() {
   return (
     <div className="mx-auto">
       {/* Header with Back Button + count */}
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -129,12 +262,52 @@ function TodayOnLeaveEmployee() {
           </h2>
         </div>
 
-        <div className="flex flex-col md:flex-row gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Geo Location Toggle Switch */}
+          <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white shadow-sm">
+            <div className="flex items-center gap-1.5 text-xs">
+              <MapPin className={`w-4 h-4 ${geoLocationService ? 'text-emerald-600' : 'text-gray-400'}`} />
+              <span className="font-semibold text-gray-700">Geo Location:</span>
+              <span
+                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                  geoLocationService
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-red-50 text-red-600 border border-red-200'
+                }`}
+              >
+                {geoLocationService ? 'ON' : 'OFF'}
+              </span>
+              {attendanceRadiusMeters !== null && attendanceRadiusMeters !== undefined && (
+                <span className="hidden sm:inline-block text-[11px] text-gray-500 font-medium">
+                  ({attendanceRadiusMeters >= 1000 ? `${(attendanceRadiusMeters / 1000).toFixed(1)} km` : `${attendanceRadiusMeters} m`})
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={geoLocationService}
+              onClick={handleSwitchToggleClick}
+              title={`Click to ${geoLocationService ? 'disable' : 'enable'} Geo-Location service (Requires Password)`}
+              className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[#083a6d] focus:ring-offset-2 ${
+                geoLocationService ? 'bg-emerald-600' : 'bg-gray-300'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                  geoLocationService ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
           <div>
             <select
               value={filterDepartment}
               onChange={(e) => setFilterDepartment(e.target.value)}
-              className="w-full md:w-auto px-4 py-2 border border-gray-300 rounded-lg focus:ring-1 focus:ring-[#083a6d] focus:border-transparent text-xs font-medium"
+              className="w-full md:w-auto px-4 py-2 border border-gray-300 rounded-lg focus:ring-1 focus:ring-[#083a6d] focus:border-transparent text-xs font-medium bg-white"
             >
               <option value="All">All Departments</option>
               {departments.map((dept, index) => (
@@ -525,6 +698,139 @@ function TodayOnLeaveEmployee() {
                 onClose={() => setVisible(false)}
               />
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Password Verification Modal for Geo Location Toggle */}
+      {showPasswordModal && (
+        <div
+          className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+          onClick={() => {
+            if (!isVerifying) {
+              setShowPasswordModal(false);
+              setPassword('');
+              setPasswordError('');
+            }
+          }}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden transform transition-all border border-gray-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="bg-gradient-to-r from-[#083a6d] to-[#125ba3] px-6 py-4 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 bg-white/10 rounded-lg backdrop-blur-sm">
+                  <ShieldCheck className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm tracking-wide">Security Verification</h3>
+                  <p className="text-[11px] text-blue-100">Confirm Geo-Location Service Change</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={isVerifying}
+                onClick={() => {
+                  setShowPasswordModal(false);
+                  setPassword('');
+                  setPasswordError('');
+                }}
+                className="text-white/80 hover:text-white hover:bg-white/10 p-1.5 rounded-lg transition disabled:opacity-50 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Body Form */}
+            <form onSubmit={handleVerifyPasswordAndUpdateGeo} className="p-6">
+              <div className="mb-4 text-xs text-gray-600 bg-blue-50 border border-blue-100 rounded-xl p-3 flex items-start gap-2.5">
+                <Lock className="w-4 h-4 text-[#083a6d] shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-gray-800">
+                    Switching Geo Location Service to{' '}
+                    <span className={geoLocationService ? 'text-red-600 font-bold' : 'text-emerald-600 font-bold'}>
+                      {geoLocationService ? 'OFF' : 'ON'}
+                    </span>
+                  </p>
+                  <p className="text-[11px] text-gray-500 mt-0.5">
+                    Branch ID: <span className="font-semibold text-gray-700">{branchId || 2}</span>
+                    {attendanceRadiusMeters !== null && attendanceRadiusMeters !== undefined && (
+                      <> | Radius: <span className="font-semibold text-gray-700">{attendanceRadiusMeters} m</span></>
+                    )}
+                  </p>
+                  <p className="text-[11px] text-gray-500 mt-1">
+                    Please enter your login password to authorize this update.
+                  </p>
+                </div>
+              </div>
+
+              {/* Password Input */}
+              <div className="mb-4">
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                  Your Password <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (passwordError) setPasswordError('');
+                    }}
+                    placeholder="Enter password..."
+                    autoFocus
+                    disabled={isVerifying}
+                    className="w-full px-3.5 py-2.5 pr-10 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#083a6d] focus:border-transparent transition"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    tabIndex={-1}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                {passwordError && (
+                  <div className="mt-2 flex items-center gap-1.5 text-red-600 text-[11px] font-medium">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{passwordError}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  disabled={isVerifying}
+                  onClick={() => {
+                    setShowPasswordModal(false);
+                    setPassword('');
+                    setPasswordError('');
+                  }}
+                  className="px-4 py-2 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition disabled:opacity-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isVerifying || !password.trim()}
+                  className="flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-[#083a6d] hover:bg-[#062c52] rounded-lg transition shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  {isVerifying ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Verifying & Updating...</span>
+                    </>
+                  ) : (
+                    <span>Confirm & Update</span>
+                  )}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
