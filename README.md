@@ -17,3 +17,4 @@ If you are developing a production application, we recommend using TypeScript wi
 # GWT_HRMS_FRONT_WEB
 # RD_MEMORIAL_WEB_FRONT
 # SUDHA_HRMS_WEB
+# BANARAS_MEDICITY_WEB
