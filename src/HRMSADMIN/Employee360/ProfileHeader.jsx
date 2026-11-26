@@ -474,7 +474,7 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
                 whitespace-nowrap
               "
             >
-              Sudha Medical college And Hospital
+              BANARAS MEDICITY
             </div>
 
             {/* Subtitle */}
@@ -738,7 +738,7 @@ const ProfileHeader = ({ employee = {}, onBack, onEdit, onDownload, onMore, empl
                 textAlign: 'center',
               }}
             >
-              Sudha Medical college And Hospital
+              BANARAS MEDICITY
             </div>
             <div
               style={{

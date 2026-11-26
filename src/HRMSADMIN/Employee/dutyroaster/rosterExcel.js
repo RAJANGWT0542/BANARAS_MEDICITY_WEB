@@ -102,7 +102,7 @@ export const downloadDutyRosterExcel = ({
   toDate = '',
   shifts = [],
   departmentName = 'All Departments',
-  hospitalName = 'SUDHA MEDICAL COLLEGE AND HOSPITAL',
+  hospitalName = 'BANARAS MEDICITY',
   locationName = 'Main Campus',
 }) => {
   if (!employees || employees.length === 0) {

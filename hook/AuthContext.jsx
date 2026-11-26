@@ -102,7 +102,7 @@ export const AuthProvider = ({ children }) => {
   }, []);
   const [globalSearch, setGlobalSearch] = useState(null);
   // const [hospitalName,setHospitalName] = useState("R.D Memorial Hospital")
-  const [hospitalName, setHospitalName] = useState('Sudha Medical college And Hospital');
+  const [hospitalName, setHospitalName] = useState('BANARAS MEDICITY');
   const [withoutTime, setWithoutTime] = useState(false);
 
   // Branch Selection states (All branches selected by default when navigating dashboard)

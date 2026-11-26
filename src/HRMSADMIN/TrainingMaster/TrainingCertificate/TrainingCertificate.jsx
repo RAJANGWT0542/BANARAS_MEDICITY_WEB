@@ -1347,7 +1347,7 @@ const TrainingCertificate = ({
                   Gravity <span className="tc-brand-hims">HIMS</span>
                 </div>
                 <div className="tc-brand-by">
-                  by Sudha Medical college And Hospital
+                  by BANARAS MEDICITY
                 </div>
                 <div className="tc-brand-tagline">
                   SMART HOSPITAL &nbsp;|&nbsp; BETTER CARE &nbsp;|&nbsp; BRIGHTER TOMORROW
@@ -1600,7 +1600,7 @@ const TrainingCertificate = ({
                       startOffset="50%"
                       textAnchor="middle"
                     >
-                      Sudha Medical college And Hospital
+                      BANARAS MEDICITY
                     </textPath>
                   </text>
                   <path

@@ -5,6 +5,6 @@ import tailwindcss from '@tailwindcss/vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: "/Sudha_hospital/",
+  base: "/banaras_medicity/",
   plugins: [tailwindcss(),react()],
 })

@@ -466,7 +466,7 @@ function AddCompany({ onClose }) {
                             name="companyShortName"
                             value={form.companyShortName}
                             onChange={handleChange}
-                            placeholder="e.g. Sudha Medical college And Hospital"
+                            placeholder="e.g. BANARAS MEDICITY"
                             className={inputClass()}
                         />
 

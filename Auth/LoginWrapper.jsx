@@ -168,17 +168,17 @@ const LoginWrapper = () => {
                     <div className="relative z-20 w-full px-12 xl:px-16 py-10 flex flex-col h-full">
                         {/* Logo */}
                         <div className="flex items-center gap-4">
-                            <div className="">
-                                <img src={loginlogo} className="w-34 h-30" alt="" />
+                            <div className=" ">
+                                <img src={loginlogo} className="" alt="" />
                             </div>
-                            <div className="mt-2">
+                            {/* <div className="mt-2">
                                 <h2 className="text-2xl font-bold tracking-wide text-white">
                                     {hospitalName}
                                 </h2>
                                 <p className="!text-white/60 text-xs mt-0.5">
                                     Smart Management Platform
                                 </p>
-                            </div>
+                            </div> */}
                         </div>
 
                         {/* Animated Content Area */}
@@ -287,7 +287,7 @@ const LoginWrapper = () => {
                                     <img src={logo} alt="" />
                                 </div>
                                 <span className="text-2xl font-bold mt-2 text-[#073e5c]">
-                                    Sudha Medical College and Hospital
+                                    BANARAS MEDICITY
                                 </span>
                             </div>
                         </div>
@@ -303,7 +303,7 @@ const LoginWrapper = () => {
                                 >
                                     <img
                                         src={loginlogo}
-                                        alt="Sudha medical College and Hospital"
+                                        alt="BANARAS MEDICITY"
                                         className="w-50 h-50 object-contain  cursor-not-allowed"
                                     />
                                 </motion.div>

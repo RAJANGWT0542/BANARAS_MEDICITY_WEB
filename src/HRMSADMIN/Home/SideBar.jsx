@@ -514,7 +514,7 @@ function SideBar({ isCollapsed, setIsCollapsed }) {
                 <span className="relative z-10 uppercase text-[10px]">R.D</span>
                 <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-blue-400/20 to-transparent" />
               </div> */}
-            <img src={logo} alt="logo" className="w-[70px] h-[70px]  object-contain" />
+            <img src={logo} alt="logo" className="w-[200px] h-[70px]  object-contain" />
           </div>
 
           {/* Toggle Button */}

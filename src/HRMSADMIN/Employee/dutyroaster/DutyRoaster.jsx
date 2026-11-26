@@ -635,7 +635,7 @@ const DutyRoaster = () => {
           filteredEmployees[0]?.DepartmentName ||
           employees[0]?.DepartmentName ||
           'LABORATORY',
-        hospitalName: hospitalName || 'Sudha Medical college And Hospital',
+        hospitalName: hospitalName || 'BANARAS MEDICITY',
         locationName,
       });
     } catch (err) {
