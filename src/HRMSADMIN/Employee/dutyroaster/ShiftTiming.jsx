@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { getAllShifts } from "../../../../Api/hrms";
+import getShiftDisplayCode, { getShiftDisplayColors } from "./shiftDisplay";
 
 const formatTime12h = (timeStr) => {
   if (!timeStr) return "";
@@ -15,32 +16,6 @@ const formatTime12h = (timeStr) => {
   const hoursStr = String(hours).padStart(2, "0");
 
   return `${hoursStr}:${minutes} ${ampm}`;
-};
-
-const getShiftDisplayCode = (shift) => {
-  const name = String(shift?.ShiftName || "").trim().toLowerCase();
-  const code = String(shift?.ShiftCode || "").trim().toUpperCase();
-  const isNight =
-    shift?.IsNightShift === true ||
-    shift?.IsNightShift === 1 ||
-    shift?.IsNightShift === "true";
-
-  if (name.includes("night") || isNight || code === "N") return "N";
-  if (name.includes("morning") || code === "M") return "M";
-  if (name.includes("evening") || code === "E") return "E";
-  return code || "S";
-};
-
-const getCodeStyle = (code) => {
-  const styles = {
-    M: "bg-green-500 text-white",
-    E: "bg-yellow-300 text-slate-800",
-    N: "bg-pink-200 text-pink-700",
-    OFF: "bg-slate-200 text-slate-700",
-    WH: "bg-red-200 text-red-700",
-  };
-
-  return styles[code] || "bg-slate-100 text-slate-700";
 };
 
 const ShiftTiming = ({ employees = [] }) => {
@@ -120,7 +95,7 @@ const ShiftTiming = ({ employees = [] }) => {
       <div className="space-y-2 p-3">
         {shifts.length > 0 ? (
           shifts.map((shift) => {
-            const code = getShiftDisplayCode(shift);
+            const code = getShiftDisplayCode(shift) || shift.ShiftCode || "S";
             const startStr = formatTime12h(shift.StartTime);
             const endStr = formatTime12h(shift.EndTime);
             const timingStr = startStr && endStr ? `${startStr} – ${endStr}` : "";
@@ -130,11 +105,7 @@ const ShiftTiming = ({ employees = [] }) => {
                 : null;
             const graceTime = shift.GraceTimeInMinutes;
 
-            const rawName = String(shift.ShiftName || "Shift");
-            const label =
-              rawName.charAt(0).toUpperCase() +
-              rawName.slice(1).toLowerCase() +
-              (rawName.toLowerCase().includes("shift") ? "" : " Shift");
+            const label = String(shift.ShiftName || "Shift").trim();
 
             return (
               <div
@@ -142,9 +113,8 @@ const ShiftTiming = ({ employees = [] }) => {
                 className="flex flex-wrap items-center gap-1.5 text-[10px] sm:text-xs"
               >
                 <span
-                  className={`flex h-5 min-w-[28px] items-center justify-center rounded-sm font-bold ${getCodeStyle(
-                    code
-                  )}`}
+                  style={getShiftDisplayColors(code)}
+                  className="flex h-5 min-w-[28px] items-center justify-center rounded-sm font-bold"
                 >
                   {code}
                 </span>
@@ -181,9 +151,8 @@ const ShiftTiming = ({ employees = [] }) => {
         <div className="pt-1 mt-1 border-t border-slate-200 space-y-1">
           <div className="flex items-center gap-1.5 text-[10px] sm:text-xs">
             <span
-              className={`flex h-5 min-w-[28px] items-center justify-center rounded-sm font-bold ${getCodeStyle(
-                "OFF"
-              )}`}
+              style={getShiftDisplayColors("OFF")}
+              className="flex h-5 min-w-[28px] items-center justify-center rounded-sm font-bold"
             >
               OFF
             </span>
@@ -192,9 +161,8 @@ const ShiftTiming = ({ employees = [] }) => {
 
           <div className="flex items-center gap-1.5 text-[10px] sm:text-xs">
             <span
-              className={`flex h-5 min-w-[28px] items-center justify-center rounded-sm font-bold ${getCodeStyle(
-                "WH"
-              )}`}
+              style={getShiftDisplayColors("WH")}
+              className="flex h-5 min-w-[28px] items-center justify-center rounded-sm font-bold"
             >
               WH
             </span>

@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx-js-style';
+import getShiftDisplayCode, { getShiftDisplayColors } from './shiftDisplay';
 
 const MONTH_NAMES = [
   'January',
@@ -29,7 +30,6 @@ const isWithinMasterRange = (record) => {
   return attDate >= mFrom && attDate <= mTo;
 };
 
-// Normalize shift to "N" for night, "M" for morning, else empty
 const getShiftCode = (record) => {
   if (!record) return '';
 
@@ -37,22 +37,7 @@ const getShiftCode = (record) => {
     return '';
   }
 
-  const name = String(record.ShiftName || '').trim().toLowerCase();
-  const code = String(record.ShiftCode || '').trim().toUpperCase();
-  const isNight =
-    record.IsNightShift === true ||
-    record.IsNightShift === 1 ||
-    record.IsNightShift === 'true' ||
-    record.isNightShift === true;
-
-  if (name.includes('night') || isNight || code === 'N') {
-    return 'N';
-  }
-  if (name.includes('morning') || code === 'M') {
-    return 'M';
-  }
-
-  return '';
+  return getShiftDisplayCode(record);
 };
 
 // Transform flat daily records into grouped employee rows if not already grouped
@@ -100,7 +85,7 @@ const groupEmployees = (rawData) => {
       emp[String(dayNum)] = shiftCode;
       emp[`Day${dayNum}`] = shiftCode;
 
-      if (shiftCode === 'N' || shiftCode === 'M') {
+      if (shiftCode) {
         emp.TotalDutyDays = (emp.TotalDutyDays || 0) + 1;
       }
     }
@@ -115,6 +100,7 @@ export const downloadDutyRosterExcel = ({
   year = 2026,
   fromDate = '',
   toDate = '',
+  shifts = [],
   departmentName = 'All Departments',
   hospitalName = 'SUDHA MEDICAL COLLEGE AND HOSPITAL',
   locationName = 'Main Campus',
@@ -172,8 +158,16 @@ export const downloadDutyRosterExcel = ({
           emp[`Day${d.date}`] ??
           emp[String(d.date).padStart(2, '0')] ??
           '';
-        const normalized = String(val).trim().toUpperCase();
-        if (normalized === 'N' || normalized === 'M') {
+        const record =
+          emp.dutyRecords?.[String(d.date)] ??
+          emp.dutyRecords?.[`Day${d.date}`] ??
+          null;
+        const rawValue = String(val).trim();
+        const normalized = rawValue
+          ? getShiftDisplayCode(record?.ShiftName ? record : rawValue) ||
+            rawValue.toUpperCase()
+          : '';
+        if (normalized && normalized !== 'OFF' && normalized !== 'WH') {
           dutyCount += 1;
         }
         return normalized;
@@ -190,6 +184,19 @@ export const downloadDutyRosterExcel = ({
         dutyCount,
       ];
     });
+
+    const shiftLegendRows = [
+      ['Shift Timing & Codes Legend:'],
+      ['API ShiftName', 'Cell Display'],
+      ...shifts.map((shift) => [
+        shift.ShiftName || 'Shift',
+        getShiftDisplayCode(shift) || shift.ShiftCode || 'S',
+      ]),
+      ['Weekly Off', 'OFF'],
+      ['Holiday', 'WH'],
+    ];
+    const legendStartRow = 7 + dataRows.length;
+    const legendHeaderRow = legendStartRow + 1;
 
     // Create Worksheet via AOA
     // Row 0: Title banner (Hospital name)
@@ -211,11 +218,8 @@ export const downloadDutyRosterExcel = ({
       fullHeaderRow1,
       weekdayRow,
       ...dataRows,
-      [], // spacer
-      ['Shift Timing & Codes Legend:'],
-      ['N', 'Night Shift (09:00 PM – 06:00 AM)  |  Working: 9.00 Hrs  |  Grace: 15m'],
-      ['M', 'Morning Shift (09:00 AM – 06:00 PM)  |  Working: 9.00 Hrs  |  Grace: 15m'],
-      ['OFF', 'Weekly Off  |  WH: Holiday'],
+      [],
+      ...shiftLegendRows,
     ];
 
     const worksheet = XLSX.utils.aoa_to_sheet(aoa);
@@ -240,11 +244,10 @@ export const downloadDutyRosterExcel = ({
       // Trailing headers merge down
       { s: { r: 4, c: totalCols - 2 }, e: { r: 5, c: totalCols - 2 } }, // Total Month Days
       { s: { r: 4, c: totalCols - 1 }, e: { r: 5, c: totalCols - 1 } }, // Total Duty Days
-      // Legend merges
-      { s: { r: aoa.length - 4, c: 0 }, e: { r: aoa.length - 4, c: 5 } },
-      { s: { r: aoa.length - 3, c: 1 }, e: { r: aoa.length - 3, c: 8 } },
-      { s: { r: aoa.length - 2, c: 1 }, e: { r: aoa.length - 2, c: 8 } },
-      { s: { r: aoa.length - 1, c: 1 }, e: { r: aoa.length - 1, c: 8 } },
+      {
+        s: { r: legendStartRow, c: 0 },
+        e: { r: legendStartRow, c: totalCols - 1 },
+      },
     ];
 
     // Styles Definition
@@ -339,15 +342,20 @@ export const downloadDutyRosterExcel = ({
           cellStyle.fill = { patternType: 'solid', fgColor: { rgb: 'F8FAFC' } };
         }
 
-        // Shift specific styling (Night = 'N', Morning = 'M')
         if (c >= 5 && c < 5 + totalDaysInMonth) {
           const shiftStr = String(val || '').trim().toUpperCase();
-          if (shiftStr === 'N') {
-            cellStyle.font = { name: 'Calibri', sz: 10, bold: true, color: { rgb: 'BE123C' } };
-            cellStyle.fill = { patternType: 'solid', fgColor: { rgb: 'FFE4E6' } }; // Light Pink
-          } else if (shiftStr === 'M') {
-            cellStyle.font = { name: 'Calibri', sz: 10, bold: true, color: { rgb: '15803D' } };
-            cellStyle.fill = { patternType: 'solid', fgColor: { rgb: 'DCFCE7' } }; // Light Emerald
+          if (shiftStr) {
+            const colors = getShiftDisplayColors(shiftStr);
+            cellStyle.font = {
+              name: 'Calibri',
+              sz: 10,
+              bold: true,
+              color: { rgb: colors.color.slice(1).toUpperCase() },
+            };
+            cellStyle.fill = {
+              patternType: 'solid',
+              fgColor: { rgb: colors.backgroundColor.slice(1).toUpperCase() },
+            };
           } else if (calendarDays[c - 5]?.isWeekend) {
             // Subtle tint for Sundays if empty
             cellStyle.fill = { patternType: 'solid', fgColor: { rgb: 'F1F5F9' } };
@@ -363,6 +371,61 @@ export const downloadDutyRosterExcel = ({
         worksheet[cellAddress].s = cellStyle;
       }
     });
+
+    const legendTitleAddress = XLSX.utils.encode_cell({
+      r: legendStartRow,
+      c: 0,
+    });
+    worksheet[legendTitleAddress].s = {
+      font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: 'FFFFFF' } },
+      fill: { patternType: 'solid', fgColor: { rgb: '042E41' } },
+      alignment: { horizontal: 'left', vertical: 'center' },
+    };
+
+    for (let c = 0; c < 2; c += 1) {
+      const cellAddress = XLSX.utils.encode_cell({
+        r: legendHeaderRow,
+        c,
+      });
+      worksheet[cellAddress].s = {
+        font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: 'FFFFFF' } },
+        fill: { patternType: 'solid', fgColor: { rgb: '074B6A' } },
+        alignment: { horizontal: 'left', vertical: 'center' },
+        border: borderThin,
+      };
+    }
+
+    for (let r = legendHeaderRow + 1; r < aoa.length; r += 1) {
+      for (let c = 0; c < 2; c += 1) {
+        const cellAddress = XLSX.utils.encode_cell({ r, c });
+        if (worksheet[cellAddress]) {
+          worksheet[cellAddress].s = {
+            font: { name: 'Calibri', sz: 10, color: { rgb: '1E293B' } },
+            alignment: { horizontal: 'left', vertical: 'center' },
+            border: borderThin,
+          };
+        }
+      }
+
+      const codeAddress = XLSX.utils.encode_cell({ r, c: 1 });
+      if (worksheet[codeAddress]) {
+        const colors = getShiftDisplayColors(worksheet[codeAddress].v);
+        worksheet[codeAddress].s = {
+          font: {
+            name: 'Calibri',
+            sz: 10,
+            bold: true,
+            color: { rgb: colors.color.slice(1).toUpperCase() },
+          },
+          fill: {
+            patternType: 'solid',
+            fgColor: { rgb: colors.backgroundColor.slice(1).toUpperCase() },
+          },
+          alignment: { horizontal: 'center', vertical: 'center' },
+          border: borderThin,
+        };
+      }
+    }
 
     // Column Widths
     const colWidths = [

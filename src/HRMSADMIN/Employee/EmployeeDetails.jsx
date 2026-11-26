@@ -145,7 +145,10 @@ function EmployeeDetails({ EmployeeId }) {
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
       {/* Profile summary card */}
       <div className="lg:col-span-1">
-        <div className="bg-gradient-to-br from-[#083a6d] to-[#0a4d8f] rounded-xl p-5 text-white h-full">
+        <div
+          className="bg-gradient-to-br from-[#083a6d] to-[#0a4d8f] rounded-xl p-5 h-full"
+          style={{ color: '#ffffff' }}
+        >
           <div className="flex flex-col items-center text-center">
             <div className="w-24 h-24 rounded-full bg-white/20 flex items-center justify-center ring-4 ring-white/20 overflow-hidden">
               {emp.ProfilePhoto || emp.ProfileImage ? (
@@ -161,8 +164,10 @@ function EmployeeDetails({ EmployeeId }) {
               )}
             </div>
 
-            <h2 className="text-lg font-bold mt-3">{val(emp.EmployeeName)}</h2>
-            <p className="text-xs text-white/70 mt-0.5">
+            <h2 className="text-lg font-bold mt-3" style={{ color: '#ffffff' }}>
+              {val(emp.EmployeeName)}
+            </h2>
+            <p className="text-xs mt-0.5" style={{ color: '#ffffff' }}>
               {val(emp.DesignationName)}
             </p>
 
@@ -172,6 +177,7 @@ function EmployeeDetails({ EmployeeId }) {
                   ? 'bg-green-400/20 text-green-100'
                   : 'bg-red-400/20 text-red-100'
               }`}
+              style={{ color: emp.IsActive ? '#bbf7d0' : '#fecaca' }}
             >
               {emp.EmploymentStatus || (emp.IsActive ? 'Active' : 'Inactive')}
             </span>
@@ -179,20 +185,24 @@ function EmployeeDetails({ EmployeeId }) {
             <div className="w-full mt-5 pt-4 border-t border-white/20 space-y-2 text-left">
               <div className="flex items-center gap-2 text-xs">
                 <FaIdBadge />
-                <span className="text-white/80">Code:</span>
-                <span className="font-medium ml-auto">{val(emp.EmployeeCode)}</span>
+                <span style={{ color: '#ffffff' }}>Code:</span>
+                <span className="font-medium ml-auto" style={{ color: '#ffffff' }}>
+                  {val(emp.EmployeeCode)}
+                </span>
               </div>
               <div className="flex items-center gap-2 text-xs">
                 <FiMail />
-                <span className="text-white/80">Email:</span>
-                <span className="font-medium ml-auto truncate">
+                <span style={{ color: '#ffffff' }}>Email:</span>
+                <span className="font-medium ml-auto truncate" style={{ color: '#ffffff' }}>
                   {val(emp.Email)}
                 </span>
               </div>
               <div className="flex items-center gap-2 text-xs">
                 <FiPhone />
-                <span className="text-white/80">Mobile:</span>
-                <span className="font-medium ml-auto">{val(emp.MobileNo)}</span>
+                <span style={{ color: '#ffffff' }}>Mobile:</span>
+                <span className="font-medium ml-auto" style={{ color: '#ffffff' }}>
+                  {val(emp.MobileNo)}
+                </span>
               </div>
             </div>
           </div>

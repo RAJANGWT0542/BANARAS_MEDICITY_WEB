@@ -160,11 +160,22 @@ function LoginForm() {
       );
     }
   }
-
-
-
+  
   return (
     <div>
+      {loading && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/20 backdrop-blur-sm"
+          role="status"
+          aria-live="polite"
+          aria-label="Logging in"
+        >
+          <div className="flex items-center gap-3 rounded-xl bg-white px-6 py-4 shadow-xl">
+            <span className="h-6 w-6 animate-spin rounded-full border-4 border-[#063b67]/20 border-t-[#063b67]" />
+            <span className="font-semibold text-slate-800">Logging in...</span>
+          </div>
+        </div>
+      )}
 
       <form
         onSubmit={handleSubmit}

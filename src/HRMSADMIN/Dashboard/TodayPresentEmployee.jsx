@@ -142,8 +142,9 @@ function TodayPresentEmployee() {
       setCheckOutError('');
       setCheckOutSuccess('');
 
-      const employeeId = Number(checkOutEmployee?.EmployeeId ?? checkOutEmployee?.employeeId ?? 0);
+      const EmployeeCode = Number(checkOutEmployee?.EmployeeCode ?? checkOutEmployee?.EmployeeCode ?? 0);
       const modifiedBy = Number(user?.UserId ?? user?.userId ?? user?.EmployeeId ?? 0);
+    
 
       const lat =
         checkOutEmployee?.CheckInLatitude != null ? Number(checkOutEmployee.CheckInLatitude) : 0;
@@ -175,8 +176,8 @@ function TodayPresentEmployee() {
       const selfieImage = checkOutEmployee?.CheckInSelfieImage || null;
 
       const checkOutPayload = {
-        employeeId,
-        checkOutTime: null,
+        EmployeeCode,
+        checkOutTime: checkOutForm?.checkOutTime,
         remarks: checkOutForm.remarks || 'admin checkout',
         modifiedBy,
         currentLatitude: lat,

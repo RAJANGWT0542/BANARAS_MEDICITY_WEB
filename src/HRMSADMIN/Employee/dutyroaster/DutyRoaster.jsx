@@ -629,6 +629,7 @@ const DutyRoaster = () => {
         year: activeYear,
         fromDate,
         toDate,
+        shifts,
         departmentName:
           selectedDepartment?.DepartmentName ||
           filteredEmployees[0]?.DepartmentName ||
@@ -651,6 +652,7 @@ const DutyRoaster = () => {
     activeYear,
     fromDate,
     toDate,
+    shifts,
     selectedDepartment,
     employees,
     hospitalName,

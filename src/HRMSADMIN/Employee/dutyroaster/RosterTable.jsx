@@ -5,6 +5,7 @@ import { useAuth } from "../../../../hook/AuthContext";
 import UpdateRosterShiftModal from "./UpdateRosterShiftModal";
 import VerifyMasterPasswordModal from "./VerifyMasterPasswordModal";
 import { toast } from "react-toastify";
+import getShiftDisplayCode from "./shiftDisplay";
 
 // Generate all days of the calendar month (e.g., 1 to 30 for November)
 const getMonthCalendarDays = (year, month, fromDateStr) => {
@@ -69,23 +70,7 @@ const getShiftCode = (record) => {
     return "";
   }
 
-  const name = String(record.ShiftName || "").trim().toLowerCase();
-  const code = String(record.ShiftCode || "").trim().toUpperCase();
-  const isNight =
-    record.IsNightShift === true ||
-    record.IsNightShift === 1 ||
-    record.IsNightShift === "true" ||
-    record.isNightShift === true;
-
-  if (name.includes("night") || isNight || code === "N") {
-    return "N";
-  }
-  if (name.includes("morning") || code === "M") {
-    return "M";
-  }
-
-  // Else Empty
-  return "";
+  return getShiftDisplayCode(record);
 };
 
 // Transform flat daily attendance records into grouped employee rows
@@ -155,7 +140,7 @@ const transformRosterData = (rawData, designationMap = {}) => {
       emp.dutyRecords[`Day${dayNum}`] = record;
       emp.dutyRecords[datePart] = record;
 
-      if (shiftCode === "N" || shiftCode === "M") {
+      if (shiftCode) {
         emp.TotalDutyDays = (emp.TotalDutyDays || 0) + 1;
       }
     }
