@@ -388,18 +388,72 @@ const AddEmployee = () => {
     }
   }, [user]);
 
-  const calculateAgeAtJoining = (dobStr, joiningDateStr) => {
-    if (!dobStr || !joiningDateStr) return null;
-    const dob = new Date(dobStr);
-    const joining = new Date(joiningDateStr);
-    if (isNaN(dob.getTime()) || isNaN(joining.getTime())) return null;
+  const parseLocalDate = (dateStr) => {
+    if (!dateStr) return null;
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr).trim());
+    if (match) {
+      const year = Number(match[1]);
+      const month = Number(match[2]) - 1;
+      const day = Number(match[3]);
+      const d = new Date(year, month, day);
+      if (d.getFullYear() === year && d.getMonth() === month && d.getDate() === day) {
+        return d;
+      }
+      return null;
+    }
+    const parsed = new Date(dateStr);
+    return isNaN(parsed.getTime()) ? null : parsed;
+  };
 
-    let age = joining.getFullYear() - dob.getFullYear();
-    const monthDiff = joining.getMonth() - dob.getMonth();
-    if (monthDiff < 0 || (monthDiff === 0 && joining.getDate() < dob.getDate())) {
+  const calculateAgeOnDate = (dobStr, targetDateInput) => {
+    const dob = parseLocalDate(dobStr);
+    const target =
+      targetDateInput instanceof Date ? targetDateInput : parseLocalDate(targetDateInput);
+    if (!dob || !target || isNaN(target.getTime())) return null;
+
+    let age = target.getFullYear() - dob.getFullYear();
+    const monthDiff = target.getMonth() - dob.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && target.getDate() < dob.getDate())) {
       age--;
     }
     return age;
+  };
+
+  const formatDateInput = (date) => {
+    const yyyy = date.getFullYear();
+    const mm = String(date.getMonth() + 1).padStart(2, '0');
+    const dd = String(date.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  };
+
+  const getTodayDate = () => formatDateInput(new Date());
+
+  const getMaxDobFor18 = () => {
+    const today = new Date();
+    return formatDateInput(new Date(today.getFullYear() - 18, today.getMonth(), today.getDate()));
+  };
+
+  const calculateAgeFromCurrentDate = (dobStr) => calculateAgeOnDate(dobStr, new Date());
+
+  const validateAgeRequirement = (dobStr) => {
+    if (!dobStr) return true;
+
+    const dob = parseLocalDate(dobStr);
+    const today = new Date();
+    if (!dob || dob.getFullYear() < 1900 || dob > today) {
+      toast.error(`Please enter a valid Date of Birth (${dobStr})`);
+      return false;
+    }
+
+    const currentAge = calculateAgeFromCurrentDate(dobStr);
+    if (currentAge !== null && currentAge < 18) {
+      toast.error(
+        `Employee must be at least 18 years old from current date based on Date of Birth (${dobStr}, Current age: ${currentAge} years)`
+      );
+      return false;
+    }
+
+    return true;
   };
 
   const handleInputChange = (field, value) => {
@@ -530,15 +584,9 @@ const AddEmployee = () => {
     }
 
     // Age Check (18+)
-    if (formData.dob && formData.joiningDate) {
-      const age = calculateAgeAtJoining(formData.dob, formData.joiningDate);
-      if (age !== null && age < 18) {
-        toast.error(
-          `Employee must be at least 18 years old on joining date (Current age: ${age} years)`
-        );
-        setCurrentStep(1);
-        return false;
-      }
+    if (!validateAgeRequirement(formData.dob)) {
+      setCurrentStep(1);
+      return false;
     }
 
     // Step 2 Fields (Official IDs)
@@ -613,11 +661,7 @@ const AddEmployee = () => {
           return false;
         }
         if (formData.dob && formData.joiningDate) {
-          const age = calculateAgeAtJoining(formData.dob, formData.joiningDate);
-          if (age !== null && age < 18) {
-            toast.error(
-              `Employee must be at least 18 years old on joining date (Current age: ${age} years)`
-            );
+          if (!validateAgeRequirement(formData.dob)) {
             return false;
           }
         }
@@ -647,14 +691,12 @@ const AddEmployee = () => {
           toast.warning('Employee Type is required');
           return false;
         }
-        if (formData.dob && formData.joiningDate) {
-          const age = calculateAgeAtJoining(formData.dob, formData.joiningDate);
-          if (age !== null && age < 18) {
-            toast.error(
-              `Employee must be at least 18 years old on joining date (Current age: ${age} years)`
-            );
-            return false;
-          }
+        if (!formData.dob) {
+          toast.warning('Date of Birth is required');
+          return false;
+        }
+        if (!validateAgeRequirement(formData.dob)) {
+          return false;
         }
         break;
       case 2:
@@ -872,20 +914,10 @@ const AddEmployee = () => {
           icon={<FiCalendar size={18} />}
           placeholder="Select DOB"
           type="date"
+          max={getMaxDobFor18()}
           value={formData.dob}
           className="capitalize w-full inputBox py-1 px-2"
-          onChange={(e) => {
-            const selectedDob = e.target.value;
-            handleInputChange('dob', selectedDob);
-            if (formData.joiningDate && selectedDob) {
-              const age = calculateAgeAtJoining(selectedDob, formData.joiningDate);
-              if (age !== null && age < 18) {
-                toast.error(
-                  `Employee must be at least 18 years old on joining date (Current age: ${age} years)`
-                );
-              }
-            }
-          }}
+          onChange={(e) => handleInputChange('dob', e.target.value)}
         />
 
         {/* Gender Select - Radio Buttons */}
@@ -1043,6 +1075,7 @@ const AddEmployee = () => {
             icon={<FiCalendar size={18} />}
             placeholder="Select joining date"
             type="date"
+            max={getTodayDate()}
             value={formData.joiningDate}
             className="w-full inputBox py-1 px-2"
             onChange={(e) => {
@@ -1051,32 +1084,24 @@ const AddEmployee = () => {
               if (isSameAsJoining) {
                 handleInputChange('confirmationDate', selectedJoiningDate);
               }
-              if (!formData.dob) {
-                toast.warning('Please enter Date of Birth first to verify age requirement');
-              } else if (selectedJoiningDate) {
-                const age = calculateAgeAtJoining(formData.dob, selectedJoiningDate);
-                if (age !== null && age < 18) {
-                  toast.error(
-                    `Employee must be at least 18 years old on joining date (Current age: ${age} years)`
-                  );
-                }
-              }
             }}
           />
           {formData.dob &&
             formData.joiningDate &&
             (() => {
-              const age = calculateAgeAtJoining(formData.dob, formData.joiningDate);
-              if (age !== null && age < 18) {
+              const currentAge = calculateAgeFromCurrentDate(formData.dob);
+              if (currentAge !== null && currentAge < 18) {
                 return (
                   <p className="text-xs text-red-500 font-medium mt-[-10px] mb-3">
-                    ⚠️ Age at joining date is {age} years. Must be 18 years or older.
+                    ⚠️ Based on Date of Birth ({formData.dob}), employee is {currentAge} years old
+                    from current date. Must be 18 years or older.
                   </p>
                 );
-              } else if (age !== null) {
+              }
+              if (currentAge !== null) {
                 return (
                   <p className="text-xs text-green-600 font-medium mt-[-10px] mb-3">
-                    ✓ Age at joining date: {age} years
+                    ✓ Current age: {currentAge} years
                   </p>
                 );
               }

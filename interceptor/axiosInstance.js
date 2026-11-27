@@ -8,7 +8,8 @@ const axiosInstance = axios.create({
   // baseURL: "http://0.0.0.0:5006/api/",
 
   //cloud live database
-  baseURL: "https://gws-saas01.dgn360.com/HRMS_SUDHA/api/",
+  // baseURL: "https://gws-saas01.dgn360.com/HRMS_SUDHA/api/",
+  baseURL: "http://gwt-cs5.gravitywebtechnologies.com/HRMS.banaras_Medicity_api/api/",
   headers: {
     "Content-Type": "application/json",
     accept: "*/*",

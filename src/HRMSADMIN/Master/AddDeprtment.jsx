@@ -10,6 +10,18 @@ import {
 import { toast } from 'react-toastify';
 import { FiBriefcase, FiCheckCircle, FiFileText, FiMapPin, FiUser, FiHome } from 'react-icons/fi';
 
+const toArray = (v) => {
+  if (Array.isArray(v)) return v;
+  if (!v || typeof v !== 'object') return [];
+  if (Array.isArray(v.data)) return v.data;
+  if (Array.isArray(v.employees)) return v.employees;
+  if (Array.isArray(v.list)) return v.list;
+  if (Array.isArray(v.records)) return v.records;
+  if (Array.isArray(v.result)) return v.result;
+  if (v.data && typeof v.data === 'object') return toArray(v.data);
+  return [];
+};
+
 const INITIAL_FORM = {
   companyId: '',
   branchId: '',
@@ -74,8 +86,8 @@ function AddDeprtment({ onClose, editData = null, onSuccess }) {
       try {
         setCompaniesLoading(true);
         const response = await getAllCompanyApi();
-        if (response?.status === 1) {
-          setCompanies(response.data || []);
+        if (response?.status === 1 || response?.status === '1') {
+          setCompanies(toArray(response?.data ?? response));
         } else {
           setCompanies([]);
         }
@@ -104,8 +116,8 @@ function AddDeprtment({ onClose, editData = null, onSuccess }) {
         setBranchesLoading(true);
         const payload = { companyId: Number(form.companyId) };
         const response = await getAllBranchbyconpanyId(payload);
-        if (response?.status === 1) {
-          const list = response.data || [];
+        if (response?.status === 1 || response?.status === '1') {
+          const list = toArray(response?.data ?? response);
           setBranches(list);
           if (list.length > 0 && !list.some((b) => String(b.BranchId) === String(form.branchId))) {
             setForm((prev) => ({ ...prev, branchId: String(list[0].BranchId) }));
@@ -139,13 +151,17 @@ function AddDeprtment({ onClose, editData = null, onSuccess }) {
         setEmployeesLoading(true);
         const payload = {
           companyId: Number(compId),
+          branchId: Number(brId),
           branchIds: String(brId),
           departmentIds: selectedDepartmentIds || null,
           roleName: user?.RoleName || null,
+          pageNumber: null,
+          pageSize: null,
+          applyPagination: false,
         };
         const response = await getAllEmployeeListApi(payload);
-        if (response?.status === 1) {
-          setEmployees(response.data || []);
+        if (response?.status === 1 || response?.status === '1' || Array.isArray(response)) {
+          setEmployees(toArray(response?.data ?? response));
         } else {
           setEmployees([]);
         }
@@ -158,7 +174,7 @@ function AddDeprtment({ onClose, editData = null, onSuccess }) {
     };
 
     fetchEmployees();
-  }, [form.companyId, form.branchId, user?.CompanyId, user?.BranchId, selectedDepartmentIds]);
+  }, [form.companyId, form.branchId, user?.CompanyId, user?.BranchId, user?.RoleName, selectedDepartmentIds]);
 
   // ================= HANDLE CHANGE =================
   const handleChange = (e) => {
@@ -323,11 +339,12 @@ function AddDeprtment({ onClose, editData = null, onSuccess }) {
                     }`}
                   >
                     <option value="">-- Select Company --</option>
-                    {companies.map((comp) => (
-                      <option key={comp.CompanyId} value={comp.CompanyId}>
-                        {comp.CompanyName} {comp.CompanyShortName ? `(${comp.CompanyShortName})` : ''}
-                      </option>
-                    ))}
+                    {Array.isArray(companies) &&
+                      companies.map((comp) => (
+                        <option key={comp.CompanyId} value={comp.CompanyId}>
+                          {comp.CompanyName} {comp.CompanyShortName ? `(${comp.CompanyShortName})` : ''}
+                        </option>
+                      ))}
                   </select>
                 </div>
                 {companiesLoading && (
@@ -362,11 +379,12 @@ function AddDeprtment({ onClose, editData = null, onSuccess }) {
                         ? 'Loading branches...'
                         : '-- Select Branch --'}
                     </option>
-                    {branches.map((b) => (
-                      <option key={b.BranchId} value={b.BranchId}>
-                        {b.BranchName} {b.BranchShortName ? `(${b.BranchShortName})` : ''}
-                      </option>
-                    ))}
+                    {Array.isArray(branches) &&
+                      branches.map((b) => (
+                        <option key={b.BranchId} value={b.BranchId}>
+                          {b.BranchName} {b.BranchShortName ? `(${b.BranchShortName})` : ''}
+                        </option>
+                      ))}
                   </select>
                 </div>
                 {branchesLoading && (
@@ -440,11 +458,17 @@ function AddDeprtment({ onClose, editData = null, onSuccess }) {
                 className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:border-[#0A5878] focus:ring-1 focus:ring-[#0A5878]/20 transition outline-none bg-white"
               >
                 <option value={0}>-- Select Department Head (Optional) --</option>
-                {employees.map((emp) => (
-                  <option key={emp.EmployeeId || emp.UserId} value={emp.EmployeeId || emp.UserId}>
-                    {emp.EmployeeName} {emp.DesignationName ? `(${emp.DesignationName})` : ''}
-                  </option>
-                ))}
+                {Array.isArray(employees) &&
+                  employees.map((emp) => {
+                    const empId = emp.EmployeeId || emp.employeeId || emp.UserId || emp.userId;
+                    const empName = emp.EmployeeName || emp.employeeName;
+                    const designation = emp.DesignationName || emp.designationName;
+                    return (
+                      <option key={empId} value={empId}>
+                        {empName} {designation ? `(${designation})` : ''}
+                      </option>
+                    );
+                  })}
               </select>
               {employeesLoading && (
                 <p className="text-[11px] text-slate-400 mt-1">Loading employees...</p>
